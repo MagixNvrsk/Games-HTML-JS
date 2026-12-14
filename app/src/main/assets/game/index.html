@@ -180,8 +180,17 @@ body.mode3d #veil{display:none!important}
 .compact #hudTools{border:0;padding:0;gap:5px}
 .compact #hudTools .tool{height:var(--ht,35px);width:var(--ht,35px);font-size:calc(var(--ht,35px) * .36)}
 .compact #hudTools [data-act="fs"]{display:none}
-#touchHost{position:absolute;inset:0;pointer-events:none;touch-action:none;z-index:6}
+#touchHost{position:absolute;inset:0;pointer-events:auto;touch-action:none;z-index:6;overflow:hidden}
 body.android-tv #touchHost{display:none!important}
+.virtualStick{position:absolute;width:clamp(112px,29vmin,166px);height:clamp(112px,29vmin,166px);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;opacity:1;transition:opacity .16s ease;--stick-x:0px;--stick-y:0px}
+.virtualStick.fade{opacity:0}
+.virtualStick .stickBase{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 36% 28%,rgba(255,255,255,.22),rgba(32,43,71,.52) 48%,rgba(5,9,23,.72) 100%);border:1px solid rgba(224,235,255,.38);box-shadow:inset 0 2px 12px #ffffff22,inset 0 -9px 18px #02061599,0 8px 24px #0008;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.virtualStick .stickRing{position:absolute;inset:13%;border:1px solid #ffffff30;border-radius:50%;box-shadow:0 0 0 1px #050a1b55}
+.virtualStick .stickThumb{position:absolute;left:50%;top:50%;width:39%;height:39%;border-radius:50%;transform:translate(calc(-50% + var(--stick-x)),calc(-50% + var(--stick-y)));background:linear-gradient(145deg,#fff1b2 0%,#ffcf54 40%,#d88a24 100%);border:2px solid #fff2bd;box-shadow:inset 0 3px 5px #fff9, inset 0 -5px 8px #8a4b18aa,0 5px 12px #0009;transition:transform .035s linear}
+.virtualStick.p2 .stickThumb{background:linear-gradient(145deg,#e2ffe9,#78e9a0 48%,#278e61);border-color:#e1ffeb}
+#touchHost .fireDisc{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));right:max(22px,env(safe-area-inset-right));width:clamp(76px,19vmin,112px);height:clamp(76px,19vmin,112px);font-size:clamp(8px,2vmin,12px);opacity:.88;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#touchHost .fireDisc.p2{right:auto;left:max(22px,env(safe-area-inset-left));border-color:#143322;background:#248b59;box-shadow:inset 0 5px #9bf0ad,inset 0 -9px #145538,0 0 0 4px #344c5a,0 6px #0a0c19}
+#touchHost .fireDisc.lit{opacity:1;transform:scale(.94);}
 /* В FPS на двоих HUD остаётся в верхней части поля первого игрока и не закрывает правый экран. */
 body.fps-duo-hud #hud{left:10px!important;right:auto!important;top:10px!important;width:calc(50% - 20px)!important;height:58px!important;min-height:0;flex-direction:row;align-items:center;padding:5px 8px;gap:8px;font-size:11px;z-index:5}
 body.fps-duo-hud #hudData{flex:1;min-width:0;flex-direction:row;align-items:center;justify-content:space-around;gap:5px}
@@ -3680,33 +3689,20 @@ function buildTouchControls(){
   const host=$('touchHost');
   const show=shouldShowTouch();
   host.hidden=!show;
-  if(!show){host.innerHTML='';return}
-  const w=window.innerWidth,h=window.innerHeight,compact=document.body.classList.contains('compact');
-  const padSize=clamp(Math.min(w,h)*0.27,104,162);
-  let html='';
+  host.innerHTML='';
+  if(!show)return;
   for(let i=0;i<playerCount;i++){
-    const side=!compact&&playerCount===2;
-    const style=side
-      ?(i===0?`left:10px;top:60px;bottom:14px;width:${padSize+14}px;--pad:${padSize}px`:`right:10px;top:60px;bottom:14px;width:${padSize+14}px;--pad:${padSize}px`)
-      :(playerCount===1
-        ?`left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));height:${padSize+20}px;--pad:${padSize}px`
-        :(i===0
-          ?`left:0;width:50%;bottom:max(10px,env(safe-area-inset-bottom));height:${padSize+20}px;--pad:${Math.round(padSize*0.84)}px`
-          :`right:0;width:50%;bottom:max(10px,env(safe-area-inset-bottom));height:${padSize+20}px;--pad:${Math.round(padSize*0.84)}px`));
-    html+=`<div class="ctrl ${i?'p2':''} ${side?'side':''}" style="${style}" data-player="${i}">
-      <div class="dpad" data-dpad="${i}">
-        <span class="arm">${ico('right')}</span>
-        <span class="arm">${ico('right')}</span>
-        <span class="arm">${ico('right')}</span>
-        <span class="arm">${ico('right')}</span>
-        <span class="center"></span>
-      </div>
-      <div class="fireDisc" data-fire="${i}">${ico('fire')}<span>${pix('ОГОНЬ')}</span></div>
-    </div>`;
+    const fire=document.createElement('div');
+    fire.className='fireDisc'+(i?' p2':'');
+    fire.dataset.fire=String(i);
+    fire.innerHTML=ico('fire')+'<span>'+pix('ОГОНЬ')+'</span>';
+    if(playerCount===2){
+      fire.style.right=i?'auto':'max(22px,env(safe-area-inset-right))';
+      fire.style.left=i?'max(22px,env(safe-area-inset-left))':'auto';
+    }
+    host.appendChild(fire);
   }
-  host.innerHTML=html;
 }
-
 function layoutGame(){
   const w=window.innerWidth,h=window.innerHeight;
   const compact=w<760||h>w*1.05;
@@ -4270,25 +4266,32 @@ window.addEventListener('keyup',e=>{
 });
 
 // Сенсорное управление и рисование в редакторе
-function updateDpadPointer(el,x,y){
-  const rect=el.getBoundingClientRect();
-  const dx=x-(rect.left+rect.width/2),dy=y-(rect.top+rect.height/2);
-  const d=Math.hypot(dx,dy)<rect.width*0.12?-1:(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0));
-  const arms=el.querySelectorAll('.arm');
-  arms.forEach((a,idx)=>a.classList.toggle('lit',idx===d));
-  return d;
+function stickDirection(p,x,y){
+  const dx=x-p.x,dy=y-p.y;
+  const distance=Math.hypot(dx,dy),radius=p.radius;
+  const scale=distance>radius?radius/distance:1;
+  const sx=dx*scale,sy=dy*scale;
+  p.el.style.setProperty('--stick-x',sx+'px');
+  p.el.style.setProperty('--stick-y',sy+'px');
+  const dead=radius*.19;
+  const d=distance<dead?-1:(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0));
+  setDirection(p.pi,'touch:'+p.id,d);
+}
+function createVirtualStick(host,e,pi){
+  const el=document.createElement('div');
+  el.className='virtualStick'+(pi?' p2':'');
+  el.innerHTML='<div class="stickBase"></div><div class="stickRing"></div><div class="stickThumb"></div>';
+  el.style.left=e.clientX+'px';el.style.top=e.clientY+'px';
+  host.appendChild(el);
+  const radius=el.getBoundingClientRect().width*.34;
+  const p={type:'stick',el,pi,id:e.pointerId,x:e.clientX,y:e.clientY,radius};
+  pointers.set(e.pointerId,p);
+  host.setPointerCapture(e.pointerId);
+  stickDirection(p,e.clientX,e.clientY);
+  return p;
 }
 $('touchHost').addEventListener('pointerdown',e=>{
-  const dpad=e.target.closest('[data-dpad]');
-  if(dpad){
-    e.preventDefault();audio.init();
-    const pi=Number(dpad.dataset.dpad);
-    dpad.setPointerCapture(e.pointerId);
-    const d=updateDpadPointer(dpad,e.clientX,e.clientY);
-    pointers.set(e.pointerId,{type:'dpad',el:dpad,pi});
-    setDirection(pi,'touch:'+e.pointerId,d);
-    return;
-  }
+  if(!shouldShowTouch()||popup||!isPlaying())return;
   const fire=e.target.closest('[data-fire]');
   if(fire){
     e.preventDefault();audio.init();
@@ -4297,20 +4300,27 @@ $('touchHost').addEventListener('pointerdown',e=>{
     fire.classList.add('lit');
     pointers.set(e.pointerId,{type:'fire',el:fire,pi});
     setFire(pi,'touch:'+e.pointerId,true);
+    return;
   }
+  if(e.pointerType==='mouse')return;
+  const pi=playerCount===2?(e.clientX<window.innerWidth/2?0:1):0;
+  const active=[...pointers.values()].some(p=>p.type==='stick'&&p.pi===pi);
+  if(active)return;
+  e.preventDefault();audio.init();
+  createVirtualStick($('touchHost'),e,pi);
 });
 $('touchHost').addEventListener('pointermove',e=>{
   const p=pointers.get(e.pointerId);
-  if(!p||p.type!=='dpad')return;
-  const d=updateDpadPointer(p.el,e.clientX,e.clientY);
-  setDirection(p.pi,'touch:'+e.pointerId,d);
+  if(!p||p.type!=='stick')return;
+  stickDirection(p,e.clientX,e.clientY);
 });
 function endTouchPointer(e){
   const p=pointers.get(e.pointerId);if(!p)return;
   pointers.delete(e.pointerId);
-  if(p.type==='dpad'){
-    p.el.querySelectorAll('.arm').forEach(a=>a.classList.remove('lit'));
+  if(p.type==='stick'){
     setDirection(p.pi,'touch:'+e.pointerId,-1);
+    p.el.classList.add('fade');
+    setTimeout(()=>p.el.remove(),180);
   }else{
     p.el.classList.remove('lit');
     setFire(p.pi,'touch:'+e.pointerId,false);
@@ -4318,6 +4328,7 @@ function endTouchPointer(e){
 }
 $('touchHost').addEventListener('pointerup',endTouchPointer);
 $('touchHost').addEventListener('pointercancel',endTouchPointer);
+$('touchHost').addEventListener('lostpointercapture',endTouchPointer);
 
 board.addEventListener('pointerdown',e=>{
   if(phase!=='editor'||popup)return;
