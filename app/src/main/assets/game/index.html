@@ -60,6 +60,7 @@ body.mode3d #veil{display:none!important}
 .tool .ico{width:1.25em;height:1.25em}
 .tool.off{color:#888da9}
 body.android-tv #homeTop [data-act="fs"]{display:none}
+body.android-tv .touch-setting{display:none}
 #padButton{width:auto;gap:.52em;padding:0 .78em}
 #padButton .ico{width:1.55em;height:1.55em}
 #padButton .padLabel,#padCount{font-size:.66em}
@@ -3678,6 +3679,7 @@ function updateGameSurface(){
 }
 
 function layoutHome(){
+  document.body.classList.toggle('android-tv',androidTv);
   const w=window.innerWidth,h=window.innerHeight;
   const tall=h>w*1.08||w<620;
   document.body.classList.toggle('tall',tall);
@@ -4048,7 +4050,7 @@ function openDialog(name,push=false){
       <div class="setting"><span>Звуковые эффекты</span><button class="smallbtn ${soundOn?'on':''}" data-act="sound">${pix(soundOn?'ВКЛ':'ВЫКЛ')}</button></div>
       <div class="setting"><span>Музыка</span><button class="smallbtn ${musicOn?'on':''}" data-act="togglemusic">${pix(musicOn?'ВКЛ':'ВЫКЛ')}</button></div>
       <div class="setting"><span>Громкость</span><input id="volRange" type="range" min="0" max="100" value="${Math.round(volume*100)}"></div>
-      <div class="setting"><span>Сенсорные кнопки</span><button class="smallbtn" data-act="toggletouch">${pix(touchMode==='on'?'ВСЕГДА':touchMode==='off'?'ВЫКЛ':'АВТО')}</button></div>
+      <div class="setting touch-setting"><span>Сенсорное управление</span><button class="smallbtn" data-act="toggletouch">${pix(touchMode==='on'?'ВСЕГДА':touchMode==='off'?'ВЫКЛ':'АВТО')}</button></div>
       <div class="setting"><span>Вибрация геймпада</span><button class="smallbtn ${vibration?'on':''}" data-act="togglevib">${pix(vibration?'ВКЛ':'ВЫКЛ')}</button></div>
       <div class="line"></div>
       <div class="soundLibrary">
