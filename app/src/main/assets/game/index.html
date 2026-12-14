@@ -4285,6 +4285,8 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(phase==='home'){
+    if(androidTv&&(code==='Enter'||code==='Space')){activateNav();return}
+    if(androidTv&&code in DIRKEY){navigateUI(DIRKEY[code]);return}
     if(code==='Enter'||code==='Space'){startRun(false);return}
     if(code==='ArrowLeft'||code==='KeyA')adjustStage(-1);
     else if(code==='ArrowRight'||code==='KeyD')adjustStage(1);
