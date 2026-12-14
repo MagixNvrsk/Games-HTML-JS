@@ -181,6 +181,22 @@ body.mode3d #veil{display:none!important}
 .compact #hudTools .tool{height:var(--ht,35px);width:var(--ht,35px);font-size:calc(var(--ht,35px) * .36)}
 .compact #hudTools [data-act="fs"]{display:none}
 #touchHost{position:absolute;inset:0;pointer-events:none;touch-action:none;z-index:6}
+body.android-tv #touchHost{display:none!important}
+/* В FPS на двоих HUD остаётся в верхней части поля первого игрока и не закрывает правый экран. */
+body.fps-duo-hud #hud{left:10px!important;right:auto!important;top:10px!important;width:calc(50% - 20px)!important;height:58px!important;min-height:0;flex-direction:row;align-items:center;padding:5px 8px;gap:8px;font-size:11px;z-index:5}
+body.fps-duo-hud #hudData{flex:1;min-width:0;flex-direction:row;align-items:center;justify-content:space-around;gap:5px}
+body.fps-duo-hud .hstage{border:0;padding:0;gap:.3em;font-size:1.05em;white-space:nowrap}
+body.fps-duo-hud .wideOnly,body.fps-duo-hud .henemy,body.fps-duo-hud .hirow,body.fps-duo-hud .status{display:none}
+body.fps-duo-hud .pcard{border:0;background:none;box-shadow:none;padding:0;display:flex;align-items:center;gap:.5em;min-width:0}
+body.fps-duo-hud .hscore{font-size:1.05em;margin:0}
+body.fps-duo-hud .playerrow{flex-direction:column;gap:2px;align-items:flex-start}
+body.fps-duo-hud .hcount{font-size:.85em;gap:.3em}
+body.fps-duo-hud .hstars{font-size:.6em}
+body.fps-duo-hud .hrow{gap:.3em}
+body.fps-duo-hud .hrow .hname{font-size:.8em}
+body.fps-duo-hud #hudTools{border:0;padding:0;gap:4px;flex-shrink:0}
+body.fps-duo-hud #hudTools .tool{height:34px;width:34px;font-size:12px}
+body.fps-duo-hud #hudTools [data-act="fs"]{display:none}
 .ctrl{position:absolute;pointer-events:none;touch-action:none;display:flex;justify-content:space-between;align-items:center;padding:0 5%;--pad:150px;--accent:#ffcd42}
 .ctrl.p2{--accent:#74df90}
 .ctrl.side{padding:12px 0;flex-direction:column;justify-content:space-evenly}
@@ -222,7 +238,7 @@ body.mode3d #veil{display:none!important}
 .compact #editPanel .primary{min-height:38px;font-size:12px}
 #modal{z-index:20;display:flex;justify-content:center;align-items:center;background:#060916c9;backdrop-filter:blur(4px);padding:16px;touch-action:pan-y}
 .panel{position:relative;width:min(430px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;background:#1b2038;border:4px solid #090c1a;box-shadow:inset 0 4px #515775,inset 0 -6px #101427,0 8px #070915,0 30px 80px #0009;padding:29px 26px 30px;scrollbar-width:thin;scrollbar-color:#545b7d #121629;animation:open .16s steps(4,end);touch-action:pan-y}
-.panel.large{width:min(570px,100%)}
+.panel.large{width:min(680px,100%)}
 @keyframes open{0%{transform:scale(.94);opacity:.3}100%{transform:scale(1);opacity:1}}
 .panelTitle{display:flex;align-items:center;justify-content:center;color:#ffda52;font-size:clamp(15px,3.9vw,22px);margin:5px 0 23px;gap:.7em;filter:drop-shadow(0 3px 0 #0b0e1d)}
 .panelTitle.red{color:#ff805e}
@@ -266,18 +282,20 @@ body.mode3d #veil{display:none!important}
 .tallyPlayer{border:2px solid #343b57;background:#0d1122;padding:7px 12px 11px;min-width:0}
 .tallyPlayer h3{margin:3px 0 7px;font-size:14px;letter-spacing:1px}
 .tallyPlayer .tallyRow{margin:2px 0}
-.panel.tally{padding:16px 16px 18px}
-.panel.tally .panelTitle{margin:3px 0 10px;font-size:clamp(13px,3.4vw,18px)}
-.panel.tally .tallyRow{font-size:11px;margin:1px 0;padding:2px 8px}
-.panel.tally .tallyRow canvas{width:26px;height:26px}
-.panel.tally .tallyPlayer{padding:4px 8px 7px}
-.panel.tally .tallyPlayer h3{margin:2px 0 4px;font-size:12px}
-.panel.tally .tallyCols{gap:8px;margin:3px 0}
-.panel.tally .statGrid{margin:10px 0;gap:8px}
-.panel.tally .statCell{padding:8px;gap:5px}
-.panel.tally .stack{margin-top:10px;gap:8px}
-.panel.tally .primary{min-height:46px;font-size:14px}
-.panel.tally .choice{min-height:40px}
+.panel.tally{width:min(760px,100%);max-height:calc(100% - 4px);padding:22px 26px 24px}
+.panel.tally .panelTitle{margin:4px 0 16px;font-size:clamp(17px,2.2vw,22px)}
+.panel.tally .tallyRow{font-size:13px;margin:3px 0;padding:5px 10px;min-height:32px}
+.panel.tally .tallyRow canvas{width:34px;height:34px}
+.panel.tally .tallyPlayer{padding:9px 11px 12px}
+.panel.tally .tallyPlayer h3{margin:3px 0 8px;font-size:15px}
+.panel.tally .tallyCols{gap:12px;margin:6px 0}
+.panel.tally .statGrid{margin:13px 0;gap:10px}
+.panel.tally .statCell{padding:11px;gap:8px}
+.panel.tally .stack{margin-top:14px;gap:10px}
+.panel.tally .primary{min-height:52px;font-size:15px}
+.panel.tally .choice{min-height:46px}
+.panel.tally .tallyValue{gap:1em;flex-wrap:wrap}
+@media(max-width:650px){.panel.tally .tallyCols.multi{grid-template-columns:1fr}.panel.tally{padding:18px 15px 20px}.panel.tally .tallyRow{font-size:12px}}
 #notice{position:absolute;z-index:40;bottom:5%;left:50%;transform:translateX(-50%);background:#151a31;border:2px solid #66708f;box-shadow:0 4px 0 #090b18;padding:11px 19px;font-size:14px;max-width:90vw;text-align:center;color:#ffdf72;pointer-events:none}
 .padCards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:17px 0}
 .padCard{--pc:#ffda52;padding:13px 12px;background:#10152a;border:2px solid #363d58;box-shadow:inset 0 3px #0b0e1b;min-width:0}
@@ -1271,6 +1289,7 @@ let highScore=Math.max(0,Number(saved('battleCity3dHi','0'))||0);
 let players=[],foes=[],bullets=[],effects=[],queue=[],bonus=null;
 let stageFrame=0,phaseTimer=0,spawnTimer=0,spawnIdx=0,clearTime=0,freeze=0,fortify=0;
 let baseDead=false,gameReason='',totalDestroyed=0,won=false,worldDirty=true,needDraw=true;
+const androidTv=(()=>{try{return !!(window.AndroidHost&&window.AndroidHost.isAndroidTv())}catch(e){return false}})();
 let touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 let editorMap=[],undoStack=[],brushCode='b',editorLast=-1,painting=false;
 let editorCursor=84,editorCursorOn=false;
@@ -3651,7 +3670,7 @@ function layoutHome(){
 }
 
 function shouldShowTouch(){
-  if(phase==='editor'||phase==='home')return false;
+  if(androidTv||phase==='editor'||phase==='home')return false;
   if(touchMode==='on')return true;
   if(touchMode==='off')return false;
   return touch&&connectedPads()<playerCount;
@@ -3694,6 +3713,9 @@ function layoutGame(){
   document.body.classList.toggle('compact',compact);
   updateGameSurface();
   const use3D=view3D&&world3d.ready;
+  const fpsDuo=use3D&&viewMode==='fps'&&playerCount===2;
+  document.body.classList.toggle('android-tv',androidTv);
+  document.body.classList.toggle('fps-duo-hud',fpsDuo);
   const showTouch=shouldShowTouch();
   const padSpace=showTouch&&compact?clamp(Math.min(w,h)*0.29,124,184):0;
   const hudEl=phase==='editor'?$('editPanel'):$('hud');
@@ -3737,6 +3759,12 @@ function layoutGame(){
       hudEl.style.right='';hudEl.style.left=(startX+sz+pad)+'px';hudEl.style.top=startY+'px';
       hudEl.style.width=hudW+'px';hudEl.style.height=sz+'px';
     }
+  }
+
+  if(fpsDuo){
+    hudEl.style.left='10px';hudEl.style.right='';hudEl.style.top='10px';
+    hudEl.style.width='calc(50% - 20px)';hudEl.style.height='58px';
+    inset={right:0,top:0,bottom:0};
   }
 
   if(use3D){
@@ -3957,7 +3985,7 @@ function openDialog(name,push=false){
   if(push&&popup&&popup!==name)modalStack.push(popup);
   popup=name;
   const panel=$('panel');
-  panel.className='panel'+(name==='tally'?' tally':(name==='help'||name==='pads'||name==='settings'?' large':''));
+  panel.className='panel'+(name==='tally'?' tally':(name==='gameover'||name==='help'||name==='pads'||name==='settings'?' large':''));
   $('modal').hidden=false;
 
   if(name==='pause'){
