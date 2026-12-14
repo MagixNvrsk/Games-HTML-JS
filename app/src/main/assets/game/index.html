@@ -4337,7 +4337,6 @@ function createVirtualStick(host,e,pi){
   const radius=el.getBoundingClientRect().width*.34;
   const p={type:'stick',el,pi,id:e.pointerId,x:e.clientX,y:e.clientY,radius};
   pointers.set(e.pointerId,p);
-  host.setPointerCapture(e.pointerId);
   stickDirection(p,e.clientX,e.clientY);
   return p;
 }
