@@ -1360,6 +1360,11 @@ const GP={A:1,B:2,X:4,Y:8,LB:16,RB:32,VIEW:64,MENU:128,RT:256,LT:512};
 let padSupport=typeof navigator.getGamepads==='function'||typeof navigator.webkitGetGamepads==='function';
 let padError='',lastPadRetry=0,padUiDirty=true;
 function connectedPads(){return padSlots.filter(Boolean).length}
+function padPlayer(slot){
+  // На ТВ слот первого внешнего контроллера отводится игроку 2: игроком 1 управляет пульт.
+  if(androidTv&&playerCount===2)return slot===0?1:0;
+  return slot;
+}
 function gamepadButton(g,i,threshold=.45){
   const b=g.buttons&&g.buttons[i];
   if(typeof b==='number')return b>=threshold;
@@ -1498,8 +1503,9 @@ function disconnectPad(index){
   const s=padSlots[slot];
   padMemory[slot]={index:s.index,id:s.gp.id};
   padSlots[slot]=null;
-  releaseSource(slot,'gamepad');
-  if(keys[slot])keys[slot].padAct=0;
+  const player=padPlayer(slot);
+  releaseSource(player,'gamepad');
+  if(keys[player])keys[player].padAct=0;
   refreshPadStatus();
   if(isPlaying()&&slot<playerCount){
     pauseReason=`Геймпад игрока ${slot+1} отключён. Подключите его и нажмите любую кнопку или продолжите с клавиатуры.`;
@@ -1542,7 +1548,7 @@ function pollGamepads(now){
       const s=padSlots[i];if(!s)continue;
       const g=available.get(s.index);
       if(!g){
-        releaseSource(i,'gamepad');
+        releaseSource(padPlayer(i),'gamepad');
         if(++s.missing>=3)disconnectPad(s.index);
       }else if(g.id&&s.id&&g.id!==s.id){
         disconnectPad(s.index);
@@ -1567,20 +1573,21 @@ function pollGamepads(now){
       }
     }else s.repeatAt=0;
     const active=!inputSuspended&&!document.hidden;
-    if(active&&!popup&&isPlaying()&&i<playerCount){
-      setDirection(i,'gamepad',r.d);
-      setFire(i,'gamepad',r.fire&&!s.blockFire);
+    const player=padPlayer(i);
+    if(active&&!popup&&isPlaying()&&player<playerCount){
+      setDirection(player,'gamepad',r.d);
+      setFire(player,'gamepad',r.fire&&!s.blockFire);
       if(viewMode==='fps'){
         const dz=deadZone;
         let mask=0;
         if(r.sy<-dz)mask|=1;else if(r.sy>dz)mask|=2;
         if(r.sx<-dz)mask|=4;else if(r.sx>dz)mask|=8;
         if(!mask&&r.d>=0)mask=({0:1,2:2,1:8,3:4})[r.d]||0;
-        keys[i].padAct=mask;
-      }else keys[i].padAct=0;
+        keys[player].padAct=mask;
+      }else keys[player].padAct=0;
     }else{
-      keys[i].padAct=0;
-      releaseSource(i,'gamepad');
+      keys[player].padAct=0;
+      releaseSource(player,'gamepad');
     }
     if(active&&(down||navigate>=0))events.push({i,down,d:navigate});
   }
@@ -4214,6 +4221,8 @@ $('sampleFile').addEventListener('change',async e=>{
 
 // Клавиатура
 function keyPlayer(code){
+  // На Android TV пульт всегда управляет первым игроком; геймпад назначается отдельно.
+  if(androidTv&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Space'].includes(code))return 0;
   if(playerCount===1)return 0;
   if(['KeyW','KeyA','KeyS','KeyD','Space','KeyF','KeyJ'].includes(code))return 0;
   return 1;

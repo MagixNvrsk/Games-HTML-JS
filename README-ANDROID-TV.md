@@ -10,11 +10,13 @@ Android wrapper for the existing **BATTLE CITY 3D** browser game.
 - The launcher is available to both standard Android launchers and Android TV launchers.
 
 ## TV controls
-- D-pad: navigate menus and control the tank.
+- D-pad: navigate menus; during gameplay the TV remote always controls player 1, including two-player mode.
 - OK / Enter: confirm menu actions; fire while playing.
-- Back / B: send Escape (pause / close dialogs).
+- Back / B: pause or close the current dialog.
 - X / R1: fire.
-- Bluetooth and USB gamepads remain available to the game's Gamepad API when supported by the device WebView.
+- A connected external controller is assigned to player 2 in two-player TV mode.
+- Desktop browsers use the standard Gamepad API. One or two compatible controllers can be connected; keyboard and controllers can be used together.
+- Xbox, PlayStation, Nintendo-compatible and generic controllers are supported where the browser exposes a usable Gamepad mapping.
 
 ## Build
 Requires JDK 17, Android SDK platform 35 and Gradle 8.9:
