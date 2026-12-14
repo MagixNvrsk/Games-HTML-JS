@@ -125,5 +125,9 @@ Replace the current fixed/always-visible retro on-screen control pad with a mode
 - [x] Updated Android TV README with generic desktop controller and TV assignment guidance.
 - [ ] Validate touch behavior on a physical phone, including simultaneous two-finger input and rotation.
 - [ ] Validate desktop Gamepad API with one and two physical controllers (Xbox/PlayStation/generic).
-- [ ] Finish complete TV menu focus navigation, controller assignment UI, and responsive TV layouts.
-- [ ] Run and inspect the latest Android CI build; CI success does not replace device testing.
+- [x] Implement directional spatial focus navigation for TV home/menu/dialog controls, including sliders and selectors; TV D-pad + OK uses focused actions.
+- [x] Hide redundant fullscreen and touch-only settings on Android TV; show TV-specific external-controller assignment labels.
+- [ ] Finish controller assignment UI and validate all TV screens/focus restoration on a physical device.
+- [ ] Complete responsive TV layouts for 720p/1080p/4K and overscan.
+- [x] Add a Node.js syntax check for the embedded game JavaScript to the Android CI workflow.
+- [ ] Run and inspect the latest Android CI build with the new syntax check; CI success does not replace device testing.

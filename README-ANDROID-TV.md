@@ -10,7 +10,7 @@ Android wrapper for the existing **BATTLE CITY 3D** browser game.
 - The launcher is available to both standard Android launchers and Android TV launchers.
 
 ## TV controls
-- D-pad: navigate menus; during gameplay the TV remote always controls player 1, including two-player mode.
+- D-pad: move focus spatially between visible menu controls and navigate dialogs; during gameplay the TV remote always controls player 1, including two-player mode.
 - OK / Enter: confirm menu actions; fire while playing.
 - Back / B: pause or close the current dialog.
 - X / R1: fire.
