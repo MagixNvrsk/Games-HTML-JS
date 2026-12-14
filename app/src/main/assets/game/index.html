@@ -3951,12 +3951,47 @@ function navigateUI(d){
   const list=focusables(scope);
   if(!list.length)return;
   if(!navTarget||!list.includes(navTarget)){setNav(list[0],true);return}
-  const idx=list.indexOf(navTarget);
-  const step=(d===1||d===2)?1:-1;
-  const next=list[(idx+step+list.length)%list.length];
-  setNav(next,true);
-  next.scrollIntoView({block:'nearest'});
-  audio.play('click',.35);
+  if((d===1||d===3)&&navTarget instanceof HTMLInputElement&&navTarget.type==='range'){
+    const step=Number(navTarget.step)||1;
+    navTarget.value=String(clamp(Number(navTarget.value)+(d===1?step:-step),Number(navTarget.min)||0,Number(navTarget.max)||100));
+    navTarget.dispatchEvent(new Event('input',{bubbles:true}));
+    audio.play('click',.25);return;
+  }
+  if((d===1||d===3)&&navTarget instanceof HTMLSelectElement){
+    navTarget.selectedIndex=clamp(navTarget.selectedIndex+(d===1?1:-1),0,navTarget.options.length-1);
+    navTarget.dispatchEvent(new Event('change',{bubbles:true}));
+    audio.play('click',.25);return;
+  }
+  const rect=navTarget.getBoundingClientRect();
+  const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+  let best=null,bestScore=Infinity;
+  for(const el of list){
+    if(el===navTarget)continue;
+    const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+    const dx=x-cx,dy=y-cy;
+    const primary=d===1?dx:d===3?-dx:d===2?dy:-dy;
+    if(primary<=2)continue;
+    const cross=d===1||d===3?Math.abs(dy):Math.abs(dx);
+    const score=primary+cross*1.65+cross*cross/(primary+40)*.12;
+    if(score<bestScore){best=el;bestScore=score}
+  }
+  if(!best){
+    let edge=-Infinity;
+    for(const el of list){
+      if(el===navTarget)continue;
+      const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+      const primary=d===1?x:d===3?-x:d===2?y:-y;
+      const cross=d===1||d===3?Math.abs(y-cy):Math.abs(x-cx);
+      const score=primary-cross*1.5;
+      if(score>edge){edge=score;best=el}
+    }
+  }
+  if(best){
+    setNav(best,true);
+    best.scrollIntoView({block:'nearest',inline:'nearest'});
+    if(androidTv){try{best.focus({preventScroll:true})}catch(e){}}
+    audio.play('click',.35);
+  }
 }
 function activateNav(){
   if(!navTarget||!navTarget.isConnected)return;
