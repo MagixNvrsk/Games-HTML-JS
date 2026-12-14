@@ -1,11 +1,16 @@
 package com.magixnvrsk.battlecity3d;
 
 import android.app.Activity;
+import android.app.UiModeManager;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -24,6 +29,7 @@ public class MainActivity extends Activity {
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
         webView.setBackgroundColor(0xFF0D1022);
+        webView.addJavascriptInterface(new AndroidHostBridge(), "AndroidHost");
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -42,6 +48,18 @@ public class MainActivity extends Activity {
         setContentView(webView);
         webView.loadUrl("file:///android_asset/game/index.html");
         webView.requestFocus();
+    }
+
+
+    private final class AndroidHostBridge {
+        @JavascriptInterface
+        public boolean isAndroidTv() {
+            UiModeManager uiMode = (UiModeManager) getSystemService(Context.UI_MODE_SERVICE);
+            boolean televisionMode = uiMode != null
+                    && uiMode.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
+            boolean leanback = getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+            return televisionMode || leanback;
+        }
     }
 
     private void applyImmersiveMode() {
