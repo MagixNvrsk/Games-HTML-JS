@@ -59,6 +59,7 @@ body.mode3d #veil{display:none!important}
 .tool{width:clamp(36px,calc(47 * var(--u)),74px);height:clamp(36px,calc(47 * var(--u)),74px);font-size:clamp(13px,calc(17 * var(--u)),28px);--face:#1c2038;--edge:#454863;--light:#545871;--bottom:#111426;color:#f9edda;transition:filter .12s}
 .tool .ico{width:1.25em;height:1.25em}
 .tool.off{color:#888da9}
+body.android-tv #homeTop [data-act="fs"]{display:none}
 #padButton{width:auto;gap:.52em;padding:0 .78em}
 #padButton .ico{width:1.55em;height:1.55em}
 #padButton .padLabel,#padCount{font-size:.66em}
@@ -1495,7 +1496,7 @@ function connectPad(g,announce=true){
   if(announce&&popup!=='pads'){
     if(connectedPads()===2&&phase==='home'){
       notify(playerCount===2?'Оба геймпада подключены · режим на двоих':'Оба геймпада подключены');
-    }else notify(`Геймпад игрока ${slot+1} подключён`);
+    }else notify(`Геймпад игрока ${padPlayer(slot)+1} подключён`);
   }
 }
 function disconnectPad(index){
@@ -1516,7 +1517,7 @@ function disconnectPad(index){
       if(msg){msg.textContent=pauseReason;msg.hidden=false}
     }
   }
-  if(popup!=='pads')notify(`Геймпад игрока ${slot+1} отключён`);
+  if(popup!=='pads')notify(`Геймпад игрока ${padPlayer(slot)+1} отключён`);
 }
 function swapPads(){
   if(!connectedPads())return;
@@ -4076,7 +4077,7 @@ function openDialog(name,push=false){
       <p id="padErr" class="gpHint error" hidden></p>
       <div class="padCards">
         ${[0,1].map(i=>`<div class="padCard ${i?'second':''}" id="padCard${i}">
-          <div class="padHead"><span>${pix('ИГРОК '+(i+1))}</span><span class="padLamp"></span></div>
+          <div class="padHead"><span>${pix(androidTv?(i===0?'ВНЕШНИЙ → ИГРОК 2':'ВНЕШНИЙ → ИГРОК 1'):'ИГРОК '+(i+1))}</span><span class="padLamp"></span></div>
           <div class="padModel" id="padModel${i}"></div>
           <div class="padTest">
             <div class="stickArea"><div class="stickDot" id="stickDot${i}"></div></div>
@@ -4103,6 +4104,7 @@ function openDialog(name,push=false){
       <div class="keyLine"><span>Игрок 1</span><span><kbd class="kbd">WASD</kbd> / <kbd class="kbd">↑↓←→</kbd> · <kbd class="kbd">Пробел</kbd></span></div>
       <div class="keyLine"><span>Игрок 2</span><span><kbd class="kbd">↑↓←→</kbd> · <kbd class="kbd">Enter</kbd> / <kbd class="kbd">RShift</kbd></span></div>
       <p class="sub">В FPS кнопки — команды танку: вперёд — ехать вперёд, назад — сдать назад (корпус не разворачивается), влево/вправо — повернуть корпус. Камера доворачивается плавно. На геймпаде: левый стик — ход и поворот, крестовина — те же команды. В 2D и 3D кнопки задают направление на поле, как раньше.</p>
+      <p class="sub">На телефоне виртуальный джойстик появляется в точке касания; второй палец может одновременно нажимать огонь. На компьютере поддерживаются совместимые USB/Bluetooth-геймпады. На Android TV пульт управляет игроком 1, внешний геймпад — игроком 2.</p>
       <div class="keyLine"><span>Пауза / Звук / 3D</span><span><kbd class="kbd">P</kbd> · <kbd class="kbd">M</kbd> · <kbd class="kbd">F</kbd></span></div>
       <div class="helpTitle">${pix('БОНУСЫ')}</div>
       <div class="helpGrid">${Object.entries(POWER).map(([k,v])=>`<div class="helpItem">
