@@ -1511,7 +1511,7 @@ function disconnectPad(index){
   if(keys[player])keys[player].padAct=0;
   refreshPadStatus();
   if(isPlaying()&&slot<playerCount){
-    pauseReason=`Геймпад игрока ${slot+1} отключён. Подключите его и нажмите любую кнопку или продолжите с клавиатуры.`;
+    pauseReason=`Геймпад игрока ${padPlayer(slot)+1} отключён. Подключите его и нажмите любую кнопку или продолжите с клавиатуры.`;
     if(!popup)pauseGame(pauseReason);
     else{
       const msg=$('pauseReason');
