@@ -180,7 +180,7 @@ body.mode3d #veil{display:none!important}
 .compact #hudTools{border:0;padding:0;gap:5px}
 .compact #hudTools .tool{height:var(--ht,35px);width:var(--ht,35px);font-size:calc(var(--ht,35px) * .36)}
 .compact #hudTools [data-act="fs"]{display:none}
-#touchHost{position:absolute;inset:0;pointer-events:auto;touch-action:none;z-index:6;overflow:hidden}
+#touchHost{position:absolute;inset:0;pointer-events:none;touch-action:none;z-index:6;overflow:hidden}
 body.android-tv #touchHost{display:none!important}
 .virtualStick{position:absolute;width:clamp(112px,29vmin,166px);height:clamp(112px,29vmin,166px);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;opacity:1;transition:opacity .16s ease;--stick-x:0px;--stick-y:0px}
 .virtualStick.fade{opacity:0}
@@ -4291,28 +4291,14 @@ function createVirtualStick(host,e,pi){
   return p;
 }
 $('touchHost').addEventListener('pointerdown',e=>{
-  if(!shouldShowTouch()||popup||!isPlaying())return;
   const fire=e.target.closest('[data-fire]');
-  if(fire){
-    e.preventDefault();audio.init();
-    const pi=Number(fire.dataset.fire);
-    fire.setPointerCapture(e.pointerId);
-    fire.classList.add('lit');
-    pointers.set(e.pointerId,{type:'fire',el:fire,pi});
-    setFire(pi,'touch:'+e.pointerId,true);
-    return;
-  }
-  if(e.pointerType==='mouse')return;
-  const pi=playerCount===2?(e.clientX<window.innerWidth/2?0:1):0;
-  const active=[...pointers.values()].some(p=>p.type==='stick'&&p.pi===pi);
-  if(active)return;
+  if(!fire||!shouldShowTouch()||popup||!isPlaying())return;
   e.preventDefault();audio.init();
-  createVirtualStick($('touchHost'),e,pi);
-});
-$('touchHost').addEventListener('pointermove',e=>{
-  const p=pointers.get(e.pointerId);
-  if(!p||p.type!=='stick')return;
-  stickDirection(p,e.clientX,e.clientY);
+  const pi=Number(fire.dataset.fire);
+  fire.setPointerCapture(e.pointerId);
+  fire.classList.add('lit');
+  pointers.set(e.pointerId,{type:'fire',el:fire,pi});
+  setFire(pi,'touch:'+e.pointerId,true);
 });
 function endTouchPointer(e){
   const p=pointers.get(e.pointerId);if(!p)return;
@@ -4326,9 +4312,23 @@ function endTouchPointer(e){
     setFire(p.pi,'touch:'+e.pointerId,false);
   }
 }
-$('touchHost').addEventListener('pointerup',endTouchPointer);
-$('touchHost').addEventListener('pointercancel',endTouchPointer);
-$('touchHost').addEventListener('lostpointercapture',endTouchPointer);
+$('game').addEventListener('pointerdown',e=>{
+  if(!shouldShowTouch()||popup||!isPlaying()||e.pointerType==='mouse')return;
+  if(e.target.closest('button,input,select,[data-act],#hud,#editPanel,#modal,[data-fire]'))return;
+  const pi=playerCount===2?(e.clientX<window.innerWidth/2?0:1):0;
+  if([...pointers.values()].some(p=>p.type==='stick'&&p.pi===pi))return;
+  e.preventDefault();audio.init();
+  createVirtualStick($('touchHost'),e,pi);
+  try{$('game').setPointerCapture(e.pointerId)}catch(err){}
+});
+window.addEventListener('pointermove',e=>{
+  const p=pointers.get(e.pointerId);
+  if(!p||p.type!=='stick')return;
+  stickDirection(p,e.clientX,e.clientY);
+});
+window.addEventListener('pointerup',endTouchPointer);
+window.addEventListener('pointercancel',endTouchPointer);
+window.addEventListener('blur',()=>clearInputs());
 
 board.addEventListener('pointerdown',e=>{
   if(phase!=='editor'||popup)return;
