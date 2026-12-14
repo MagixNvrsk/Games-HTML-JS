@@ -114,3 +114,16 @@ Replace the current fixed/always-visible retro on-screen control pad with a mode
 - Keep all bundled libraries/assets local for the Android APK.
 - Update README/help text when user-facing controls change.
 - In completion notes, list changed files, commit SHA, CI result and artifact link; clearly distinguish CI build success from real-device testing.
+
+
+## Implementation progress (2026-12-14)
+- [x] Replaced fixed touch direction pads with a dynamic floating joystick that appears at the initial touch point and follows the active pointer within a bounded radius.
+- [x] Added separate fire buttons that support simultaneous movement + fire with two fingers; two-player touch zones use separate screen halves.
+- [x] Added touch cancellation, pointer release, window blur and control-hide cleanup paths.
+- [x] Changed visible controller labels from Xbox-specific to generic gamepad wording.
+- [x] On Android TV, D-pad/OK/Space keyboard events are assigned to player 1; in two-player mode the first external gamepad is assigned to player 2.
+- [x] Updated Android TV README with generic desktop controller and TV assignment guidance.
+- [ ] Validate touch behavior on a physical phone, including simultaneous two-finger input and rotation.
+- [ ] Validate desktop Gamepad API with one and two physical controllers (Xbox/PlayStation/generic).
+- [ ] Finish complete TV menu focus navigation, controller assignment UI, and responsive TV layouts.
+- [ ] Run and inspect the latest Android CI build; CI success does not replace device testing.

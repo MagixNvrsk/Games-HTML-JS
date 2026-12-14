@@ -1346,6 +1346,7 @@ function clearInputs(){
   for(const k of keys){k.dirs.length=0;k.fire.clear();k.tap=-1;k.pulse=0;k.tapSource='';k.pulseSource='';k.padAct=0}
   pointers.clear();
   document.querySelectorAll('.lit').forEach(e=>e.classList.remove('lit'));
+  document.querySelectorAll('.virtualStick').forEach(e=>e.remove());
   for(const s of padSlots)if(s){
     s.blockFire=!!(s.raw&&s.raw.fire);
     s.blockNav=!!(s.raw&&s.raw.d>=0);
@@ -3697,7 +3698,7 @@ function buildTouchControls(){
   const show=shouldShowTouch();
   host.hidden=!show;
   host.innerHTML='';
-  if(!show)return;
+  if(!show){if(pointers.size)clearInputs();return}
   for(let i=0;i<playerCount;i++){
     const fire=document.createElement('div');
     fire.className='fireDisc'+(i?' p2':'');
