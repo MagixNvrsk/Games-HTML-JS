@@ -374,8 +374,8 @@ body.fps-duo-hud #hudTools [data-act="fs"]{display:none}
         <div class="record-copy"><span data-px="РЕКОРД"></span><span id="menuBest"></span></div>
       </div>
       <div class="tools">
-        <button class="tool" id="padButton" data-act="pads" title="Геймпады Microsoft Xbox (G)" aria-label="Геймпады Xbox">
-          <span data-icon="joy"></span><span class="padLabel" data-px="XBOX"></span><span id="padCount"></span>
+        <button class="tool" id="padButton" data-act="pads" title="Геймпады (G)" aria-label="Геймпады">
+          <span data-icon="joy"></span><span class="padLabel" data-px="GAMEPAD"></span><span id="padCount"></span>
         </button>
         <button class="tool" data-act="sound" title="Звук (M)" aria-label="Звук"></button>
         <button class="tool" data-act="settings" title="Настройки" aria-label="Настройки"><span data-icon="gear"></span></button>
@@ -394,7 +394,7 @@ body.fps-duo-hud #hudTools [data-act="fs"]{display:none}
           <div class="stageName"><span data-icon="flag"></span><span data-px="СТАДИЯ"></span><div class="stageNum"><span id="menuStage"></span><span class="stageLimit" data-px="/35"></span></div></div>
           <button class="navbtn" data-act="next" aria-label="Следующая стадия" title="Следующая стадия"><span data-icon="right"></span></button>
         </div>
-        <button id="startBtn" class="primary" data-act="start" aria-label="В бой!" title="Начать игру (Enter / Xbox Menu)">
+        <button id="startBtn" class="primary" data-act="start" aria-label="В бой!" title="Начать игру (Enter / кнопка Menu)">
           <span data-icon="play"></span><span data-px="В БОЙ!"></span>
         </button>
         <div id="menuLinks">
@@ -413,7 +413,7 @@ body.fps-duo-hud #hudTools [data-act="fs"]{display:none}
       <div id="hudTools">
         <button class="tool" data-act="sound" title="Звук (M)" aria-label="Звук"></button>
         <button class="tool" data-act="fs" title="Полный экран (F)" aria-label="Полный экран"></button>
-        <button class="tool pause-key" data-act="pause" title="Пауза (P / Xbox Menu)" aria-label="Пауза"><span data-icon="pause"></span></button>
+        <button class="tool pause-key" data-act="pause" title="Пауза (P / кнопка Menu)" aria-label="Пауза"><span data-icon="pause"></span></button>
       </div>
     </aside>
     <aside id="editPanel" hidden>
@@ -1354,7 +1354,7 @@ function clearInputs(){
   painting=false;editorLast=-1;
 }
 
-/* Поддержка двух контроллеров Microsoft Xbox через Gamepad API.
+/* Поддержка двух совместимых контроллеров через стандартный Gamepad API.
    Индексы устройств независимы от номеров игроков и могут быть непоследовательными. */
 const GP={A:1,B:2,X:4,Y:8,LB:16,RB:32,VIEW:64,MENU:128,RT:256,LT:512};
 let padSupport=typeof navigator.getGamepads==='function'||typeof navigator.webkitGetGamepads==='function';
@@ -1461,8 +1461,8 @@ function refreshPadStatus(){
   const n=connectedPads();
   $('padCount').innerHTML=pix(n+'/2');
   $('padButton').classList.toggle('connected',n>0);
-  $('padButton').title=`Геймпады Xbox: ${n} из 2 · настройки (G)`;
-  $('padButton').setAttribute('aria-label',`Геймпады Xbox. Подключено ${n} из 2`);
+  $('padButton').title=`Геймпады: ${n} из 2 · настройки (G)`;
+  $('padButton').setAttribute('aria-label',`Геймпады. Подключено ${n} из 2`);
   hudKey='';padUiDirty=true;
   if(phase!=='home')layoutGame();
   if(phase==='editor')updateEditDescription();
@@ -1478,7 +1478,7 @@ function connectPad(g,announce=true){
   if(slot<0)slot=padSlots.findIndex(s=>!s);
   if(slot<0)return;
   const state=readGamepad(g,null);
-  padSlots[slot]={index,id:g.id||'Xbox Controller',gp:g,raw:state,repeatAt:0,missing:0,
+  padSlots[slot]={index,id:g.id||'Gamepad',gp:g,raw:state,repeatAt:0,missing:0,
     blockNav:state.d>=0,blockFire:state.fire&&!isPlaying()};
   padMemory[slot]={index,id:g.id};
   padSupport=true;padError='';
@@ -3992,7 +3992,7 @@ function openDialog(name,push=false){
         <button class="primary" data-act="resume">${ico('play')}${pix('ПРОДОЛЖИТЬ')}</button>
         <button class="choice" data-act="restart">${pix('НАЧАТЬ СНАЧАЛА')}</button>
         <button class="choice" data-act="settings-sub">${ico('gear')}${pix('НАСТРОЙКИ')}</button>
-        <button class="choice" data-act="pads-sub">${ico('joy')}${pix('ГЕЙМПАДЫ XBOX')}</button>
+        <button class="choice" data-act="pads-sub">${ico('joy')}${pix('ГЕЙМПАДЫ')}</button>
         <button class="choice" data-act="menu">${pix('В ГЛАВНОЕ МЕНЮ')}</button>
       </div>`;
   }else if(name==='settings'){
@@ -4029,7 +4029,7 @@ function openDialog(name,push=false){
   }else if(name==='pads'){
     panel.innerHTML=`
       <button class="tool closebtn" data-act="close" aria-label="Закрыть">${ico('close')}</button>
-      <h2 id="dialogTitle" class="panelTitle hasclose">${ico('joy')}${pix('ГЕЙМПАДЫ XBOX')}</h2>
+      <h2 id="dialogTitle" class="panelTitle hasclose">${ico('joy')}${pix('ГЕЙМПАДЫ')}</h2>
       <p id="padErr" class="gpHint error" hidden></p>
       <div class="padCards">
         ${[0,1].map(i=>`<div class="padCard ${i?'second':''}" id="padCard${i}">
