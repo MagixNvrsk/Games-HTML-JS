@@ -2247,21 +2247,36 @@ $("mapNext").onclick=()=>{applyMap(levelIndex+1);soundFx("click")};
 $("biomePrev").onclick=()=>{applyTheme(themeIndex-1);soundFx("click")};
 $("biomeNext").onclick=()=>{applyTheme(themeIndex+1);soundFx("click")};
 let last=performance.now(),lastMap=-100,lastRender=-100,first=true;
+let runtimeFailed=false;
+function showRuntimeFailure(error){
+  if(runtimeFailed)return;
+  runtimeFailed=true;
+  const panel=document.createElement("pre");
+  panel.id="runtimeFailure";
+  panel.style.cssText="position:fixed;z-index:100000;left:16px;right:16px;bottom:16px;max-height:42vh;overflow:auto;margin:0;padding:16px;border:2px solid #ff625b;border-radius:10px;background:#210f13f2;color:#fff;font:13px/1.5 monospace;white-space:pre-wrap;user-select:text";
+  panel.textContent="TANK ARENA: ошибка игрового кадра\\n"+String(error&&error.stack||error||"Неизвестная ошибка");
+  document.body.appendChild(panel);
+  console.error("TANK ARENA runtime stopped:",error);
+}
+window.addEventListener("error",e=>{if(e.message)showRuntimeFailure(e.error||e.message)});
+window.addEventListener("unhandledrejection",e=>showRuntimeFailure(e.reason));
 function loop(stamp){
   requestAnimationFrame(loop);
-  if(document.hidden){last=stamp;return}
-  const frameInterval=engine.software?(state==="run"?32:85):(state==="run"?0:32);
-  if(!first&&stamp-lastRender<frameInterval)return;
-  first=false;lastRender=stamp;
-  let dt=clamp((stamp-last)/1000,0,.095);last=stamp;realTime=stamp*.001;
-  pollPad();
-  if(state==="run"){
-    let pieces=Math.max(1,Math.ceil(dt/.019));
-    for(let i=0;i<pieces&&state==="run";i++)simulate(dt/pieces)
-  }
-  aimTarget=getAimTarget();
-  renderWorld(stamp);drawEffects();updateHUD();updateMotor();
-  if(stamp-lastMap>42||state==="menu"){drawMap(miniCtx);lastMap=stamp}
+  if(runtimeFailed||document.hidden){last=stamp;return}
+  try{
+    const frameInterval=engine.software?(state==="run"?32:85):(state==="run"?0:32);
+    if(!first&&stamp-lastRender<frameInterval)return;
+    first=false;lastRender=stamp;
+    let dt=clamp((stamp-last)/1000,0,.095);last=stamp;realTime=stamp*.001;
+    pollPad();
+    if(state==="run"){
+      let pieces=Math.max(1,Math.ceil(dt/.019));
+      for(let i=0;i<pieces&&state==="run";i++)simulate(dt/pieces)
+    }
+    aimTarget=getAimTarget();
+    renderWorld(stamp);drawEffects();updateHUD();updateMotor();
+    if(stamp-lastMap>42||state==="menu"){drawMap(miniCtx);lastMap=stamp}
+  }catch(error){showRuntimeFailure(error)}
 }
 loop(performance.now());
 })();
