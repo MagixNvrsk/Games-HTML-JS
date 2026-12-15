@@ -4,10 +4,13 @@
 const $=id=>document.getElementById(id);
 let view=$("world");
 const hud=$("hud"),ctx=hud.getContext("2d"),mini=$("minimap"),miniCtx=mini.getContext("2d");
-const PI=Math.PI,TAU=PI*2,HALF=60,GOAL=10,ROUND=300,RELOAD=1.04;
+const CONFIG=window.TANK_ARENA_CONFIG;
+if(!CONFIG)throw new Error("Не загружен js/config.js");
+const {worldHalfSize:HALF,scoreLimit:GOAL,roundDurationSeconds:ROUND,reloadSeconds:RELOAD,randomSeed}=CONFIG;
+const PI=Math.PI,TAU=PI*2;
 const sin=Math.sin,cos=Math.cos,abs=Math.abs,sqrt=Math.sqrt,hypot=Math.hypot;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
-let seed=164793;
+let seed=randomSeed;
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const range=(a,b)=>a+(b-a)*rand(),pick=a=>a[Math.floor(rand()*a.length)];
 const wrap=a=>Math.atan2(sin(a),cos(a));
@@ -1474,7 +1477,7 @@ function stepPlayer(dt){
     if(mag>.07){
       const a=Math.atan2(dx,-dz);
       t.body=turn(t.body,a,dt*5.5);
-      targetSpeed=9*clamp(mag,0,1)*Math.max(.2,cos(wrap(t.body-a)))
+      targetSpeed=CONFIG.playerForwardSpeed*clamp(mag,0,1)*Math.max(.2,cos(wrap(t.body-a)))
     }
     if(arrow){t.gun+=arrow*dt*2.26;pointer.valid=false}
     else if(pointer.valid&&camera&&camera.ortho){
@@ -1487,7 +1490,7 @@ function stepPlayer(dt){
     t.gun+=rot*dt*(1.64+abs(rot)*.35);
     t.gun=wrap(t.gun);t.body=turn(t.body,t.gun,dt*2.97);
     forward=clamp(forward-joystick.y-padMove.y,-1,1);
-    targetSpeed=forward*(forward>=0?9:6.2);
+    targetSpeed=forward*(forward>=0?CONFIG.playerForwardSpeed:CONFIG.playerReverseSpeed);
     if(keys.KeyR)look=lerp(look,0,1-Math.exp(-dt*10))
   }
   t.speed=lerp(t.speed,targetSpeed,1-Math.exp(-dt*(targetSpeed===0?6.4:4.7)));
@@ -1990,7 +1993,7 @@ window.addEventListener("keydown",e=>{
 window.addEventListener("keyup",e=>{keys[e.code]=false});
 window.addEventListener("blur",()=>{clearInput();if(state==="run")showPanel("pause")});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="run")showPanel("pause")});
-function padDead(v){return abs(v)>.18?v:0}
+function padDead(v){return abs(v)>CONFIG.gamepadDeadzone?v:0}
 function pollPad(){
   let gp=null;
   if(navigator.getGamepads)for(let g of navigator.getGamepads())if(g&&g.connected){gp=g;break}
@@ -2103,10 +2106,10 @@ $("fireButton").addEventListener("pointermove",e=>{
 });
 function resize(){
   W=Math.max(1,window.innerWidth);H=Math.max(1,window.innerHeight);
-  const budget=engine.software?430000:2340000;
-  screenScale=Math.min(window.devicePixelRatio||1,engine.software?1:2,Math.sqrt(budget/(W*H)));
+  const budget=engine.software?CONFIG.softwarePixelBudget:CONFIG.webglPixelBudget;
+  screenScale=Math.min(window.devicePixelRatio||1,engine.software?CONFIG.softwareMaxPixelRatio:CONFIG.webglMaxPixelRatio,Math.sqrt(budget/(W*H)));
   view.width=Math.max(1,Math.round(W*screenScale));view.height=Math.max(1,Math.round(H*screenScale));
-  pixelRatio=Math.min(window.devicePixelRatio||1,2);
+  pixelRatio=Math.min(window.devicePixelRatio||1,CONFIG.maxHudPixelRatio);
   hud.width=Math.round(W*pixelRatio);hud.height=Math.round(H*pixelRatio);ctx.setTransform(pixelRatio,0,0,pixelRatio,0,0);
   uiScale=clamp(Math.min(H/780,W/1100),.72,1.32);
   if(W/H<.8)uiScale=.79;
