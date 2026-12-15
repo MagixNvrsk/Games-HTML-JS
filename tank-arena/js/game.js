@@ -1279,6 +1279,7 @@ let worldTime=0,realTime=0,look=0,shake=0,hurt=0,hurtAngle=0,hitMarker=0,killMar
 let mobile=matchMedia("(pointer:coarse)").matches;
 let keys=Object.create(null),mouseDown=false,fireHeld=false,fireQueue=0,locked=false,joystick={x:0,y:0};
 let padIdx=-1,padName="",padPrev=null,padFire=false,padMove={x:0,y:0},padLook={x:0,y:0};
+let padFocus=null,padNavAt=0,padNavDir=0;
 let pointer={x:W/2,y:H*.32,valid:false},drags=new Map(),stickID=null,fireID=null;
 let aimTarget=null,noticeUntil=0,feed=[],returnState="menu",mapPause=false;
 const cameraButtons=[...document.querySelectorAll(".cam")];
@@ -1489,11 +1490,18 @@ function stepPlayer(dt){
     }else if(mobile&&mag>.1)t.gun=turn(t.gun,t.body,dt*4.6)
   }else{
     if(padLook.x||padLook.y)turnLook(padLook.x*dt*1070,padLook.y*dt*1050,1);
-    /* Корпус и башня имеют независимые углы: A/D и левый стик поворачивают корпус,
-       стрелки и мышь/правый стик вращают башню. */
-    const hullTurn=clamp(horizontal+joystick.x+padMove.x,-1,1);
-    if(hullTurn)t.body=wrap(t.body+hullTurn*dt*1.72);
-    if(arrow)t.gun=wrap(t.gun+arrow*dt*2.26);
+    if(mode===2){
+      /* В режиме от первого лица возвращено прежнее совместное управление:
+         поворот башни одновременно доворачивает корпус вслед за ней. */
+      const rot=clamp(horizontal+arrow+joystick.x+padMove.x,-1,1);
+      t.gun=wrap(t.gun+rot*dt*(1.64+abs(rot)*.35));
+      t.body=turn(t.body,t.gun,dt*2.97);
+    }else{
+      /* В 3D корпус и башня управляются независимо. */
+      const hullTurn=clamp(horizontal+joystick.x+padMove.x,-1,1);
+      if(hullTurn)t.body=wrap(t.body+hullTurn*dt*1.72);
+      if(arrow)t.gun=wrap(t.gun+arrow*dt*2.26);
+    }
     forward=clamp(forward-joystick.y-padMove.y,-1,1);
     targetSpeed=forward*(forward>=0?CONFIG.playerForwardSpeed:CONFIG.playerReverseSpeed);
     if(keys.KeyR)look=lerp(look,0,1-Math.exp(-dt*10))
@@ -1820,6 +1828,7 @@ function updateHUD(force=false){
 function syncUI(){
   document.body.classList.toggle("touch",mobile);
   document.body.classList.toggle("playing",started);
+  document.body.classList.toggle("gamepad-connected",padIdx>=0);
   $("intro").hidden=started;$("combatInfo").hidden=!started;
   $("pauseUse").setAttribute("href",started?"#i-pause":"#i-help");
   $("pauseButton").title=started?"Пауза (Esc)":"Управление";
@@ -1873,11 +1882,13 @@ function restoreMap(){
 }
 function startMatch(){
   initAudio();restoreMap();resetMatch();started=true;state="run";$("overlay").hidden=true;
+  focusPadTarget(null);
   syncUI();soundFx("start");tryLock();
   announce("Командный бой · Первые до 10 очков",2)
 }
 function toMenu(){
-  state="menu";started=false;exitLock();$("overlay").hidden=true;resetMatch();syncUI();soundFx("click")
+  state="menu";started=false;exitLock();$("overlay").hidden=true;focusPadTarget(null);resetMatch();syncUI();
+  if(padIdx>=0)focusPadTarget(cameraButtons[mode]);soundFx("click")
 }
 function guideHTML(){
   if(mobile)return `<div class="guide">
@@ -1902,6 +1913,7 @@ function guideHTML(){
 const closeHTML='<button class="closePanel" id="closePanel" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>';
 function showPanel(kind){
   if(state==="end"||state==="map"||state==="pause"||state==="help")return;
+  padFocus=null;
   returnState=state;state=kind;clearInput();exitLock();updateMotor();
   const panel=$("panel");panel.className="";$("overlay").hidden=false;
   if(kind==="map"){
@@ -1920,7 +1932,9 @@ function showPanel(kind){
     $("panelMain").onclick=paused?closePanel:startMatch;
     if(paused)$("panelMenu").onclick=toMenu
   }
-  $("closePanel").onclick=closePanel;soundFx("click")
+  $("closePanel").onclick=closePanel;
+  if(padIdx>=0)focusPadTarget($("panelMain")||$("closePanel"));
+  soundFx("click")
 }
 function closePanel(){
   if(state==="end")return;
@@ -1945,6 +1959,7 @@ function endMatch(){
     <button id="panelMain" class="primary"><svg class="icon"><use href="#i-play"/></svg><span>ЕЩЁ БОЙ</span></button>
     <button id="panelMenu" class="secondary">В главное меню</button>`;
   $("panelMain").onclick=startMatch;$("panelMenu").onclick=toMenu;
+  if(padIdx>=0)focusPadTarget($("panelMain"));
   soundFx(win?"win":"lose");updateHUD(true)
 }
 $("start").onclick=startMatch;
@@ -1974,7 +1989,7 @@ function onFull(){
   $("fullButton").title=full?"Выйти из полноэкранного режима":"На весь экран";resize()
 }
 document.addEventListener("fullscreenchange",onFull);document.addEventListener("webkitfullscreenchange",onFull);
-document.addEventListener("click",e=>{let b=e.target.closest("button");if(b)b.blur()});
+document.addEventListener("click",e=>{let b=e.target.closest("button");if(b&&e.detail>0)b.blur()});
 document.addEventListener("pointerlockchange",()=>{
   const was=locked;locked=document.pointerLockElement===view;
   if(was&&!locked&&state==="run"&&mode!==0)showPanel("pause");
@@ -2011,14 +2026,41 @@ window.addEventListener("keyup",e=>{keys[e.code]=false});
 window.addEventListener("blur",()=>{clearInput();if(state==="run")showPanel("pause")});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="run")showPanel("pause")});
 function padDead(v){return abs(v)>CONFIG.gamepadDeadzone?v:0}
+function padTargets(){
+  return [...document.querySelectorAll("#ui button, #overlay:not([hidden]) #panel button")]
+    .filter(el=>!el.disabled&&!el.hidden&&el.getClientRects().length&&getComputedStyle(el).visibility!=="hidden");
+}
+function focusPadTarget(el){
+  document.querySelectorAll(".pad-focus").forEach(node=>node.classList.remove("pad-focus"));
+  padFocus=el||null;
+  if(!padFocus)return;
+  padFocus.classList.add("pad-focus");
+  try{padFocus.focus({preventScroll:true})}catch(e){padFocus.focus()}
+  if(padFocus.closest("#panel"))try{padFocus.scrollIntoView({block:"nearest"})}catch(e){}
+}
+function movePadFocus(dir){
+  const targets=padTargets();if(!targets.length)return;
+  let index=targets.indexOf(padFocus);
+  if(index<0){
+    const preferred=state==="menu"?cameraButtons[mode]:$("panelMain")||$("closePanel");
+    index=targets.indexOf(preferred);
+    if(index<0)index=0;
+    if(dir<0)index=(index-1+targets.length)%targets.length;
+    else if(dir>0)index=(index+1)%targets.length;
+  }else index=(index+dir+targets.length)%targets.length;
+  focusPadTarget(targets[index]);
+}
 function pollPad(){
   let gp=null;
   if(navigator.getGamepads)for(let g of navigator.getGamepads())if(g&&g.connected){gp=g;break}
   if(gp&&padIdx<0){
     padIdx=gp.index;padName=/xbox|standard gamepad|360|one|series/i.test(gp.id)?"Xbox-геймпад":gp.id.slice(0,26);
-    announce(padName+" подключён",2.2)
+    announce(padName+" подключён",2.2);syncUI();
+    if(state==="menu")focusPadTarget(cameraButtons[mode]);
+    else if(state!=="run")focusPadTarget($("panelMain")||$("closePanel"))
   }else if(!gp&&padIdx>=0){
     padIdx=-1;padPrev=null;padFire=false;padMove.x=padMove.y=padLook.x=padLook.y=0;
+    focusPadTarget(null);syncUI();
     if(state==="run")announce("Геймпад отключён")
   }
   if(!gp)return;
@@ -2027,12 +2069,30 @@ function pollPad(){
   padMove.y=clamp(padDead(gp.axes[1]||0)+(bt[13]?1:0)-(bt[12]?1:0),-1,1);
   padLook.x=padDead(gp.axes[2]||0);padLook.y=padDead(gp.axes[3]||0);
   const fire=bt[7]||bt[0]||bt[5];
-  if(fire&&!padFire)fireQueue=.17;
+  if(fire&&!padFire&&state==="run")fireQueue=.17;
   padFire=!!fire;
   const press=i=>bt[i]&&!(padPrev&&padPrev[i]);
+  if(state!=="run"){
+    const nx=padDead(gp.axes[0]||0),ny=padDead(gp.axes[1]||0);
+    const dirX=(bt[15]?1:0)-(bt[14]?1:0)+(abs(nx)>.48?Math.sign(nx):0);
+    const dirY=(bt[13]?1:0)-(bt[12]?1:0)+(abs(ny)>.48?Math.sign(ny):0);
+    const dir=abs(dirX)>abs(dirY)?Math.sign(dirX):Math.sign(dirY);
+    if(dir&&(dir!==padNavDir||realTime>=padNavAt)){
+      movePadFocus(dir);padNavDir=dir;padNavAt=realTime+.24
+    }else if(!dir)padNavDir=0;
+    if(press(0)||press(7)){
+      const targets=padTargets();
+      if(!targets.includes(padFocus))focusPadTarget(state==="menu"?cameraButtons[mode]:$("panelMain")||$("closePanel"));
+      if(padFocus&&padTargets().includes(padFocus))padFocus.click()
+    }
+    if(press(1)){
+      if(state==="pause"||state==="map"||state==="help")closePanel();
+      else if(state==="end")toMenu()
+    }
+  }
   if(press(9)){
     if(state==="run")showPanel("pause");
-    else if(state==="pause"||state==="map")closePanel();
+    else if(state==="pause"||state==="map"||state==="help")closePanel();
     else if(state==="menu"||state==="end")startMatch()
   }
   if(press(1)&&(state==="pause"||state==="map"||state==="help"))closePanel();
