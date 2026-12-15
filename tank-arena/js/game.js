@@ -1489,9 +1489,11 @@ function stepPlayer(dt){
     }else if(mobile&&mag>.1)t.gun=turn(t.gun,t.body,dt*4.6)
   }else{
     if(padLook.x||padLook.y)turnLook(padLook.x*dt*1070,padLook.y*dt*1050,1);
-    let rot=clamp(horizontal+arrow+joystick.x+padMove.x,-1,1);
-    t.gun+=rot*dt*(1.64+abs(rot)*.35);
-    t.gun=wrap(t.gun);t.body=turn(t.body,t.gun,dt*2.97);
+    /* Корпус и башня имеют независимые углы: A/D и левый стик поворачивают корпус,
+       стрелки и мышь/правый стик вращают башню. */
+    const hullTurn=clamp(horizontal+joystick.x+padMove.x,-1,1);
+    if(hullTurn)t.body=wrap(t.body+hullTurn*dt*1.72);
+    if(arrow)t.gun=wrap(t.gun+arrow*dt*2.26);
     forward=clamp(forward-joystick.y-padMove.y,-1,1);
     targetSpeed=forward*(forward>=0?CONFIG.playerForwardSpeed:CONFIG.playerReverseSpeed);
     if(keys.KeyR)look=lerp(look,0,1-Math.exp(-dt*10))
@@ -1845,15 +1847,24 @@ function changeMode(next){
   syncUI();soundFx("click")
 }
 
+function applyTheme(i){
+  themeIndex=(i+THEMES.length)%THEMES.length;
+  T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
+  try{localStorage.setItem("ta_theme",String(themeIndex))}catch(e){}
+  solids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];
+  makeWorld();makeMapBase();buildNav();resetMatch();
+  $("biomeName").textContent=T.name;
+}
 function applyMap(i){
   if(!LEVEL_IDS.length)throw new Error("В реестре не зарегистрирован ни один уровень");
   levelIndex=(i+LEVEL_IDS.length)%LEVEL_IDS.length;
   currentLevel=validateLevel(levelAt(levelIndex));
-  themeIndex=currentLevel.themeIndex??0;T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
+  T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
   try{localStorage.setItem("ta_level",currentLevel.id)}catch(e){}
   solids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];
   makeWorld();makeMapBase();buildNav();resetMatch();
   $("mapName").textContent=currentLevel.name;
+  $("biomeName").textContent=T.name;
 }
 function restoreMap(){
   if(brk.every(o=>o.alive))return;
@@ -1870,16 +1881,17 @@ function toMenu(){
 }
 function guideHTML(){
   if(mobile)return `<div class="guide">
-    <div><span>Движение</span><span>Левый джойстик</span></div>
-    <div><span>Прицел</span><span>Свайп по полю</span></div>
+    <div><span>Движение и поворот корпуса</span><span>Левый джойстик</span></div>
+    <div><span>Поворот башни / прицел</span><span>Свайп по полю</span></div>
     <div><span>Огонь</span><span>Правая кнопка</span></div>
     <div><span>Сменить вид</span><span>Панель камер</span></div>
     <div><span>Большая карта</span><span>Нажмите на карту</span></div>
     ${padIdx>=0?'<div><span>Геймпад</span><span>Стик — движение · правый — прицел · <kbd>RT</kbd> — огонь</span></div>':""}
   </div>`;
   return `<div class="guide">
-    <div><span>${mode===0?"Движение по карте":"Вперёд и назад"}</span><span>${mode===0?"<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>":"<kbd>W</kbd><kbd>S</kbd>"}</span></div>
-    <div><span>${mode===0?"Поворот башни":"Поворот танка"}</span><span>${mode===0?"<kbd>←</kbd><kbd>→</kbd>":"<kbd>A</kbd><kbd>D</kbd>"}</span></div>
+    <div><span>${mode===0?"Движение по карте":"Движение корпуса"}</span><span>${mode===0?"<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>":"<kbd>W</kbd><kbd>S</kbd>"}</span></div>
+    <div><span>${mode===0?"Поворот башни":"Поворот корпуса"}</span><span>${mode===0?"<kbd>←</kbd><kbd>→</kbd>":"<kbd>A</kbd><kbd>D</kbd>"}</span></div>
+    <div><span>Поворот башни / прицел</span><span>Мышь или <kbd>←</kbd><kbd>→</kbd></span></div>
     <div><span>Прицеливание</span><span>Мышь</span></div>
     <div><span>Огонь</span><span><kbd>ЛКМ</kbd> или <kbd>Пробел</kbd></span></div>
     <div><span>Сменить камеру</span><span><kbd>C</kbd> или <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span></div>
@@ -2125,11 +2137,16 @@ window.addEventListener("orientationchange",()=>setTimeout(resize,180));
 if(!LEVEL_IDS.length)throw new Error("Реестр уровней пуст: проверьте levels/registry.js");
 try{const saved=localStorage.getItem("ta_level");const found=LEVEL_IDS.indexOf(saved);if(found>=0)levelIndex=found}catch(e){}
 currentLevel=validateLevel(levelAt(levelIndex));
-themeIndex=currentLevel.themeIndex??0;T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
+themeIndex=currentLevel.themeIndex??0;
+try{const savedTheme=Number(localStorage.getItem("ta_theme"));if(Number.isInteger(savedTheme)&&savedTheme>=0&&savedTheme<THEMES.length)themeIndex=savedTheme}catch(e){}
+T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
 makeWorld();makeModels();makeMapBase();buildNav();resize();resetMatch();syncUI();
 $("mapName").textContent=currentLevel.name;
+$("biomeName").textContent=T.name;
 $("mapPrev").onclick=()=>{applyMap(levelIndex-1);soundFx("click")};
 $("mapNext").onclick=()=>{applyMap(levelIndex+1);soundFx("click")};
+$("biomePrev").onclick=()=>{applyTheme(themeIndex-1);soundFx("click")};
+$("biomeNext").onclick=()=>{applyTheme(themeIndex+1);soundFx("click")};
 let last=performance.now(),lastMap=-100,lastRender=-100,first=true;
 function loop(stamp){
   requestAnimationFrame(loop);
