@@ -357,3 +357,9 @@ kbd{font-family:Arial,sans-serif;font-size:11px;font-weight:800;display:inline-f
 #editorOpen{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 18px;border:1px solid #ffdc5270;border-radius:9px;background:linear-gradient(180deg,#263d4d,#172938);color:#ffdc62;text-decoration:none;font-size:12px;font-weight:900;letter-spacing:.8px;box-shadow:0 3px 9px #07152255;transition:transform .15s,background .15s,border-color .15s}
 #editorOpen:hover{transform:translateY(-2px);background:#304b5c;border-color:#ffdc62}
 #editorOpen:focus-visible{outline:3px solid #fff;outline-offset:4px}
+
+/* Полноэкранный статический просмотр уровня тем же WebGL-движком, что и матч. */
+body.editor-preview,#game{background:#172632}
+body.editor-preview #ui,body.editor-preview #hud,body.editor-preview #screenShade,body.editor-preview #overlay{display:none!important}
+body.editor-preview #world{z-index:10;cursor:grab;touch-action:none}
+body.editor-preview #world:active{cursor:grabbing}
