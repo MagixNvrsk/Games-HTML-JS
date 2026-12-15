@@ -116,3 +116,7 @@
 
 
 3D-preview cache: editor preview appends a build token to the iframe URL; bootstrap forwards it to `js/game.js?v=...` so browser caches cannot keep an older engine while previewing the current editor level.
+
+
+## Визуальное обновление объектов (15.12.2026)
+Улучшена геометрия новых объектов в `js/game.js`: бочки получили цилиндрический корпус, обручи и крышку; мешки с песком — выраженную укладку рядами и швы; бетонные блоки — ступенчатый профиль и сигнальные полосы; контейнеры — гофры, угловые стойки и двери; ДОТы — многослойную крышу и амбразуру; обломки техники — гусеницы, повреждённый корпус, люк и балки.
