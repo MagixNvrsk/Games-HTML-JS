@@ -788,27 +788,98 @@ function addTuft(x,z,size,flowers=false){
 }
 
 function editorProp(type,x,z,r=3){
- const m=props,c={barrel:0x9b5635,sandbag:0xb6a477,barrier:0x929da2,container:0x456f84,bunker:0x66756a,wreck:0x72594a}[type]||0x777777;
+ const m=props;
+ const palette={
+  barrel:{body:0x9b5635,light:0xc27a4d,dark:0x49332b,metal:0x343d40},
+  sandbag:{body:0xb6a477,light:0xd0bf91,dark:0x766b50,seam:0x8c805e},
+  barrier:{body:0x929da2,light:0xb8c1c3,dark:0x59666c,paint:0xd9c78d},
+  container:{body:0x456f84,light:0x7196a4,dark:0x233f4c,metal:0x9aabb0},
+  bunker:{body:0x66756a,light:0x879184,dark:0x303d38,metal:0x273337},
+  wreck:{body:0x72594a,light:0x92745c,dark:0x343a3b,metal:0x4a5353}
+ }[type]||{body:0x777777,light:0x999999,dark:0x444444,metal:0x333333};
+ const {body:c,light, dark,metal}=palette;
  if(type==="barrel"){
-  m.box(x,.82,z,r*1.25,1.64,r*1.25,c);for(let y of [.38,1.22])m.box(x,y,z,r*1.31,.105,r*1.31,0x41494b);
+  const rad=r*.63;
+  m.tube([x,.12,z],[x,1.52,z],rad,rad,12,c);
+  m.tube([x,.16,z],[x,.25,z],rad*1.035,rad*1.035,12,dark);
+  for(const y of [.42,1.19]){m.tube([x,y-.065,z],[x,y+.065,z],rad*1.045,rad*1.045,12,metal);m.tube([x,y-.018,z],[x,y+.018,z],rad*1.055,rad*1.055,12,light)}
+  m.tube([x,1.48,z],[x,1.58,z],rad*.98,rad*.98,12,light);
+  m.tube([x,1.585,z],[x,1.595,z],rad*.72,rad*.72,12,metal);
+  m.tube([x-rad*.25,1.60,z],[x-rad*.25,1.615,z],rad*.09,rad*.09,8,dark);
+  m.box(x,1.64,z,rad*.23,.035,rad*.12,light);
  }else if(type==="sandbag"){
-  for(let row=0;row<3;row++)for(let i=-1;i<=1;i++)m.box(x+i*r*.62,.34+row*.58,z+(row%2)*r*.28,r*.7,.58,r*.56,0xb6a477);
+  // Ряды мешков с округлым силуэтом, швами и перевязками.
+  for(let row=0;row<3;row++)for(let i=-1;i<=1;i++){
+   const bx=x+i*r*.62+(row%2)*r*.29,bz=z+(row-1)*r*.22,by=.34+row*.58;
+   const len=r*.68,dep=r*.49;
+   m.box(bx,by,bz,len,.49,dep,c);
+   m.tube([bx-len*.43,by-.04,bz],[bx+len*.43,by-.04,bz],.045,.045,8,palette.seam);
+   m.box(bx,by+.255,bz, len*.76,.035,.055,light);
+   m.box(bx-len*.42,by,bz, .045,.36,dep*.8,palette.seam);
+  }
+  for(let i=-1;i<=1;i++)m.box(x+i*r*.62,.12,z-r*.34,r*.56,.13,.12,dark);
  }else if(type==="barrier"){
-  m.box(x,.85,z,r*2.15,1.7,r*.72,c);m.box(x,.18,z,r*2.35,.36,r*1.12,0x626e73);
+  // Бетонное основание с наклонными плечами, светлой кромкой и сигнальной полосой.
+  m.box(x,.25,z,r*2.35,.5,r*1.12,dark);
+  m.box(x,.57,z,r*2.18,.24,r*.92,c);
+  m.box(x,.99,z,r*1.72,.62,r*.72,c);
+  m.box(x,1.36,z,r*1.36,.18,r*.72,light);
+  m.box(x,.72,z-r*.47,r*1.8,.22,.07,palette.paint);
+  m.box(x,.72,z+r*.47,r*1.8,.22,.07,palette.paint);
+  for(let side of [-1,1]){m.box(x+side*r*.93,.93,z,.12,.92,r*.86,light);m.box(x+side*r*1.04,.55,z,.12,.16,r*1.02,metal)}
  }else if(type==="container"){
-  m.box(x,1.45,z,r*2.5,2.9,r*1.1,c);for(let i=-4;i<=4;i++)m.box(x+i*r*.27,1.45,z-r*.57,.09,2.75,.09,0x9aabb0);
-  m.box(x,2.96,z,r*2.52,.12,r*1.12,0x263e4a);
+  const w=r*2.5,d=r*1.1,h=2.9;
+  m.box(x,h/2,z,w,h,d,c);
+  // Вертикальные гофры на длинных стенках и торцевые панели.
+  for(let i=-5;i<=5;i++){
+   const xx=x+i*w/11;
+   m.box(xx,h/2,z-d*.505,.075,h*.94,.075,light);
+   m.box(xx,h/2,z+d*.505,.075,h*.94,.075,dark);
+  }
+  for(let side of [-1,1])for(let i=-2;i<=2;i++)m.box(x+side*w*.505,h/2,z+i*d/5,.065,h*.93,.065,light);
+  for(let xx of [-1,1])for(let zz of [-1,1])m.box(x+xx*w*.48,h/2,z+zz*d*.48,.18,h*1.02,.18,metal);
+  m.box(x,h-.08,z,w*1.015,.16,d*1.025,dark);
+  m.box(x,h+.015,z,w*.94,.055,d*.94,light);
+  // Двери и запоры на переднем торце.
+  m.box(x,h*.48,z-d*.516,w*.43,h*.77,.035,body);
+  for(let xx of [-1,1]){m.box(x+xx*w*.21,h*.48,z-d*.54,.055,h*.8,.06,metal);m.box(x+xx*w*.035,h*.48,z-d*.555,.035,h*.25,.045,light)}
+  for(let xx of [-1,1])for(let yy of [.22,h-.22])m.box(x+xx*w*.47,yy,z-d*.53,.22,.13,.06,metal);
  }else if(type==="bunker"){
-  m.box(x,1.55,z,r*2.05,3.1,r*1.75,0x58675e);m.box(x,2.7,z-r*.88,r*.9,.72,.24,0x28363a);m.box(x,1.15,z-r*.9,r*1.35,.22,.2,0x252f32);
+  // Низкий укреплённый бетонный ДОТ с амбразурой, крышей и мешками на крыше.
+  m.box(x,.72,z,r*2.05,1.44,r*1.75,dark);
+  m.box(x,1.34,z,r*2.08,.32,r*1.78,c);
+  m.box(x,1.58,z,r*2.18,.22,r*1.88,light);
+  m.box(x,1.88,z,r*1.98,.42,r*1.68,c);
+  m.box(x,2.18,z,r*2.12,.18,r*1.82,dark);
+  m.box(x,2.29,z,r*2.04,.12,r*1.74,light);
+  // Глубокая амбразура с металлической окантовкой.
+  m.box(x,1.14,z-r*.89,r*1.02,.62,.12,metal);
+  m.box(x,1.14,z-r*.965,r*.76,.28,.045,0x10191b);
+  m.box(x,1.14,z-r*.994,r*.86,.055,.04,light);
+  for(let xx of [-1,1])m.box(x+xx*r*.83,.95,z-r*.91,.12,.92,.16,dark);
+  for(let i=-2;i<=2;i++)m.box(x+i*r*.62,2.49,z-r*.3,r*.48,.34,r*.52,palette.light);
+  for(let xx of [-1,1])m.box(x+xx*r*.98,1.3,z,.16,1.9,r*1.72,dark);
  }else if(type==="wreck"){
-  m.box(x,.62,z,r*2.1,1.15,r*1.1,0x665348);m.box(x,1.2,z,r*.95,.55,r*.85,0x806b57);m.beam([x-r,.8,z-r*.45],[x+r,1.25,z+r*.42],.24,.24,0x3c4545);m.beam([x-r*.8,.95,z+r*.48],[x+r*.85,.6,z-r*.48],.2,.2,0x9a8064);
+  // Разбитый корпус, гусеницы, открытый люк и торчащие повреждённые балки.
+  m.box(x,.47,z,r*2.05,.72,r*1.1,dark);
+  m.box(x,.82,z,r*1.75,.48,r*.91,c);
+  m.box(x,1.16,z-r*.06,r*.96,.3,r*.78,light);
+  for(let side of [-1,1]){
+   m.box(x+side*r*.91,.49,z,r*.23,.64,r*1.19,metal);
+   for(let j=-2;j<=2;j++)m.box(x+side*r*.94,.2,z+j*r*.39,r*.18,.12,r*.25,0x252d30);
+   m.box(x+side*r*.96,.76,z-r*.25,.16,.12,r*.38,light);
+  }
+  m.box(x,1.34,z-r*.08,r*.44,.08,r*.38,dark);
+  m.tube([x-r*.35,1.37,z-r*.15],[x+r*.24,1.48,z+r*.16],.075,.055,7,metal);
+  m.beam([x-r*.96,.68,z-r*.46],[x+r*.91,1.48,z+r*.42],.18,.22,0x3c4545);
+  m.beam([x-r*.77,1.13,z+r*.49],[x+r*.82,.42,z-r*.48],.14,.18,0x9a8064);
+  m.box(x-r*.48,.94,z+r*.24,.32,.13,.18,dark);
  }
  const dimensions={barrel:[r*1.5,r*1.5,1.64],sandbag:[r*2.2,r*1.75,2.0],barrier:[r*2.35,r*1.12,1.7],container:[r*2.5,r*1.1,2.9],bunker:[r*2.05,r*1.75,3.1],wreck:[r*2.1,r*1.1,1.45]}[type]||[r*1.7,r*1.5,1.7];
  if(type==="barrel"||type==="wreck")roundSolid(x,z,Math.max(dimensions[0],dimensions[1])*.48,dimensions[2]);else boxSolid(x,z,dimensions[0],dimensions[1],dimensions[2]);
  ambient.blob(x,z,dimensions[0]*.62,dimensions[1]*.62,.36);
  mapObjects.push({type:"editor-"+type,x,z,w:dimensions[0],d:dimensions[1]});
 }
-
 function renderCustomModel(entry){
  const model=entry.model;if(!model||!Array.isArray(model.boxes))throw new Error("Некорректная пользовательская 3D-модель");
  const mesh=new Mesh(),sc=clamp(Number(entry.scale)||1,.1,5),sy=clamp(Number(entry.height)||3,.2,30),ang=(Number(entry.rotation)||0)*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang),x0=Number(entry.x)||0,z0=Number(entry.z)||0,y0=Number(entry.elevation)||0;
