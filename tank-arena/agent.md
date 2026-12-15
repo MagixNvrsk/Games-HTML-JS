@@ -89,3 +89,8 @@
 ## Подключение custom-arena
 - `levels/custom-arena.js` подключён в `levels/registry.js` как `{ id: "custom-arena", src: "levels/custom-arena.js" }`.
 - Важно: добавление JS-файла в `levels/` само по себе не подключает его; bootstrap загружает только записи из реестра.
+
+## Исправление зависания интерфейса (15.12.2026)
+- В `js/game.js` флаг `editorPreview` должен объявляться до первого обращения к нему.
+- Обращение к `editorPreview` до `const` приводило к `ReferenceError` (temporal dead zone) и останавливало весь игровой движок до инициализации WebGL-сцены и игрового цикла.
+- Исправлено: объявление `const editorPreview = new URLSearchParams(location.search).has("editorPreview")` перенесено выше первого `if (editorPreview)`.
