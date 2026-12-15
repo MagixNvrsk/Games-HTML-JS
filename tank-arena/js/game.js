@@ -3,6 +3,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 let view=$("world");
+const editorPreview=new URLSearchParams(location.search).has("editorPreview");
 const hud=$("hud"),ctx=hud.getContext("2d"),mini=$("minimap"),miniCtx=mini.getContext("2d");
 const CONFIG=window.TANK_ARENA_CONFIG;
 if(!CONFIG)throw new Error("Не загружен js/config.js");
@@ -56,6 +57,7 @@ const lightEye=mul(SUN,165),lightF=mul(SUN,-1),lightR=norm([SUN[2],0,-SUN[0]]),l
 const lightVP=projection(lightEye,lightR,lightU,lightF,true,89,1,.1,330);
 let W=innerWidth,H=innerHeight,screenScale=1,pixelRatio=1,uiScale=1;
 let camera=null;
+const editorCamera={x:0,y:32,z:-150,yaw:Math.PI,pitch:-.42,speed:5,drag:null};
 function makeCamera(e,yaw,pitch,ortho,extent){
   const r=[cos(yaw),0,sin(yaw)],f=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],u=cross(r,f);
   return {e,r,u,f,yaw,pitch,ortho,extent,scale:H*.5/extent,vp:projection(e,r,u,f,ortho,extent,W/H,.115,950)}
@@ -1624,6 +1626,7 @@ function simulate(dt){
 }
 function currentCamera(){
   let aspect=W/H;
+  if(editorPreview)return makeCamera([editorCamera.x,editorCamera.y,editorCamera.z],editorCamera.yaw,editorCamera.pitch,false,.554*clamp(Math.pow(1.18/aspect,.63),1,1.92));
   if(mode===0){
     let extent=clamp(22.8*Math.pow(1.25/aspect,.32),20.5,36.5);
     let halfX=extent*aspect;
@@ -1665,6 +1668,7 @@ function renderWorld(stamp){
   for(let f of flags)batches.push(batch(scene.flag[f.team],model(f.x,f.y,f.z,sin(realTime*1.7+f.x)*.089),0,WHITE,false));
   for(let o of brk)if(o.alive&&o.shadow)batches.push(batch(o.shadow,ID,4));
   batches.push(batch(scene.ambient,ID,4));
+  if(!editorPreview){
   for(let t of tanks)if(t.alive)batches.push(batch(scene.tankAO,model(t.x,0,t.z,t.body),4));
   for(let t of tanks){
     if(!t.alive)continue;
@@ -1691,6 +1695,7 @@ function renderWorld(stamp){
     handCam=makeCamera([0,0,0],0,0,false,.554);
     hands.push(batch(scene.deck,model(dX,dY,0),2));
     hands.push(batch(scene.fpGun,model(dX*.65,dY*.72+rf*.012,rf*.33),2))
+  }
   }
   engine.render(camera,sky,batches,hands,handCam,stamp,shadowDirty);
   shadowDirty=false
@@ -2020,6 +2025,7 @@ document.addEventListener("pointerlockchange",()=>{
 });
 document.addEventListener("pointerlockerror",()=>{locked=false;syncUI()});
 window.addEventListener("keydown",e=>{
+  if(editorPreview){const k=e.code,step=(e.shiftKey?2:1)*editorCamera.speed;let used=true;const fx=sin(editorCamera.yaw),fz=-cos(editorCamera.yaw),rx=cos(editorCamera.yaw),rz=sin(editorCamera.yaw);if(k==="KeyW"){editorCamera.x+=fx*step;editorCamera.z+=fz*step}else if(k==="KeyS"){editorCamera.x-=fx*step;editorCamera.z-=fz*step}else if(k==="KeyA"){editorCamera.x-=rx*step;editorCamera.z-=rz*step}else if(k==="KeyD"){editorCamera.x+=rx*step;editorCamera.z+=rz*step}else if(k==="KeyQ")editorCamera.y=Math.max(2,editorCamera.y-step);else if(k==="KeyE")editorCamera.y=Math.min(HALF*1.8,editorCamera.y+step);else if(k==="ArrowLeft")editorCamera.yaw-=.075;else if(k==="ArrowRight")editorCamera.yaw+=.075;else if(k==="ArrowUp")editorCamera.pitch=clamp(editorCamera.pitch+.045,-1.35,.35);else if(k==="ArrowDown")editorCamera.pitch=clamp(editorCamera.pitch-.045,-1.35,.35);else used=false;if(used){e.preventDefault();e.stopImmediatePropagation()}return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.code;
   if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyW","KeyS","KeyA","KeyD","KeyC","KeyM","KeyP","Digit1","Digit2","Digit3","Enter"].includes(k))e.preventDefault();
@@ -2044,7 +2050,7 @@ window.addEventListener("keydown",e=>{
   }
   if(state==="run")keys[k]=true
 });
-window.addEventListener("keyup",e=>{keys[e.code]=false});
+window.addEventListener("keyup",e=>{if(!editorPreview)keys[e.code]=false});
 window.addEventListener("blur",()=>{clearInput();if(state==="run")showPanel("pause")});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="run")showPanel("pause")});
 function padDead(v){return abs(v)>CONFIG.gamepadDeadzone?v:0}
@@ -2224,12 +2230,13 @@ window.addEventListener("resize",resize);
 window.addEventListener("orientationchange",()=>setTimeout(resize,180));
 if(!LEVEL_IDS.length)throw new Error("Реестр уровней пуст: проверьте levels/registry.js");
 try{const saved=localStorage.getItem("ta_level");const found=LEVEL_IDS.indexOf(saved);if(found>=0)levelIndex=found}catch(e){}
-currentLevel=validateLevel(levelAt(levelIndex));
-setLevelBounds(currentLevel);
-themeIndex=currentLevel.themeIndex??0;
-try{const savedTheme=Number(localStorage.getItem("ta_theme"));if(Number.isInteger(savedTheme)&&savedTheme>=0&&savedTheme<THEMES.length)themeIndex=savedTheme}catch(e){}
+let previewLevel=null;if(editorPreview){try{previewLevel=JSON.parse(localStorage.getItem("ta_editor_preview_level")||"null")}catch(e){console.error("Preview data parse failed",e)}if(!previewLevel)throw new Error("Нет данных карты предпросмотра. Вернитесь в редактор и запустите просмотр ещё раз.")}
+currentLevel=validateLevel(previewLevel||levelAt(levelIndex));setLevelBounds(currentLevel);themeIndex=currentLevel.themeIndex??0;
+if(!editorPreview)try{const savedTheme=Number(localStorage.getItem("ta_theme"));if(Number.isInteger(savedTheme)&&savedTheme>=0&&savedTheme<THEMES.length)themeIndex=savedTheme}catch(e){}
 T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
-makeWorld();makeModels();makeMapBase();buildNav();resize();resetMatch();syncUI();
+makeWorld();makeModels();makeMapBase();buildNav();resize();resetMatch();
+if(editorPreview){tanks.length=0;state="menu";started=false;editorCamera.x=0;editorCamera.y=Math.max(22,HALF*.58);editorCamera.z=-HALF*1.32;editorCamera.yaw=Math.PI;editorCamera.pitch=-.36;editorCamera.speed=Math.max(2.5,HALF*.045);document.body.classList.add("editor-preview");$("ui").hidden=true;$("hud").hidden=true;$("screenShade").hidden=true;$("overlay").hidden=true;view.style.cursor="grab";view.addEventListener("pointerdown",e=>{editorCamera.drag={x:e.clientX,y:e.clientY};view.setPointerCapture(e.pointerId);e.preventDefault()});view.addEventListener("pointermove",e=>{if(!editorCamera.drag)return;const d=editorCamera.drag;editorCamera.yaw-=(e.clientX-d.x)*.0045;editorCamera.pitch=clamp(editorCamera.pitch-(e.clientY-d.y)*.0035,-1.35,.35);d.x=e.clientX;d.y=e.clientY});view.addEventListener("pointerup",()=>editorCamera.drag=null);view.addEventListener("pointercancel",()=>editorCamera.drag=null);view.addEventListener("wheel",e=>{e.preventDefault();editorCamera.speed=clamp(editorCamera.speed*(e.deltaY<0?1.12:.89),1,HALF*.16)},{passive:false})}
+syncUI();
 $("mapName").textContent=currentLevel.name;
 $("biomeName").textContent=T.name;
 $("mapPrev").onclick=()=>{applyMap(levelIndex-1);soundFx("click")};
