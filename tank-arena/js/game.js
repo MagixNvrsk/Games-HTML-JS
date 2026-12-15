@@ -397,7 +397,7 @@ function validateLevel(level){
 function setLevelBounds(level){
   const b=level&&level.worldBounds;
   HALF=b?Math.max(Math.abs(b.min),Math.abs(b.max)):CONFIG.worldHalfSize;
-  HALF=clamp(HALF,CONFIG.worldHalfSize,200);
+  HALF=clamp(HALF,CONFIG.worldHalfSize,140);
 }
 const ground=new Mesh(),props=new Mesh(),details=new Mesh(),ambient=new Mesh(),hills=new Mesh();
 const roads=[
@@ -471,6 +471,7 @@ function makeSky(){
   }
   sky.art=true;
   function peak(x,z,h,w,color,snow){
+    const landscapeScale=HALF/60;x*=landscapeScale;z*=landscapeScale;w*=landscapeScale;
     const n=10,A=[],B=[],C=[],top=[x+range(-.11,.11)*w,h,z+range(-.13,.13)*w];
     for(let i=0;i<n;i++){
       let a=i*TAU/n,dx=cos(a)*w,dz=sin(a)*w*.8;
@@ -808,13 +809,13 @@ function makeWorld(){
       if(rand()<.65)tree(a*(d+2),i-1.1,range(7,12),false)
     }
   }
-  for(let i=0;i<T.extraCrates;i++){
+  for(let i=0;i<Math.round(T.extraCrates*areaScale);i++){
     const x=range(-HALF+8,HALF-8),z=range(-HALF+8,HALF-8);
     if(byRoad(x,z,3.4))continue;
     if(solids.some(o=>hypot(x-o.x,z-o.z)<(o.box?Math.max(o.w,o.d):o.r)+2.6))continue;
     crate(x,z,range(1.5,2.2))
   }
-  for(let i=0;i<T.tuftCount;i++){
+  for(let i=0;i<Math.round(T.tuftCount*areaScale);i++){
     let x=range(-HALF+1,HALF-1),z=range(-HALF+1,HALF-1);
     if(byRoad(x,z,-.1))continue;
     addTuft(x,z,range(.18,.57),rand()<.062)
@@ -1299,6 +1300,7 @@ for(let i=0;i<10;i++){
   a.className="hpSegment";a.append(b);$("healthBar").append(a);hpSegments.push(b)
 }
 function actor(id,name,team,x,z,body,gun){
+  const spawnScale=HALF/60;x*=spawnScale;z*=spawnScale;
   return {id,name,team,x,z,body,gun,alive:true,hp:100,speed:0,vx:0,vz:0,cd:id?range(2.5,4.4):0,
     recoil:0,flash:0,inv:0,dead:0,kills:0,deaths:0,damage:0,lastHit:-100,target:null,think:0,pathTime:0,
     waypoint:null,side:rand()>.5?1:-1,phase:range(0,TAU),wander:range(.6,2.1),dust:0}
