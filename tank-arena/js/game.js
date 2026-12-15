@@ -387,7 +387,15 @@ const THEMES=[
 {name:"Пустыня",seed:90311,g:[0xd7b877,0xe6cc90],hills:[0xc4a468,0xd2b479,0xb99c5e,0xd9bd84],hillFar:[0x8f7a4e,0x9d8757,0x856f45,0xa39161],leaves:[0x6b8f3a,0x79984a,0x5d7f34,0x86a052,0x527231,0x909f3f],leafMix:0x8fae4e,leafStep:.14,trunks:[0x8a6a3f,0x7c5c36,0x96784a],rocks:[0xc2a878,0xb99e6d,0xd0b787,0xae9464,0xd8c191],tufts:[0xa8a25c,0xbdb470,0x968f4e,0xc8bf7c,0x8e8746],flowers:[0xf0c95f,0xe8a83f,0xd9c96f],tuftCount:1200,mapBg:"#dcc188",mapSpots:["#b9a05a2d","#e2cd8f2c","#ac93502d","#d4bd7c24"],mapTree:["#4f6d33","#5b7739","#44632d","#5d7c36"],mapTreeHi:"#7f9c4a",mapTreeSh:"#3c552b99",dust:[0xe0c98f,0xd6bd7f,0xe8d69b],tries:250,treeRate:.2,treeH:[4.4,8.6],rockR:[1.6,3.6],extraCrates:8},
 {name:"Каньон",seed:77107,g:[0xb96e42,0xcc8455],hills:[0xa25b35,0xb26a42,0x954f2d,0xbe7a4d],hillFar:[0x7e4527,0x8c5030,0x743c21,0x94582f],leaves:[0x5c7c38,0x6b8a42,0x4d6c2f,0x7a984a,0x44642a,0x86a052],leafMix:0x7c9a4a,leafStep:.14,trunks:[0x6e4a2c,0x5f3e24,0x7d5636],rocks:[0xb46a3f,0xa75f38,0xc47d4e,0x9d5733,0xd08c5f],tufts:[0x9a9a52,0xa8a75e,0x8c8c48,0xb5b36c,0x807f40],flowers:[0xd9b04f,0xe8c96f,0xbf8f3f],tuftCount:1000,mapBg:"#d99e6f",mapSpots:["#a0643a2d","#e5b1842c","#93582e2d","#dcae7d24"],mapTree:["#4e6d2e","#5a7838","#44622b","#617d3b"],mapTreeHi:"#7f9c4e",mapTreeSh:"#3e502899",dust:[0xd7a266,0xc89458,0xe4b579],tries:320,treeRate:.16,treeH:[4.4,8.6],rockR:[1.8,4.2],extraCrates:6}
 ];
-let themeIndex=0,T=THEMES[0];
+let themeIndex=0,T=THEMES[0],levelIndex=0,currentLevel=null;
+const LEVEL_IDS=(window.TANK_ARENA_LEVEL_FILES||[]).map(item=>item.id);
+function levelAt(index){const id=LEVEL_IDS[index];const level=window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[id];if(!level)throw new Error("Не загружены данные уровня: "+id);return level;}
+function validateLevel(level){
+  if(!level||typeof level.id!=="string"||typeof level.name!=="string")throw new Error("Уровень должен иметь id и name");
+  for(const key of ["towers","buildings","trees","rocks","crates","fences"]){if(level[key]!==undefined&&!Array.isArray(level[key]))throw new Error("Некорректный массив "+key+" в "+level.id);}
+  if(level.themeIndex!==undefined&&(!Number.isInteger(level.themeIndex)||level.themeIndex<0||level.themeIndex>=THEMES.length))throw new Error("Некорректный themeIndex в "+level.id);
+  return level;
+}
 const ground=new Mesh(),props=new Mesh(),details=new Mesh(),ambient=new Mesh(),hills=new Mesh();
 const roads=[
   {w:9.8,p:[[-8,67],[-3,53],[0,42],[.3,34],[1.1,27],[.3,20],[-3.1,12],[-5.2,2],[-3.4,-8],[3.9,-20],[4.4,-31],[-1,-46],[-6,-67]]},
@@ -772,14 +780,13 @@ function addTuft(x,z,size,flowers=false){
 }
 function makeWorld(){
   makeSky();makeGround();
-  const level=window.TANK_ARENA_LEVELS["arena-01"];
-  if(!level)throw new Error("Не загружены данные уровня arena-01");
-  for(const a of level.towers)tower(...a);
-  for(const a of level.buildings)building(...a);
-  for(const a of level.trees)tree(...a);
-  for(const a of level.rocks)rocks(...a);
-  for(const a of level.crates)crate(...a);
-  for(const a of level.fences)fence(...a);
+  const level=validateLevel(currentLevel);
+  for(const a of level.towers||[])tower(...a);
+  for(const a of level.buildings||[])building(...a);
+  for(const a of level.trees||[])tree(...a);
+  for(const a of level.rocks||[])rocks(...a);
+  for(const a of level.crates||[])crate(...a);
+  for(const a of level.fences||[])fence(...a);
   /* Случайные декорации относятся к биому, а не к геометрии уровня. */
   for(let i=0;i<T.tries;i++){
     let x=range(-59,59),z=range(-59,59);
@@ -1843,12 +1850,14 @@ function changeMode(next){
 }
 
 function applyMap(i){
-  themeIndex=(i+THEMES.length)%THEMES.length;
-  try{localStorage.setItem("ta_map",themeIndex)}catch(e){}
-  T=THEMES[themeIndex];seed=T.seed;
-  solids.length=0;mapObjects.length=0;brk.length=0;nodes=[];
+  if(!LEVEL_IDS.length)throw new Error("В реестре не зарегистрирован ни один уровень");
+  levelIndex=(i+LEVEL_IDS.length)%LEVEL_IDS.length;
+  currentLevel=validateLevel(levelAt(levelIndex));
+  themeIndex=currentLevel.themeIndex??0;T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
+  try{localStorage.setItem("ta_level",currentLevel.id)}catch(e){}
+  solids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];
   makeWorld();makeMapBase();buildNav();resetMatch();
-  $("mapName").textContent=T.name;
+  $("mapName").textContent=currentLevel.name;
 }
 function restoreMap(){
   if(brk.every(o=>o.alive))return;
@@ -2117,12 +2126,14 @@ function resize(){
 }
 window.addEventListener("resize",resize);
 window.addEventListener("orientationchange",()=>setTimeout(resize,180));
-try{const sv=parseInt(localStorage.getItem("ta_map"));if(sv>=0&&sv<THEMES.length)themeIndex=sv}catch(e){}
-T=THEMES[themeIndex];seed=T.seed;
+if(!LEVEL_IDS.length)throw new Error("Реестр уровней пуст: проверьте levels/registry.js");
+try{const saved=localStorage.getItem("ta_level");const found=LEVEL_IDS.indexOf(saved);if(found>=0)levelIndex=found}catch(e){}
+currentLevel=validateLevel(levelAt(levelIndex));
+themeIndex=currentLevel.themeIndex??0;T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
 makeWorld();makeModels();makeMapBase();buildNav();resize();resetMatch();syncUI();
-$("mapName").textContent=T.name;
-$("mapPrev").onclick=()=>{applyMap(themeIndex-1);soundFx("click")};
-$("mapNext").onclick=()=>{applyMap(themeIndex+1);soundFx("click")};
+$("mapName").textContent=currentLevel.name;
+$("mapPrev").onclick=()=>{applyMap(levelIndex-1);soundFx("click")};
+$("mapNext").onclick=()=>{applyMap(levelIndex+1);soundFx("click")};
 let last=performance.now(),lastMap=-100,lastRender=-100,first=true;
 function loop(stamp){
   requestAnimationFrame(loop);
