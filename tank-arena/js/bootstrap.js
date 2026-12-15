@@ -11,5 +11,5 @@
     });
     if(!window.TANK_ARENA_LEVELS||!window.TANK_ARENA_LEVELS[item.id])throw new Error("Файл "+item.src+" не зарегистрировал уровень "+item.id);
   }
-  const engine=document.createElement("script");engine.src="js/game.js";document.body.appendChild(engine);
+  const engine=document.createElement("script");const build=new URLSearchParams(location.search).get("build");engine.src="js/game.js"+(build?"?v="+encodeURIComponent(build):"");document.body.appendChild(engine);
 })().catch(error=>{console.error(error);document.body.insertAdjacentHTML("beforeend",'<div style="position:fixed;inset:0;z-index:99999;background:#111;color:#fff;padding:24px;font:16px sans-serif">Ошибка загрузки игры: '+String(error.message).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</div>');});
