@@ -2047,7 +2047,7 @@ window.addEventListener("blur",()=>{clearInput();if(state==="run")showPanel("pau
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="run")showPanel("pause")});
 function padDead(v){return abs(v)>CONFIG.gamepadDeadzone?v:0}
 function padTargets(){
-  const selector=$("overlay").hidden?"#ui button":"#panel button";
+  const selector=$("overlay").hidden?"#ui button, #ui a[href]":"#panel button";
   return [...document.querySelectorAll(selector)]
     .filter(el=>!el.disabled&&!el.hidden&&el.getClientRects().length&&getComputedStyle(el).visibility!=="hidden");
 }
