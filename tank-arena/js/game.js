@@ -3,6 +3,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 let view=$("world");
+if(editorPreview){view.tabIndex=0;view.setAttribute("aria-label","Свободная камера предпросмотра уровня");}
 const editorPreview=new URLSearchParams(location.search).has("editorPreview");
 const hud=$("hud"),ctx=hud.getContext("2d"),mini=$("minimap"),miniCtx=mini.getContext("2d");
 const CONFIG=window.TANK_ARENA_CONFIG;
@@ -2050,6 +2051,7 @@ window.addEventListener("keydown",e=>{
   }
   if(state==="run")keys[k]=true
 });
+window.addEventListener("message",e=>{if(!editorPreview||e.origin!==location.origin||!e.data||e.data.type!=="TA_EDITOR_PREVIEW_KEY")return;const code=e.data.code;if(!["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(code))return;window.dispatchEvent(new KeyboardEvent("keydown",{code,shiftKey:!!e.data.shiftKey,bubbles:true,cancelable:true}))});
 window.addEventListener("keyup",e=>{if(!editorPreview)keys[e.code]=false});
 window.addEventListener("blur",()=>{clearInput();if(state==="run")showPanel("pause")});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="run")showPanel("pause")});
@@ -2236,7 +2238,7 @@ currentLevel=validateLevel(previewLevel||levelAt(levelIndex));setLevelBounds(cur
 if(!editorPreview)try{const savedTheme=Number(localStorage.getItem("ta_theme"));if(Number.isInteger(savedTheme)&&savedTheme>=0&&savedTheme<THEMES.length)themeIndex=savedTheme}catch(e){}
 T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
 makeWorld();makeModels();makeMapBase();buildNav();resize();resetMatch();
-if(editorPreview){tanks.length=0;state="menu";started=false;editorCamera.x=0;editorCamera.y=Math.max(22,HALF*.58);editorCamera.z=-HALF*1.32;editorCamera.yaw=Math.PI;editorCamera.pitch=-.36;editorCamera.speed=Math.max(2.5,HALF*.045);document.body.classList.add("editor-preview");$("ui").hidden=true;$("hud").hidden=true;$("screenShade").hidden=true;$("overlay").hidden=true;view.style.cursor="grab";view.addEventListener("pointerdown",e=>{editorCamera.drag={x:e.clientX,y:e.clientY};view.setPointerCapture(e.pointerId);e.preventDefault()});view.addEventListener("pointermove",e=>{if(!editorCamera.drag)return;const d=editorCamera.drag;editorCamera.yaw-=(e.clientX-d.x)*.0045;editorCamera.pitch=clamp(editorCamera.pitch-(e.clientY-d.y)*.0035,-1.35,.35);d.x=e.clientX;d.y=e.clientY});view.addEventListener("pointerup",()=>editorCamera.drag=null);view.addEventListener("pointercancel",()=>editorCamera.drag=null);view.addEventListener("wheel",e=>{e.preventDefault();editorCamera.speed=clamp(editorCamera.speed*(e.deltaY<0?1.12:.89),1,HALF*.16)},{passive:false})}
+if(editorPreview){tanks.length=0;state="menu";started=false;view.focus();window.focus();editorCamera.x=0;editorCamera.y=Math.max(22,HALF*.58);editorCamera.z=-HALF*1.32;editorCamera.yaw=Math.PI;editorCamera.pitch=-.36;editorCamera.speed=Math.max(2.5,HALF*.045);document.body.classList.add("editor-preview");$("ui").hidden=true;$("hud").hidden=true;$("screenShade").hidden=true;$("overlay").hidden=true;view.style.cursor="grab";view.addEventListener("pointerdown",e=>{view.focus();window.focus();editorCamera.drag={x:e.clientX,y:e.clientY};view.setPointerCapture(e.pointerId);e.preventDefault()});view.addEventListener("pointermove",e=>{if(!editorCamera.drag)return;const d=editorCamera.drag;editorCamera.yaw-=(e.clientX-d.x)*.0045;editorCamera.pitch=clamp(editorCamera.pitch-(e.clientY-d.y)*.0035,-1.35,.35);d.x=e.clientX;d.y=e.clientY});view.addEventListener("pointerup",()=>editorCamera.drag=null);view.addEventListener("pointercancel",()=>editorCamera.drag=null);view.addEventListener("wheel",e=>{e.preventDefault();editorCamera.speed=clamp(editorCamera.speed*(e.deltaY<0?1.12:.89),1,HALF*.16)},{passive:false})}
 syncUI();
 $("mapName").textContent=currentLevel.name;
 $("biomeName").textContent=T.name;
