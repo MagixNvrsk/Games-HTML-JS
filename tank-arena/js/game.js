@@ -6,7 +6,8 @@ let view=$("world");
 const hud=$("hud"),ctx=hud.getContext("2d"),mini=$("minimap"),miniCtx=mini.getContext("2d");
 const CONFIG=window.TANK_ARENA_CONFIG;
 if(!CONFIG)throw new Error("Не загружен js/config.js");
-const {worldHalfSize:HALF,scoreLimit:GOAL,roundDurationSeconds:ROUND,reloadSeconds:RELOAD,randomSeed}=CONFIG;
+let HALF=CONFIG.worldHalfSize;
+const {scoreLimit:GOAL,roundDurationSeconds:ROUND,reloadSeconds:RELOAD,randomSeed}=CONFIG;
 const PI=Math.PI,TAU=PI*2;
 const sin=Math.sin,cos=Math.cos,abs=Math.abs,sqrt=Math.sqrt,hypot=Math.hypot;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
@@ -390,7 +391,13 @@ function validateLevel(level){
   if(!level||typeof level.id!=="string"||typeof level.name!=="string")throw new Error("Уровень должен иметь id и name");
   for(const key of ["towers","buildings","trees","rocks","crates","fences"]){if(level[key]!==undefined&&!Array.isArray(level[key]))throw new Error("Некорректный массив "+key+" в "+level.id);}
   if(level.themeIndex!==undefined&&(!Number.isInteger(level.themeIndex)||level.themeIndex<0||level.themeIndex>=THEMES.length))throw new Error("Некорректный themeIndex в "+level.id);
+  if(level.worldBounds){const b=level.worldBounds;if(!Number.isFinite(b.min)||!Number.isFinite(b.max)||b.max<=b.min)throw new Error("Некорректные worldBounds в "+level.id);}
   return level;
+}
+function setLevelBounds(level){
+  const b=level&&level.worldBounds;
+  HALF=b?Math.max(Math.abs(b.min),Math.abs(b.max)):CONFIG.worldHalfSize;
+  HALF=clamp(HALF,CONFIG.worldHalfSize,200);
 }
 const ground=new Mesh(),props=new Mesh(),details=new Mesh(),ambient=new Mesh(),hills=new Mesh();
 const roads=[
@@ -407,7 +414,8 @@ function pointSegment(x,z,a,b){
   return hypot(x-a[0]-f*dx,z-a[1]-f*dz)
 }
 function byRoad(x,z,pad=0){
-  for(let road of roads)for(let i=1;i<road.p.length;i++)if(pointSegment(x,z,road.p[i-1],road.p[i])<road.w*.5+pad)return true;
+  const scale=HALF/60;
+  for(let road of roads)for(let i=1;i<road.p.length;i++)if(pointSegment(x/scale,z/scale,road.p[i-1],road.p[i])<road.w*.5+pad/scale)return true;
   return false
 }
 function sampleRoad(points){
@@ -495,7 +503,7 @@ function makeSky(){
   scene.dome=dome.done();scene.clouds=clouds.done();scene.mountains=sky.done()
 }
 function makeGround(){
-  const size=4,N=34,rows=[];
+  const N=Math.max(34,Math.ceil(HALF*2/4)),size=HALF*2/N,rows=[];
   for(let j=0;j<=N;j++){
     let row=[];
     for(let i=0;i<=N;i++)row.push([(i-N/2)*size+range(-1.23,1.23),0,(j-N/2)*size+range(-1.23,1.23)]);
@@ -510,12 +518,12 @@ function makeGround(){
     ground.tri(a,b,c,grassCol(a[0],a[2]),UP);ground.tri(a,c,d,grassCol(c[0],c[2]),UP)
   }
   for(let ri=0;ri<roads.length;ri++){
-    let road=roads[ri],p=sampleRoad(road.p),last=null;
+    let road=roads[ri],roadScale=HALF/60,p=sampleRoad(road.p.map(v=>[v[0]*roadScale,v[1]*roadScale])),last=null;
     road.samples=p;
     for(let i=0;i<p.length;i++){
       const [x,z]=p[i],prev=p[Math.max(0,i-1)],next=p[Math.min(p.length-1,i+1)];
       let dx=next[0]-prev[0],dz=next[1]-prev[1],len=hypot(dx,dz)||1;
-      let nx=dz/len,nz=-dx/len,rad=road.w*.5*(1+.035*sin(i*.3)),y=.014+ri*.004;
+      let nx=dz/len,nz=-dx/len,rad=road.w*roadScale*.5*(1+.035*sin(i*.3)),y=.014+ri*.004;
       function pt(a,dy=0){return [x+nx*a,y+dy,z+nz*a]}
       let line=[-1.12,-.97,-.66,-.17,.32,.69,.97,1.12].map((f,j)=>pt((f+range(-.041,.041))*rad));
       let tracks=[pt(-1.71,.002),pt(-1.2,.002),pt(1.2,.002),pt(1.71,.002)];
@@ -541,7 +549,7 @@ function makeGround(){
   for(let level=0;level<4;level++){
     let r=[];
     for(let i=0;i<88;i++){
-      let a=i*TAU/88,d=63/Math.max(abs(sin(a)),abs(cos(a)))+[0,10,25,40][level]+range(-1.5,1.5);
+      let a=i*TAU/88,d=(HALF+3)/Math.max(abs(sin(a)),abs(cos(a)))+[0,10,25,40][level]+range(-1.5,1.5);
       const y=level===0?-.6:level===1?range(1,4.5):level===2?range(5,12):range(6,18);
       r.push([sin(a)*d,y,-cos(a)*d])
     }
@@ -554,7 +562,7 @@ function makeGround(){
     ring=r
   }
   for(let i=0;i<290;i++){
-    const a=rand()*TAU,d=64/Math.max(abs(sin(a)),abs(cos(a)))+range(1,22),x=sin(a)*d,z=-cos(a)*d,h=range(5,13),y=range(.1,4);
+    const a=rand()*TAU,d=(HALF+4)/Math.max(abs(sin(a)),abs(cos(a)))+range(1,22),x=sin(a)*d,z=-cos(a)*d,h=range(5,13),y=range(.1,4);
     const col=pick(T.hillFar);
     hills.tube([x,y,z],[x,y+h*.85,z],h*.25,0,6,col,false);
     hills.tube([x,y+h*.33,z],[x,y+h,z],h*.177,0,6,tint(col,1.13),false)
@@ -784,15 +792,16 @@ function makeWorld(){
   for(const a of level.crates||[])crate(...a);
   for(const a of level.fences||[])fence(...a);
   /* Случайные декорации относятся к биому, а не к геометрии уровня. */
-  for(let i=0;i<T.tries;i++){
-    let x=range(-59,59),z=range(-59,59);
+  const areaScale=(HALF/60)**2;
+   for(let i=0;i<Math.round(T.tries*areaScale);i++){
+    let x=range(-HALF+1,HALF-1),z=range(-HALF+1,HALF-1);
     if((abs(x)<26&&z>1&&z<46)||(abs(x)<10&&z>-28)||byRoad(x,z,2.7))continue;
     if(solids.some(o=>hypot(x-o.x,z-o.z)<(o.box?Math.max(o.w,o.d):o.r)+2.35))continue;
     if(rand()<T.treeRate)tree(x,z,range(T.treeH[0],T.treeH[1]));else rocks(x,z,range(T.rockR[0],T.rockR[1]))
   }
-  for(let i=-60;i<=60;i+=range(3.5,6.4)){
+  for(let i=-HALF;i<=HALF;i+=range(3.5,6.4)){
     for(let a of [-1,1]){
-      const d=range(61.5,64.4);
+      const d=range(HALF+1.5,HALF+4.4);
       rock(i,a*d,range(2,4.4),range(1.8,4.7),false);
       rock(a*d,i,range(2,4),range(1.8,5.2),false);
       if(rand()<.68)tree(i+1.3,a*(d+2),range(6,12),false);
@@ -800,23 +809,23 @@ function makeWorld(){
     }
   }
   for(let i=0;i<T.extraCrates;i++){
-    const x=range(-52,52),z=range(-52,52);
+    const x=range(-HALF+8,HALF-8),z=range(-HALF+8,HALF-8);
     if(byRoad(x,z,3.4))continue;
     if(solids.some(o=>hypot(x-o.x,z-o.z)<(o.box?Math.max(o.w,o.d):o.r)+2.6))continue;
     crate(x,z,range(1.5,2.2))
   }
   for(let i=0;i<T.tuftCount;i++){
-    let x=range(-61,61),z=range(-61,61);
+    let x=range(-HALF+1,HALF-1),z=range(-HALF+1,HALF-1);
     if(byRoad(x,z,-.1))continue;
     addTuft(x,z,range(.18,.57),rand()<.062)
   }
-  for(let i=0;i<590;i++){
+  for(let i=0;i<Math.round(590*areaScale);i++){
     let x=range(-18,18),z=range(15,41);
     if(byRoad(x,z,-.23))continue;
     addTuft(x,z,range(.14,.49),rand()<.12)
   }
-  for(let i=0;i<390;i++){
-    let x=range(-59,59),z=range(-59,59),r=range(.09,.34);
+  for(let i=0;i<Math.round(390*areaScale);i++){
+    let x=range(-HALF+1,HALF-1),z=range(-HALF+1,HALF-1),r=range(.09,.34);
     if(byRoad(x,z,-1))r*=.48;
     details.tube([x,.012,z],[x+r*.09,r*.58+.035,z],r,r*.54,5,pick([0xa49c81,0x8b927f,0xb7b392,0x9e9d84]))
   }
@@ -967,13 +976,13 @@ function makeModels(){
 const mapBase=document.createElement("canvas");
 mapBase.width=mapBase.height=768;
 function makeMapBase(){
-  const g=mapBase.getContext("2d"),s=768/120;
+  const g=mapBase.getContext("2d"),s=768/(HALF*2);
   let rs=424242;
   const rr=()=>{rs=(Math.imul(rs,1664525)+1013904223)>>>0;return rs/4294967296};
   const rrange=(a,b)=>a+(b-a)*rr();
   const rpick=a=>a[rr()*a.length|0];
   g.setTransform(s,0,0,s,384,384);
-  g.fillStyle=T.mapBg;g.fillRect(-60,-60,120,120);
+  g.fillStyle=T.mapBg;g.fillRect(-HALF,-HALF,HALF*2,HALF*2);
   for(let i=0;i<560;i++){
     const x=rrange(-66,66),z=rrange(-66,66),r=rrange(1,9);
     g.fillStyle=rpick(T.mapSpots);
@@ -1026,7 +1035,7 @@ function drawMap(g,big=false){
   let side=g.canvas.width;
   g.save();g.setTransform(side/512,0,0,side/512,0,0);
   g.drawImage(mapBase,0,0,512,512);
-  const at=t=>[(t.x+60)/120*512,(t.z+60)/120*512];
+  const at=t=>[(t.x+HALF)/(HALF*2)*512,(t.z+HALF)/(HALF*2)*512];
   const [px,pz]=at(me);
   if(me.alive){
     g.save();g.translate(px,pz);g.rotate(me.gun);
@@ -1180,11 +1189,12 @@ function clearLine(a,b,pad=0,h=1.65){
   if(d<.01)return true;
   return rayObstacles(a.x,a.z,dx/d,dz/d,d,pad,h)>d-.03
 }
-const GRID=40,CELL=120/GRID;
+let GRID=40,CELL=120/GRID;
 let nodes=[];
 function buildNav(){
+  GRID=Math.max(40,Math.ceil(HALF*2/3));CELL=HALF*2/GRID;
   for(let j=0;j<GRID;j++)for(let i=0;i<GRID;i++){
-    let x=-60+CELL*(i+.5),z=-60+CELL*(j+.5);
+    let x=-HALF+CELL*(i+.5),z=-HALF+CELL*(j+.5);
     nodes.push({x,z,free:!blocked(x,z,2.02),links:[],idx:j*GRID+i})
   }
   for(let n of nodes){
@@ -1332,7 +1342,8 @@ function scorePop(team){
   el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")
 }
 function respawnTank(t){
-  let positions=t.team?[[1,-49],[-31,-47],[31,-48],[-44,-21],[37,-10],[-3,-25]]:[[0,45],[-29,46],[32,45],[-43,25],[33,24],[0,26]];
+  const spawnScale=HALF/60;
+  let positions=(t.team?[[1,-49],[-31,-47],[31,-48],[-44,-21],[37,-10],[-3,-25]]:[[0,45],[-29,46],[32,45],[-43,25],[33,24],[0,26]]).map(p=>[p[0]*spawnScale,p[1]*spawnScale]);
   let best=null,value=-Infinity;
   for(let p of positions){
     let x=p[0]+range(-2,2),z=p[1]+range(-2,2);
@@ -1873,6 +1884,7 @@ function applyMap(i){
   if(!LEVEL_IDS.length)throw new Error("В реестре не зарегистрирован ни один уровень");
   levelIndex=(i+LEVEL_IDS.length)%LEVEL_IDS.length;
   currentLevel=validateLevel(levelAt(levelIndex));
+  setLevelBounds(currentLevel);
   T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
   try{localStorage.setItem("ta_level",currentLevel.id)}catch(e){}
   solids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];
