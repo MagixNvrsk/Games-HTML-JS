@@ -1939,7 +1939,8 @@ function showPanel(kind){
 function closePanel(){
   if(state==="end")return;
   state=returnState;$("overlay").hidden=true;clearInput();syncUI();soundFx("click");
-  if(state==="run")tryLock()
+  if(state==="run")tryLock();
+  else if(state==="menu"&&padIdx>=0)focusPadTarget(cameraButtons[mode])
 }
 function endMatch(){
   if(state==="end")return;
@@ -2096,7 +2097,10 @@ function pollPad(){
     else if(state==="menu"||state==="end")startMatch()
   }
   if(press(1)&&(state==="pause"||state==="map"||state==="help"))closePanel();
-  if(press(3)&&(state==="run"||state==="menu"))changeMode((mode+1)%3);
+  if(press(3)&&(state==="run"||state==="menu")){
+    changeMode((mode+1)%3);
+    if(state==="menu"&&padIdx>=0)focusPadTarget(cameraButtons[mode])
+  }
   if(press(8)&&(state==="run"||state==="menu"))showPanel("map");
   padPrev=bt
 }
