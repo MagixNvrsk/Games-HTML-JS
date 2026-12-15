@@ -14,6 +14,12 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#78b9e7;color:white;font-family:Arial,"DejaVu Sans",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
 button{border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;background:none;outline:0;touch-action:manipulation}
 button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#ui button.pad-focus,#panel button.pad-focus,#mapPick.pad-focus,#biomePick.pad-focus{
+  outline:3px solid #ffdc52!important;outline-offset:4px;filter:brightness(1.16);
+  box-shadow:0 0 0 5px #ffdc5230,0 0 19px #ffdc5280;z-index:12
+}
+#gamepadHint{display:none;padding:8px 13px;border-radius:8px;font-size:12px;font-weight:700;color:#fff4d1;white-space:normal;text-align:center}
+.gamepad-connected #gamepadHint{display:block}
 button:disabled{cursor:default}
 button svg{pointer-events:none}
 [hidden]{display:none!important}
