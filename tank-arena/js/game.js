@@ -2080,6 +2080,7 @@ function movePadFocus(dir){
   focusPadTarget(targets[index]);
 }
 function pollPad(){
+  if(editorPreview)return;
   let gp=null;
   if(navigator.getGamepads)for(let g of navigator.getGamepads())if(g&&g.connected){gp=g;break}
   if(gp&&padIdx<0){
