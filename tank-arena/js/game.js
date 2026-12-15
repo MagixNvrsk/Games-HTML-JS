@@ -2091,6 +2091,8 @@ function pollPad(){
       if(state==="pause"||state==="map"||state==="help")closePanel();
       else if(state==="end")toMenu()
     }
+    /* Навигационный стик не должен начать движение танка после закрытия меню. */
+    padMove.x=padMove.y=padLook.x=padLook.y=0;
   }
   if(press(9)){
     if(state==="run")showPanel("pause");
