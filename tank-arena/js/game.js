@@ -803,9 +803,10 @@ function editorProp(type,x,z,r=3){
  }else if(type==="wreck"){
   m.box(x,.62,z,r*2.1,1.15,r*1.1,0x665348);m.box(x,1.2,z,r*.95,.55,r*.85,0x806b57);m.beam([x-r,.8,z-r*.45],[x+r,1.25,z+r*.42],.24,.24,0x3c4545);m.beam([x-r*.8,.95,z+r*.48],[x+r*.85,.6,z-r*.48],.2,.2,0x9a8064);
  }
- const w=type==="container"?r*1.25:type==="barrier"?r*1.1:r*.85,d=type==="container"?r*.55:type==="barrier"?r*.36:r*.75;
- boxSolid(x,z,w,d,type==="container"?3:type==="bunker"?3.1:1.7);
- mapObjects.push({type:"editor-"+type,x,z,w:w*2,d:d*2});
+ const dimensions={barrel:[r*1.5,r*1.5,1.64],sandbag:[r*2.2,r*1.75,2.0],barrier:[r*2.35,r*1.12,1.7],container:[r*2.5,r*1.1,2.9],bunker:[r*2.05,r*1.75,3.1],wreck:[r*2.1,r*1.1,1.45]}[type]||[r*1.7,r*1.5,1.7];
+ if(type==="barrel"||type==="wreck")roundSolid(x,z,Math.max(dimensions[0],dimensions[1])*.48,dimensions[2]);else boxSolid(x,z,dimensions[0],dimensions[1],dimensions[2]);
+ ambient.blob(x,z,dimensions[0]*.62,dimensions[1]*.62,.36);
+ mapObjects.push({type:"editor-"+type,x,z,w:dimensions[0],d:dimensions[1]});
 }
 
 function renderCustomModel(entry){
