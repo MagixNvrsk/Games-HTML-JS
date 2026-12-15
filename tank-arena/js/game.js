@@ -392,7 +392,7 @@ const LEVEL_IDS=(window.TANK_ARENA_LEVEL_FILES||[]).map(item=>item.id);
 function levelAt(index){const id=LEVEL_IDS[index];const level=window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[id];if(!level)throw new Error("Не загружены данные уровня: "+id);return level;}
 function validateLevel(level){
   if(!level||typeof level.id!=="string"||typeof level.name!=="string")throw new Error("Уровень должен иметь id и name");
-  for(const key of ["towers","buildings","trees","rocks","crates","fences"]){if(level[key]!==undefined&&!Array.isArray(level[key]))throw new Error("Некорректный массив "+key+" в "+level.id);}
+  for(const key of ["towers","buildings","trees","rocks","crates","fences","barrels","sandbags","barriers","containers","bunkers","wrecks"]){if(level[key]!==undefined&&!Array.isArray(level[key]))throw new Error("Некорректный массив "+key+" в "+level.id);}
   if(level.themeIndex!==undefined&&(!Number.isInteger(level.themeIndex)||level.themeIndex<0||level.themeIndex>=THEMES.length))throw new Error("Некорректный themeIndex в "+level.id);
   if(level.worldBounds){const b=level.worldBounds;if(!Number.isFinite(b.min)||!Number.isFinite(b.max)||b.max<=b.min)throw new Error("Некорректные worldBounds в "+level.id);}
   return level;
@@ -786,6 +786,28 @@ function addTuft(x,z,size,flowers=false){
     }
   }
 }
+
+function editorProp(type,x,z,r=3){
+ const m=props,c={barrel:0x9b5635,sandbag:0xb6a477,barrier:0x929da2,container:0x456f84,bunker:0x66756a,wreck:0x72594a}[type]||0x777777;
+ if(type==="barrel"){
+  m.box(x,.82,z,r*1.25,1.64,r*1.25,c);for(let y of [.38,1.22])m.box(x,y,z,r*1.31,.105,r*1.31,0x41494b);
+ }else if(type==="sandbag"){
+  for(let row=0;row<3;row++)for(let i=-1;i<=1;i++)m.box(x+i*r*.62,.34+row*.58,z+(row%2)*r*.28,r*.7,.58,r*.56,0xb6a477);
+ }else if(type==="barrier"){
+  m.box(x,.85,z,r*2.15,1.7,r*.72,c);m.box(x,.18,z,r*2.35,.36,r*1.12,0x626e73);
+ }else if(type==="container"){
+  m.box(x,1.45,z,r*2.5,2.9,r*1.1,c);for(let i=-4;i<=4;i++)m.box(x+i*r*.27,1.45,z-r*.57,.09,2.75,.09,0x9aabb0);
+  m.box(x,2.96,z,r*2.52,.12,r*1.12,0x263e4a);
+ }else if(type==="bunker"){
+  m.box(x,1.55,z,r*2.05,3.1,r*1.75,0x58675e);m.box(x,2.7,z-r*.88,r*.9,.72,.24,0x28363a);m.box(x,1.15,z-r*.9,r*1.35,.22,.2,0x252f32);
+ }else if(type==="wreck"){
+  m.box(x,.62,z,r*2.1,1.15,r*1.1,0x665348);m.box(x,1.2,z,r*.95,.55,r*.85,0x806b57);m.beam([x-r,.8,z-r*.45],[x+r,1.25,z+r*.42],.24,.24,0x3c4545);m.beam([x-r*.8,.95,z+r*.48],[x+r*.85,.6,z-r*.48],.2,.2,0x9a8064);
+ }
+ const w=type==="container"?r*1.25:type==="barrier"?r*1.1:r*.85,d=type==="container"?r*.55:type==="barrier"?r*.36:r*.75;
+ boxSolid(x,z,w,d,type==="container"?3:type==="bunker"?3.1:1.7);
+ mapObjects.push({type:"editor-"+type,x,z,w:w*2,d:d*2});
+}
+
 function makeWorld(){
   makeSky();makeGround();
   const level=validateLevel(currentLevel);
@@ -795,6 +817,7 @@ function makeWorld(){
   for(const a of level.rocks||[])rocks(...a);
   for(const a of level.crates||[])crate(...a);
   for(const a of level.fences||[])fence(...a);
+  for(const key of ["barrels","sandbags","barriers","containers","bunkers","wrecks"])for(const a of level[key]||[])editorProp(({barrels:"barrel",sandbags:"sandbag",barriers:"barrier",containers:"container",bunkers:"bunker",wrecks:"wreck"})[key],...a);
   /* Случайные декорации относятся к биому, а не к геометрии уровня. */
   const areaScale=(HALF/60)**2;
    for(let i=0;i<Math.round(T.tries*areaScale);i++){
