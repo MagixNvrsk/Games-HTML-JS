@@ -137,3 +137,6 @@
 
 
 - 3D preview cache invalidation: `editor.html` sets a build query parameter on the iframe URL; `js/bootstrap.js` must forward it to the dynamically loaded `js/game.js?v=...` script. This ensures preview uses the same revision as the editor.
+
+
+- Визуальное обновление библиотеки объектов: детализированы бочки (цилиндры/обручи/крышка), мешки (ряды/швы), бетонные барьеры (ступенчатая форма/маркировка), контейнеры (гофры/стойки/двери), ДОТы (слои бетона/амбразура/мешки на крыше), обломки (корпус/гусеницы/люк/балки).
