@@ -134,3 +134,6 @@
 - Для новых 3D-объектов скорректированы размеры зон столкновений и footprint на мини-карте.
 - Поворот забора корректно передаётся в предпросмотр и экспорт.
 - Проверка браузерного отображения остаётся обязательной после публикации.
+
+
+- 3D preview cache invalidation: `editor.html` sets a build query parameter on the iframe URL; `js/bootstrap.js` must forward it to the dynamically loaded `js/game.js?v=...` script. This ensures preview uses the same revision as the editor.
