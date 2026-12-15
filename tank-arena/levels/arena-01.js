@@ -3,6 +3,8 @@ window.TANK_ARENA_LEVELS = window.TANK_ARENA_LEVELS || {};
 window.TANK_ARENA_LEVELS["arena-01"] = {
   "id": "arena-01",
   "name": "Основная арена",
+  "themeIndex": 0,
+  "seed": 164793,
   "worldBounds": {
     "min": -60,
     "max": 60
