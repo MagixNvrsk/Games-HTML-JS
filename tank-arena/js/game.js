@@ -790,12 +790,12 @@ function addTuft(x,z,size,flowers=false){
 function editorProp(type,x,z,r=3){
  const m=props;
  const palette={
-  barrel:{body:0x9b5635,light:0xc27a4d,dark:0x49332b,metal:0x343d40},
-  sandbag:{body:0xb6a477,light:0xd0bf91,dark:0x766b50,seam:0x8c805e},
-  barrier:{body:0x929da2,light:0xb8c1c3,dark:0x59666c,paint:0xd9c78d},
-  container:{body:0x456f84,light:0x7196a4,dark:0x233f4c,metal:0x9aabb0},
-  bunker:{body:0x66756a,light:0x879184,dark:0x303d38,metal:0x273337},
-  wreck:{body:0x72594a,light:0x92745c,dark:0x343a3b,metal:0x4a5353}
+  barrel:{body:0x9b5635,light:0xc27a4d,dark:0x49332b,metal:0x343d40,seam:0x49332b,paint:0xc27a4d},
+  sandbag:{body:0xb6a477,light:0xd0bf91,dark:0x766b50,seam:0x8c805e,metal:0x766b50,paint:0xd0bf91},
+  barrier:{body:0x929da2,light:0xb8c1c3,dark:0x59666c,paint:0xd9c78d,seam:0x59666c,metal:0x59666c},
+  container:{body:0x456f84,light:0x7196a4,dark:0x233f4c,metal:0x9aabb0,seam:0x233f4c,paint:0x7196a4},
+  bunker:{body:0x66756a,light:0x879184,dark:0x303d38,metal:0x273337,seam:0x303d38,paint:0x879184},
+  wreck:{body:0x72594a,light:0x92745c,dark:0x343a3b,metal:0x4a5353,seam:0x343a3b,paint:0x92745c}
  }[type]||{body:0x777777,light:0x999999,dark:0x444444,metal:0x333333};
  const {body:c,light, dark,metal}=palette;
  if(type==="barrel"){
