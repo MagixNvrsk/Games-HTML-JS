@@ -812,8 +812,8 @@ function renderCustomModel(entry){
  const model=entry.model;if(!model||!Array.isArray(model.boxes))throw new Error("Некорректная пользовательская 3D-модель");
  const mesh=new Mesh(),sc=clamp(Number(entry.scale)||1,.1,5),sy=clamp(Number(entry.height)||3,.2,30),ang=(Number(entry.rotation)||0)*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang),x0=Number(entry.x)||0,z0=Number(entry.z)||0,y0=Number(entry.elevation)||0;
  for(const b of model.boxes){const bx=Number(b.x)||0,by=Number(b.y)||0,bz=Number(b.z)||0,w=Number(b.w),h=Number(b.h),d=Number(b.d);if(![w,h,d].every(v=>Number.isFinite(v)&&v>0))continue;mesh.box(bx,by,bz,w,h,d,Number.isFinite(Number(b.color))?Number(b.color):parseInt(String(b.color||"#71818b").replace("#",""),16));}
- const a=mesh.a;for(let i=0;i<a.length;i+=9){for(let j=0;j<3;j++){let px=a[i+j*3],py=a[i+j*3+1],pz=a[i+j*3+2];a[i+j*3]=x0+(px*sc*c+pz*sc*s);a[i+j*3+1]=y0+py*sy/3;a[i+j*3+2]=z0+(-px*sc*s+pz*sc*c);let nx=a[i+3+j*3],ny=a[i+4+j*3],nz=a[i+5+j*3];a[i+3+j*3]=nx*c+nz*s;a[i+4+j*3]=ny;a[i+5+j*3]=-nx*s+nz*c;}}
- props.a.push(...a);const radius=Math.max(1,Number(model.radius)||4)*sc;roundSolid(x0,z0,radius,sy);mapObjects.push({type:"custom-model",x:x0,z:z0,r:radius});
+ const a=mesh.a;for(let i=0;i<a.length;i+=9){const px=a[i],py=a[i+1],pz=a[i+2];a[i]=x0+(px*sc*c+pz*sc*s);a[i+1]=y0+py*sy/3;a[i+2]=z0+(-px*sc*s+pz*sc*c);const nx=a[i+3],ny=a[i+4],nz=a[i+5];a[i+3]=nx*c+nz*s;a[i+4]=ny;a[i+5]=-nx*s+nz*c;}
+ for(let i=0;i<a.length;i++)props.a.push(a[i]);const radius=Math.max(1,Number(model.radius)||4)*sc;roundSolid(x0,z0,radius,sy);mapObjects.push({type:"custom-model",x:x0,z:z0,r:radius});
 }
 function makeWorld(){
   makeSky();makeGround();
