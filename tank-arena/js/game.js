@@ -984,8 +984,9 @@ function makeMapBase(){
   const rpick=a=>a[rr()*a.length|0];
   g.setTransform(s,0,0,s,384,384);
   g.fillStyle=T.mapBg;g.fillRect(-HALF,-HALF,HALF*2,HALF*2);
-  for(let i=0;i<560;i++){
-    const x=rrange(-66,66),z=rrange(-66,66),r=rrange(1,9);
+  const mapDensity=(HALF/60)**2;
+  for(let i=0;i<Math.round(560*mapDensity);i++){
+    const x=rrange(-HALF,HALF),z=rrange(-HALF,HALF),r=rrange(1,9);
     g.fillStyle=rpick(T.mapSpots);
     g.beginPath();
     for(let j=0;j<6;j++){const a=TAU*j/6;g.lineTo(x+Math.cos(a)*r*rrange(.6,1.3),z+Math.sin(a)*r*rrange(.6,1.3))}
@@ -993,7 +994,7 @@ function makeMapBase(){
   }
   g.lineJoin="round";g.lineCap="round";
   for(let pass=0;pass<2;pass++)for(let road of roads){
-    g.strokeStyle=pass?"#c7b37d":"#a09b61";g.lineWidth=road.w+(pass?0:1.15);
+    g.strokeStyle=pass?"#c7b37d":"#a09b61";g.lineWidth=road.w*(HALF/60)+(pass?0:1.15);
     g.beginPath();road.samples.forEach(p=>g.lineTo(p[0],p[1]));g.stroke()
   }
   for(let obj of mapObjects){
@@ -2223,6 +2224,7 @@ window.addEventListener("orientationchange",()=>setTimeout(resize,180));
 if(!LEVEL_IDS.length)throw new Error("Реестр уровней пуст: проверьте levels/registry.js");
 try{const saved=localStorage.getItem("ta_level");const found=LEVEL_IDS.indexOf(saved);if(found>=0)levelIndex=found}catch(e){}
 currentLevel=validateLevel(levelAt(levelIndex));
+setLevelBounds(currentLevel);
 themeIndex=currentLevel.themeIndex??0;
 try{const savedTheme=Number(localStorage.getItem("ta_theme"));if(Number.isInteger(savedTheme)&&savedTheme>=0&&savedTheme<THEMES.length)themeIndex=savedTheme}catch(e){}
 T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
