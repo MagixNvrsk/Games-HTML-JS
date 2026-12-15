@@ -1489,7 +1489,12 @@ function stepPlayer(dt){
       if(hypot(x-t.x,z-t.z)>.4)t.gun=bearing(t.x,t.z,x,z)
     }else if(mobile&&mag>.1)t.gun=turn(t.gun,t.body,dt*4.6)
   }else{
-    if(padLook.x||padLook.y)turnLook(padLook.x*dt*1070,padLook.y*dt*1050,1);
+    if(mode===2){
+      /* В режиме от первого лица правый стик управляет только вертикальным углом орудия. */
+      if(padLook.y)turnLook(0,padLook.y*dt*1050,1);
+    }else if(padLook.x||padLook.y){
+      turnLook(padLook.x*dt*1070,padLook.y*dt*1050,1);
+    }
     if(mode===2){
       /* В режиме от первого лица возвращено прежнее совместное управление:
          поворот башни одновременно доворачивает корпус вслед за ней. */
