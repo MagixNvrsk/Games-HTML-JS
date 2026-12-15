@@ -1041,9 +1041,10 @@ function drawMap(g,big=false){
   const [px,pz]=at(me);
   if(me.alive){
     g.save();g.translate(px,pz);g.rotate(me.gun);
-    let cone=g.createRadialGradient(0,0,3,0,0,192);
+    const vision=194*60/HALF;
+    let cone=g.createRadialGradient(0,0,3,0,0,vision);
     cone.addColorStop(0,"#fff8bc9f");cone.addColorStop(.64,"#fff9cf39");cone.addColorStop(1,"#ffffff00");
-    g.fillStyle=cone;g.beginPath();g.moveTo(0,0);g.arc(0,0,194,-PI/2-.69,-PI/2+.69);g.closePath();g.fill();
+    g.fillStyle=cone;g.beginPath();g.moveTo(0,0);g.arc(0,0,vision,-PI/2-.69,-PI/2+.69);g.closePath();g.fill();
     g.strokeStyle="#fffcce99";g.lineWidth=1.8;
     g.beginPath();g.moveTo(-sin(.69)*119,-cos(.69)*119);g.lineTo(0,0);g.lineTo(sin(.69)*119,-cos(.69)*119);g.stroke();
     g.restore()
