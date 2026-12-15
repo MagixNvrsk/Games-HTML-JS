@@ -2,9 +2,9 @@
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
+const editorPreview=new URLSearchParams(location.search).has("editorPreview");
 let view=$("world");
 if(editorPreview){view.tabIndex=0;view.setAttribute("aria-label","Свободная камера предпросмотра уровня");}
-const editorPreview=new URLSearchParams(location.search).has("editorPreview");
 const hud=$("hud"),ctx=hud.getContext("2d"),mini=$("minimap"),miniCtx=mini.getContext("2d");
 const CONFIG=window.TANK_ARENA_CONFIG;
 if(!CONFIG)throw new Error("Не загружен js/config.js");
