@@ -71,7 +71,13 @@ function project(x,y,z,c=camera){
 }
 class Mesh{
   constructor(){this.a=[];this.art=false}
-  vert(p,n,c){c=rgb(c);this.a.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2])}
+  vert(p,n,c){
+    c=rgb(c);
+    if(!c||!Number.isFinite(Number(c[0]))||!Number.isFinite(Number(c[1]))||!Number.isFinite(Number(c[2])))c=rgb(0xff00ff);
+    const v=[p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2]];
+    for(let i=0;i<v.length;i++)if(!Number.isFinite(Number(v[i])))v[i]=0;
+    this.a.push(...v)
+  }
   tri(a,b,c,col,dir){
     let n=norm(cross(sub(b,a),sub(c,a)));
     if(dir&&dot(n,dir)<0)n=mul(n,-1);
@@ -896,8 +902,19 @@ function makeWorld(){
   for(const a of level.rocks||[])rocks(...a);
   for(const a of level.crates||[])crate(...a);
   for(const a of level.fences||[])fence(...a);
-  for(const key of ["barrels","sandbags","barriers","containers","bunkers","wrecks"])for(const a of level[key]||[])editorProp(({barrels:"barrel",sandbags:"sandbag",barriers:"barrier",containers:"container",bunkers:"bunker",wrecks:"wreck"})[key],...a);
-  for(const entry of level.customModels||[])renderCustomModel(entry);
+  const editorBuildErrors=[];
+  for(const key of ["barrels","sandbags","barriers","containers","bunkers","wrecks"]){
+    const type=({barrels:"barrel",sandbags:"sandbag",barriers:"barrier",containers:"container",bunkers:"bunker",wrecks:"wreck"})[key];
+    for(let i=0;i<(level[key]||[]).length;i++){
+      try{editorProp(type,...level[key][i])}
+      catch(error){editorBuildErrors.push({type,index:i,error:String(error&&error.message||error)});console.error("TANK ARENA: не удалось построить объект "+type+" #"+i,error)}
+    }
+  }
+  for(let i=0;i<(level.customModels||[]).length;i++){
+    try{renderCustomModel(level.customModels[i])}
+    catch(error){editorBuildErrors.push({type:"custom-model",index:i,error:String(error&&error.message||error)});console.error("TANK ARENA: не удалось построить пользовательскую модель #"+i,error)}
+  }
+  window.TANK_ARENA_EDITOR_BUILD_ERRORS=editorBuildErrors;
   /* Случайные декорации относятся к биому, а не к геометрии уровня. */
   const areaScale=(HALF/60)**2;
    for(let i=0;i<Math.round(T.tries*areaScale);i++){
@@ -1118,6 +1135,14 @@ function makeMapBase(){
       for(let i=0;i<6;i++)g.lineTo(x+r*.91*Math.cos(i*TAU/6),z+r*.82*Math.sin(i*TAU/6));
       g.fill()
     }else{
+      if(type&&type.startsWith("editor-")){
+        if(!Number.isFinite(w)||!Number.isFinite(d))continue;
+        g.fillStyle="#253943";g.fillRect(x-w/2-.28,z-d/2-.28,w+.56,d+.56);
+        g.fillStyle="#8fa5a6";g.fillRect(x-w/2,z-d/2,w,d);
+        g.strokeStyle="#e0e9d8";g.lineWidth=.22;g.strokeRect(x-w/2,z-d/2,w,d);
+        continue
+      }
+      if(type==="custom-model")continue;
       g.fillStyle="#33483e";g.fillRect(x-w/2+.28,z-d/2+.45,w+.28,d+.38);
       g.fillStyle=type==="house"?"#667a77":type==="tower"?"#8d6e4b":"#b68048";g.fillRect(x-w/2,z-d/2,w,d);
       g.strokeStyle="#d4d7bb";g.lineWidth=.27;g.strokeRect(x-w/2,z-d/2,w,d);
