@@ -1119,8 +1119,10 @@ function makeModels(){
     m.tri(p[i],p[(i+1)%4],[0,-1,0],0xffffff,DOWN)
   }
   scene.particle=m.done();
-  m.tube([0,0,0],[0,0,1.15],.146,.028,7,0xffc028);
-  m.tube([0,0,-.21],[0,0,.16],.157,.146,7,0xfff3a2);
+  /* Локальная ось снаряда направлена по -Z, как у ствола танка.
+     При повороте model(angle) она совпадает с dx=sin(angle), dz=-cos(angle). */
+  m.tube([0,0,0],[0,0,-1.15],.146,.028,7,0xffc028);
+  m.tube([0,0,.16],[0,0,-.21],.157,.146,7,0xfff3a2);
   scene.shot=m.done()
 }
 /* Мини-карта строится по той же геометрии, что и поле боя. */
@@ -1259,6 +1261,7 @@ function pushOut(t){
       let x=t.x-o.x,z=t.z-o.z,r=pad;
       if(o.box){
         if(abs(x)>o.w+pad||abs(z)>o.d+pad)continue;
+        if(o.brk?.kind==="fence"){damageBrk(o.brk,t,2);continue}
         if(o.brk&&abs(t.speed)>(o.brk.kind==="tree"?4.2:3.1)){damageBrk(o.brk,t,1.15);continue}
         const dx=x-clamp(x,-o.w,o.w),dz=z-clamp(z,-o.d,o.d);
         if(dx===0&&dz===0){
@@ -1269,6 +1272,7 @@ function pushOut(t){
         x=dx;z=dz
       }else r+=o.r;
       let d2=x*x+z*z;
+      if(o.brk?.kind==="fence"&&d2<r*r){damageBrk(o.brk,t,2);continue}
       if(o.brk&&d2<r*r&&abs(t.speed)>(o.brk.kind==="tree"?4.2:3.1)){damageBrk(o.brk,t,1.15);continue}
       if(d2<r*r){
         let d=sqrt(d2)||.0001;
@@ -1281,7 +1285,8 @@ function pushOut(t){
 function brkRay(x,z,dx,dz,limit,y,dy=0){
   let best=limit,hit=null;
   for(let o of brk){
-    if(!o.alive)continue;
+    /* Заборы — только наземные препятствия: снаряды проходят сквозь них. */
+    if(!o.alive||o.kind==="fence")continue;
     let q=Infinity;
     const so=o.solid;
     if(so&&so.box){
