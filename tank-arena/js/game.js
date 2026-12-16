@@ -1590,7 +1590,7 @@ function buildNav(){
       const q=nodes[(j+b)*GRID+i+a];
       /* Ребро проверяет профиль склона между узлами, а не только их центры. */
       if(q.free&&clearLine(n,q,1.84,0)){
-        const cost=typeof terrainEdgeCost==="function"?terrainEdgeCost(n,q):hypot(q.x-n.x,q.z-n.z);
+        const cost=typeof terrainEdgeCost==="function"?terrainEdgeCost(n,q):Math.hypot(q.x-n.x,q.z-n.z);
         if(Number.isFinite(cost)){n.links.push(q.idx);n.linkCosts.push(cost)}
       }
     }
