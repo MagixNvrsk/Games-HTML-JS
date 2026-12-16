@@ -1412,7 +1412,11 @@ function makeMapBase(){
   for(let obj of mapObjects){
     const {x,z,r,w,d,type}=obj;
     if(obj.brk&&!obj.brk.alive)continue;
-    if(type==="tree"){
+    if(type==="water"){
+      g.fillStyle="#174e5b";g.beginPath();g.arc(x,z,r*.92,0,TAU);g.fill();
+      g.fillStyle="#2e91a0";g.beginPath();g.arc(x-r*.08,z-r*.07,r*.62,0,TAU);g.fill();
+      g.strokeStyle="#c1b18a";g.lineWidth=.85;g.beginPath();g.arc(x,z,r*.98,0,TAU);g.stroke();
+    }else if(type==="tree"){
       g.fillStyle=T.mapTreeSh;g.beginPath();g.arc(x+.34,z+.55,r*1.17,0,TAU);g.fill();
       g.fillStyle=rpick(T.mapTree);
       g.beginPath();g.arc(x,z,r,0,TAU);g.fill();
@@ -1438,6 +1442,13 @@ function makeMapBase(){
       if(type==="house"){g.fillStyle="#93a097";g.fillRect(x-w/2,z-d/2,w*.48,d)}
       if(type==="tower"){g.strokeStyle="#d8c08d";g.beginPath();g.moveTo(x-w/2,z-d/2);g.lineTo(x+w/2,z+d/2);g.moveTo(x+w/2,z-d/2);g.lineTo(x-w/2,z+d/2);g.stroke()}
     }
+  }
+  // Мосты отображаются на мини-карте поверх водоёма.
+  for(const bridge of bridges){
+    const c=Math.cos(bridge.rotation),sn=Math.sin(bridge.rotation),half=(bridge.length||0)*.5;
+    g.strokeStyle=bridge.style==="stone"?"#aeb4a8":bridge.style==="military"?"#81939a":"#bd9360";
+    g.lineWidth=Math.max(1.35,(bridge.width||4.8)*.72);g.lineCap="round";
+    g.beginPath();g.moveTo(bridge.x-c*half,bridge.z-sn*half);g.lineTo(bridge.x+c*half,bridge.z+sn*half);g.stroke()
   }
   g.setTransform(1,0,0,1,0,0);
   g.fillStyle="#0b28232e";g.fillRect(0,0,768,768);
