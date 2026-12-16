@@ -2215,7 +2215,7 @@ function respawnTank(t){
     if(v>value){value=v;best={x,z}}
   }
   t.x=best.x;t.z=best.z;t.hp=t.stats?.hp||100;t.alive=true;t.dead=0;t.speed=0;t.vx=t.vz=0;t.inv=2.55;t.flash=t.recoil=0;
-  t.engineDisabled=t.trackDisabled=t.turretDisabled=t.criticalUntil=0;t.ammoDetonated=false;
+  t.engineDisabled=t.trackDisabled=t.turretDisabled=t.criticalUntil=0;t.damageFx={engine:0,track:0,turret:0};t.ammoDetonated=false;
   t.gun=t.body=bearing(t.x,t.z,0,0);t.cd=t===me?.15:range(.66,1.9)*(t.stats?.reload||1);t.think=0;t.target=null;t.pathTime=0;t.lastHit=-100;
   pushOut(t);
   if(t===me){look=0;shake=hurt=0;pointer.valid=false;announce("Защита после возрождения",1.7);soundFx("start",.55)}
