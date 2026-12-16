@@ -105,7 +105,7 @@ $('wizard').onclick=()=>{
  for(let iz=0;iz<4;iz++)for(let ix=0;ix<4;ix++){
   const cx=cellCenters[ix]*1,cz=cellCenters[iz]*1;
   if(nearBase(cx,cz)||(ix===0&&iz===0)||(ix===3&&iz===3))continue;
-  const variation=(ix*3+iz*5)%4,dx=variation===0?-3.5:variation===1?3.5:0,dz=variation===2?-3.5:variation===3?3.5:0;
+  const variation=(ix*3+iz*5)%4,dx=0,dz=0;
   const o=put('building',cx+dx,cz+dz,{w:variation===0?10:8.5,d:variation===1?10:8.5,h:4.5});
   if(o)houseCount++;
  }
@@ -131,8 +131,8 @@ $('wizard').onclick=()=>{
   });
   if(!blocked)roadPlan.push({width,points:pts});
  };
- for(const z of roadAxes)addRoad(true,z,z===0?8.5:7);
- for(const x of roadAxes)addRoad(false,x,x===0?8.5:7);
+ for(const z of roadAxes)addRoad(true,z,z===0?6.8:6.4);
+ for(const x of roadAxes)addRoad(false,x,x===0?6.8:6.4);
  // ЭТАП 3. Меняем сам грунт: промплощадка и отдельная каменистая зона.
  const rect=(cx,cz,rx,rz)=>[[cx-rx,cz-rz],[cx+rx,cz-rz],[cx+rx,cz+rz],[cx-rx,cz+rz]];
  terrainPatches.push({type:'dirt',color:0x9b805d,points:rect(industry.x,industry.z,Math.min(18,S*.18),Math.min(18,S*.18))});
