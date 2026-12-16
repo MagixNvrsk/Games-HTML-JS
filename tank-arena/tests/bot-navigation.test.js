@@ -106,3 +106,28 @@ test("vertical aiming can raise the camera well above the horizon and lower it",
   controller.turnLook(0, 1000, 1);
   assert.equal(controller.getLook(), -0.42);
 });
+
+test("class combat steering cannot overwrite an active obstacle waypoint", () => {
+  const start = source.indexOf("function stepBot(");
+  const end = source.indexOf("function simulate(", start);
+  const bot = source.slice(start, end);
+  const waypoint = bot.indexOf("moveAngle=bearing(t.x,t.z,t.waypoint.x,t.waypoint.z)");
+  const tactical = bot.indexOf("if(!navigationActive)");
+  const classOverride = bot.indexOf('t.tankClass==="light"');
+  assert.ok(waypoint >= 0 && tactical > waypoint && classOverride > tactical);
+  assert.match(bot, /let moveAngle=targetAngle,want=0,navigationActive=false/);
+  assert.match(bot, /const groundClear=clearLine\(t,other,1\.91,0\)/);
+});
+
+test("production navigation rebuild clears stale nodes and safely handles maps without walkable cells", () => {
+  const start = source.indexOf("let GRID=40,CELL=120/GRID;");
+  const end = source.indexOf("function nearestNode(", start);
+  const code = source.slice(start, end);
+  assert.match(code, /nodes=\[\];navComponents=new Int32Array\(0\)/);
+  assert.match(code, /navComponentSizes\.push\(tail\)/);
+  const nearestStart = end;
+  const routeEnd = source.indexOf("/* Звук создаётся", nearestStart);
+  const routeCode = source.slice(nearestStart, routeEnd);
+  assert.match(routeCode, /let id=-1,dist=Infinity/);
+  assert.match(routeCode, /if\(src<0\|\|end<0\)return null/);
+});
