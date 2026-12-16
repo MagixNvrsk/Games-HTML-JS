@@ -1601,13 +1601,26 @@ function shoot(t,botTarget=null){
   if(!t.alive||t.cd>0)return false;
   let angle=t.gun,dy=0,vel=t===me?65:43,damage=t===me?36:pick([18,20,22,24]);
   if(t===me){
-    const lockedOn=getAimTarget();
-    if(lockedOn){
-      const d=hypot(lockedOn.x-t.x,lockedOn.z-t.z);
-      angle+=wrap(bearing(t.x,t.z,lockedOn.x,lockedOn.z)-angle)*.12;
-      dy=(1.64-2.48)/Math.max(5,d)
-    }else if(mode===2)dy=Math.tan(-.058+look)+.023;
-    else if(mode===1)dy=look*.63-.029;
+    /* В 3D снаряд направляется точно по центральному лучу камеры.
+       Это учитывает перспективу камеры от третьего лица и вертикальный наклон прицела. */
+    if(mode!==0&&camera&&!camera.ortho){
+      const rayDistance=100;
+      const px=camera.e[0]+camera.f[0]*rayDistance;
+      const py=camera.e[1]+camera.f[1]*rayDistance;
+      const pz=camera.e[2]+camera.f[2]*rayDistance;
+      const horizontal=hypot(px-t.x,pz-t.z);
+      if(horizontal>.001){
+        angle=bearing(t.x,t.z,px,pz);
+        dy=(py-2.48)/horizontal
+      }
+    }else{
+      const lockedOn=getAimTarget();
+      if(lockedOn){
+        const d=hypot(lockedOn.x-t.x,lockedOn.z-t.z);
+        angle=bearing(t.x,t.z,lockedOn.x,lockedOn.z);
+        dy=(1.64-2.48)/Math.max(5,d)
+      }
+    }
     t.cd=RELOAD;shake=.105;flash=.114;soundFx("shoot",.87)
   }else{
     const d=botTarget?hypot(botTarget.x-t.x,botTarget.z-t.z):27;
@@ -1639,11 +1652,27 @@ function stepShots(dt){
     }
     if(b.dy<0&&b.y+b.dy*step<.04){dist=Math.min(dist,(.04-b.y)/b.dy);wall=true}
     for(let t of tanks){
-      if(!t.alive||t.team===b.owner.team||b.y>3.49||b.y<.01)continue;
-      let x=t.x-b.x,z=t.z-b.z,d=x*b.dx+z*b.dz,side=x*b.dz-z*b.dx;
-      if(d<-.3||d>dist+2.23||abs(side)>2.14)continue;
-      let q=Math.max(0,d-sqrt(Math.max(0,2.14*2.14-side*side)));
-      if(q<=dist){dist=q;hit=t}
+      if(!t.alive||t.team===b.owner.team)continue;
+      const x=t.x-b.x,z=t.z-b.z;
+      const along=x*b.dx+z*b.dz,side=abs(x*b.dz-z*b.dx),radius=2.14;
+      if(along<-.3||side>radius)continue;
+      /* Интервал пересечения горизонтального сечения танка. */
+      const half=sqrt(Math.max(0,radius*radius-side*side));
+      let enter=Math.max(0,along-half),leave=Math.min(dist,along+half);
+      if(enter>leave)continue;
+      /* И отдельно интервал высот корпуса. Проверяем высоту именно в точке попадания,
+         а не в начале шага снаряда — иначе быстрые/наклонные выстрелы пролетали насквозь. */
+      let yEnter=-Infinity,yLeave=Infinity;
+      if(abs(b.dy)<1e-8){
+        if(b.y<.08||b.y>3.49)continue
+      }else{
+        const y1=(.08-b.y)/b.dy,y2=(3.49-b.y)/b.dy;
+        yEnter=Math.min(y1,y2);yLeave=Math.max(y1,y2)
+      }
+      const q=Math.max(enter,yEnter);
+      if(q<=Math.min(leave,yLeave,dist)){
+        dist=q;hit=t
+      }
     }
     b.x+=b.dx*dist;b.z+=b.dz*dist;b.y+=b.dy*dist;b.travel+=dist;
     if(hit||wall||b.travel>120||abs(b.x)>63||abs(b.z)>63||b.y>18){
@@ -2320,7 +2349,8 @@ document.addEventListener("fullscreenchange",onFull);document.addEventListener("
 document.addEventListener("click",e=>{let b=e.target.closest("button");if(b&&e.detail>0)b.blur()});
 document.addEventListener("pointerlockchange",()=>{
   const was=locked;locked=document.pointerLockElement===view;
-  if(was&&!locked&&state==="run"&&mode!==0)showPanel("pause");
+  /* Потеря pointer lock не должна останавливать матч: управление мышью
+     продолжает работать при движении курсора над игровым полем. */
   if(locked&&(state!=="run"||mode===0))exitLock();
   syncUI()
 });
@@ -2479,8 +2509,10 @@ document.addEventListener("mousemove",e=>{
     return
   }
   if(locked||mouseDown||e.target===view){
-    let dx=e.movementX||0,dy=e.movementY||0;
-    if(abs(dx)>250||abs(dy)>250)return;
+    /* Не отбрасываем резкие движения мыши: иначе башня могла "застревать"
+       при быстром повороте в одну из сторон. Большой скачок ограничиваем,
+       но продолжаем вращение без ограничения общего угла (полные 360° и дальше). */
+    let dx=clamp(e.movementX||0,-180,180),dy=clamp(e.movementY||0,-180,180);
     if(locked||mouseDown)turnLook(dx,dy,1);
     else turnLook(dx,dy,.79)
   }
