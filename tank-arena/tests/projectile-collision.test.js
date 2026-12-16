@@ -281,5 +281,5 @@ test("tank projectile collision uses separate hull and turret height volumes", (
   const turret=cast3D([],[],[target],2.48);
   assert.equal(hull?.obj,target);
   assert.equal(turret?.obj,target);
-  assert.ok(turret.q<hull.q,"the raised turret front is set back from the hull glacis");
+  assert.ok(turret.q>hull.q,"the raised turret front is set back from the hull glacis");
 });
