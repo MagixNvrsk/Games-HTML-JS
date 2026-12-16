@@ -191,10 +191,10 @@ test("unobstructed 3D ray hits the oriented tank hitbox", () => {
 });
 
 
-test("decorative trees and rocks still block shots without blocking tank movement", () => {
-  const tree = { kind: "tree", x: 0, z: -8, r: 1.1, h: 8, yMin: 0, box: false };
+test("decorative trees remain shootable and decorative rocks block projectiles", () => {
+  const tree = { kind: "tree", x: 0, z: -8, rShot: 1.1, h: 8, yMin: 0, hp: 2, alive: true };
   const rock = { x: 0, z: -8, r: 1.8, h: 2.8, box: false };
-  assert.equal(cast3D([], [], [], 2.48, 0, 30, [tree])?.obj, tree);
+  assert.equal(cast3D([], [tree], [], 2.48)?.obj, tree);
   assert.equal(cast3D([], [], [], 2.48, 0, 30, [rock])?.obj, rock);
 });
 
@@ -216,7 +216,7 @@ function runProductionStepShot(object) {
     "damageBrk", "hitTank", "burst", "state", "me", "soundFx",
     raySource + stepSource + "; return stepShots;"
   )(
-    [object.solid], [], [object], [], shots,
+    object.solid ? [object.solid] : [], [], [object], [], shots,
     Math.abs, Math.sqrt, Math.cos, Math.sin, Math.hypot, 60,
     (hit) => { damageEvents++; hit.hp--; if (hit.hp <= 0) hit.alive = false; },
     () => {}, () => {}, "run", { x: 100, z: 100 }, () => {}
@@ -233,6 +233,12 @@ test("production stepShots applies damage to a barrel on the actual projectile p
 test("production stepShots applies damage to a tree canopy on the actual projectile path", () => {
   const tree = { kind: "tree", x: 0, z: -8, h: 7, yMin: 0, rShot: .9, hp: 1, alive: true };
   tree.solid = { x: 0, z: -8, r: .28, h: 5.3, box: false, brk: tree };
+  const result = runProductionStepShot(tree);
+  assert.deepEqual(result, { damageEvents: 1, alive: false, remainingShots: 0 });
+});
+
+test("production stepShots can damage a decorative tree with no movement collider", () => {
+  const tree = { kind: "tree", x: 0, z: -8, h: 7, yMin: 0, rShot: .9, hp: 1, alive: true };
   const result = runProductionStepShot(tree);
   assert.deepEqual(result, { damageEvents: 1, alive: false, remainingShots: 0 });
 });
