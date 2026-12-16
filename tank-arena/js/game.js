@@ -1891,6 +1891,7 @@ function stepShots(dt){
 }
 function stepPlayer(dt){
   const t=me;if(!t.alive)return;
+  const gunBefore=t.gun;
   const pressed=k=>keys[k]?1:0;
   let horizontal=pressed("KeyD")-pressed("KeyA"),forward=pressed("KeyW")-pressed("KeyS")+pressed("ArrowUp")-pressed("ArrowDown");
   let arrow=pressed("ArrowRight")-pressed("ArrowLeft");
@@ -1935,6 +1936,8 @@ function stepPlayer(dt){
     targetSpeed=forward*(forward>=0?CONFIG.playerForwardSpeed*(t.stats?.speed||1):CONFIG.playerReverseSpeed*(t.stats?.reverse||1));
     if(keys.KeyR)look=lerp(look,0,1-Math.exp(-dt*10))
   }
+  if(t.turretDisabled>0)t.gun=gunBefore;
+  if(t.engineDisabled>0||t.trackDisabled>0)targetSpeed=0;
   t.speed=lerp(t.speed,targetSpeed,1-Math.exp(-dt*(targetSpeed===0?6.4:4.7)));
   if(abs(t.speed)<.02)t.speed=0;
   t.x+=sin(t.body)*t.speed*dt;t.z-=cos(t.body)*t.speed*dt;
@@ -1977,7 +1980,7 @@ function stepBot(t,dt){
   const other=t.target,d=hypot(other.x-t.x,other.z-t.z),direct=clearLine(t,other,0,1.9);
   const lead=direct?Math.min(1.25,d/(t.stats?.shellSpeed||43)):0;
   const targetAngle=bearing(t.x,t.z,other.x+other.vx*lead,other.z+other.vz*lead);
-  t.gun=turn(t.gun,targetAngle,dt*1.34);
+  if(t.turretDisabled<=0)t.gun=turn(t.gun,targetAngle,dt*1.34);
   if(direct&&d<57&&abs(wrap(t.gun-targetAngle))<.085&&t.cd<=0&&other.inv<=.1)shoot(t,other);
   if(t.wander<=0){t.side=rand()<.56?-t.side:t.side;t.wander=range(2.1,4.8)}
   let moveAngle=targetAngle,want=0,navigationActive=false;
@@ -2027,6 +2030,7 @@ function stepBot(t,dt){
     want=4.4;t.stuck=0
   }
   t.body=turn(t.body,moveAngle,dt*1.56);
+  if(t.engineDisabled>0||t.trackDisabled>0)want=0;
   want*=((t.stats?.botSpeed||5.2)/5.2);
   t.speed=lerp(t.speed,want*Math.max(.16,cos(wrap(moveAngle-t.body))),1-Math.exp(-dt*3.15));
   t.x+=sin(t.body)*t.speed*dt;t.z-=cos(t.body)*t.speed*dt
@@ -2040,7 +2044,10 @@ function simulate(dt){
       t.dead-=dt;if(t.dead<=0)respawnTank(t);continue
     }
     t.cd=Math.max(0,t.cd-dt);t.recoil=Math.max(0,t.recoil-dt*3.65);t.flash=Math.max(0,t.flash-dt);t.inv=Math.max(0,t.inv-dt);
-    if(worldTime-t.lastHit>8.5&&t.hp<100)t.hp=Math.min(100,t.hp+dt*(t===me?3.3:1.26));
+    t.engineDisabled=Math.max(0,t.engineDisabled-dt);t.trackDisabled=Math.max(0,t.trackDisabled-dt);
+    t.turretDisabled=Math.max(0,t.turretDisabled-dt);t.criticalUntil=Math.max(0,t.criticalUntil-dt);
+    const maxHp=t.stats?.hp||100;
+    if(worldTime-t.lastHit>8.5&&t.hp<maxHp)t.hp=Math.min(maxHp,t.hp+dt*(t===me?3.3:1.26));
     let ox=t.x,oz=t.z;
     if(t===me)stepPlayer(dt);else stepBot(t,dt);
     pushOut(t);
