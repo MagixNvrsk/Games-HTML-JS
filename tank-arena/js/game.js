@@ -1611,18 +1611,16 @@ function shoot(t,botTarget=null){
   if(!t.alive||t.cd>0)return false;
   let angle=t.gun,dy=0,vel=t===me?65:43,damage=t===me?36:pick([18,20,22,24]);
   if(t===me){
-    /* В 3D снаряд направляется точно по центральному лучу камеры.
-       Это учитывает перспективу камеры от третьего лица и вертикальный наклон прицела. */
+    /* Луч камеры задаёт направление прицела. Отдельно строим траекторию
+       от дула к точке на этом луче, чтобы параллакс третьего лица не уводил снаряд. */
     if(mode!==0&&camera&&!camera.ortho){
-      const rayDistance=100;
-      const px=camera.e[0]+camera.f[0]*rayDistance;
-      const py=camera.e[1]+camera.f[1]*rayDistance;
-      const pz=camera.e[2]+camera.f[2]*rayDistance;
-      const horizontal=hypot(px-t.x,pz-t.z);
-      if(horizontal>.001){
-        angle=bearing(t.x,t.z,px,pz);
-        dy=(py-2.48)/horizontal
-      }
+      angle=Math.atan2(camera.f[0],-camera.f[2]);
+      const aimX=camera.e[0]+camera.f[0]*110;
+      const aimY=camera.e[1]+camera.f[1]*110;
+      const aimZ=camera.e[2]+camera.f[2]*110;
+      const mx=t.x+sin(angle)*5.15,mz=t.z-cos(angle)*5.15;
+      const horizontal=hypot(aimX-mx,aimZ-mz);
+      if(horizontal>.001)dy=(aimY-2.48)/horizontal
     }else{
       const lockedOn=getAimTarget();
       if(lockedOn){
@@ -1646,66 +1644,102 @@ function shoot(t,botTarget=null){
   /* Снаряд появляется у среза ствола, а не внутри корпуса.
      Иначе ближняя геометрия/камера успевала скрыть его до первого кадра. */
   const muzzle=5.12,sy=2.48;
-  /* Проверяем канал ствола, но не отменяем выстрел из-за препятствия.
-     Раньше при любом объекте между корпусом и концом длинного ствола
-     функция возвращалась ДО добавления снаряда в shots. Теперь снаряд
-     появляется перед препятствием и stepShots обрабатывает столкновение
-     обычным путём на следующем кадре. */
-  const muzzleBlock=rayObstacles(t.x,t.z,dx,dz,muzzle,0,sy-.12);
-  const muzzleBreak=brkRay(t.x,t.z,dx,dz,muzzleBlock,sy,dy);
-  const blockedAt=muzzleBreak?muzzleBreak.q:(muzzleBlock<muzzle-.0001?muzzleBlock:null);
-  const spawnDist=shotSpawnDistance(muzzle,blockedAt);
-  const sx=t.x+dx*spawnDist,sz=t.z+dz*spawnDist;
-  const shotY=sy+dy*spawnDist;
+  /* Точка появления строго у дула. Любое препятствие, включая объект,
+     внутри среза, будет найдено единым 3D raycast на первом шаге полёта. */
+  const sx=t.x+dx*5.15,sz=t.z+dz*5.15,shotY=2.48;
   shots.push({x:sx,z:sz,y:shotY,dx,dz,dy,vel,owner:t,damage,travel:0,angle});
   t.recoil=1;flash=.16;
   for(let i=0;i<8;i++)particles.push({x:sx,y:sy,z:sz,vx:dx*4+range(-2,2),vz:dz*4+range(-2,2),vy:range(-1.1,1.1),age:0,life:range(.12,.23),
     size:range(.22,.58),smoke:false,c:pick([0xffce4b,0xff8c22,0xffffc5]),rot:rand()*TAU})
   return true
 }
+function raycastShot(b,limit){
+  let best=limit+1,result=null;
+  const dx=b.dx,dz=b.dz,dy=b.dy;
+  function verticalRange(yMin,yMax){
+    if(abs(dy)<1e-9)return b.y>=yMin&&b.y<=yMax?[-Infinity,Infinity]:null;
+    const a=(yMin-b.y)/dy,c=(yMax-b.y)/dy;
+    return [Math.min(a,c),Math.max(a,c)]
+  }
+  function boxHit(x,z,w,d,yMin,yMax){
+    let xNear=-Infinity,xFar=Infinity,zNear=-Infinity,zFar=Infinity;
+    if(abs(dx)<1e-9){if(abs(b.x-x)>w)return null}
+    else{const a=(x-w-b.x)/dx,c=(x+w-b.x)/dx;xNear=Math.min(a,c);xFar=Math.max(a,c)}
+    if(abs(dz)<1e-9){if(abs(b.z-z)>d)return null}
+    else{const a=(z-d-b.z)/dz,c=(z+d-b.z)/dz;zNear=Math.min(a,c);zFar=Math.max(a,c)}
+    const yr=verticalRange(yMin,yMax);if(!yr)return null;
+    const enter=Math.max(xNear,zNear,yr[0],0),leave=Math.min(xFar,zFar,yr[1],limit);
+    return enter<=leave?enter:null
+  }
+  function cylinderHit(x,z,r,yMin,yMax){
+    const vx=x-b.x,vz=z-b.z,along=vx*dx+vz*dz,side=vx*dz-vz*dx;
+    const disc=r*r-side*side;if(disc<0)return null;
+    const root=sqrt(Math.max(0,disc)),near=along-root,far=along+root;
+    const yr=verticalRange(yMin,yMax);if(!yr)return null;
+    const enter=Math.max(near,yr[0],0),leave=Math.min(far,yr[1],limit);
+    return enter<=leave?enter:null
+  }
+  function consider(q,obj,breakable){
+    if(q===null||q===undefined||q>limit||q>=best)return;
+    best=q;result={q,obj,breakable:!!breakable,type:"object"}
+  }
+  for(const so of solids){
+    const o=so.brk;
+    if(o&&!o.alive)continue;
+    const yMin=o?(o.yMin||0):(so.yMin||0);
+    let yMax=o?o.h:so.h;
+    let q=null;
+    if(o&&o.kind==="tree"){
+      q=cylinderHit(so.x,so.z,Math.max(so.r||0,o.rShot*1.35),yMin,yMax*1.2)
+    }else if(so.box){
+      q=boxHit(so.x,so.z,so.w,so.d,yMin,yMax)
+    }else{
+      const radius=o?Math.max(so.r||0,o.rShot||0):so.r;
+      if(radius>0)q=cylinderHit(so.x,so.z,radius,yMin,yMax)
+    }
+    consider(q,o||so,o);
+  }
+  /* Верхние ящики в штабелях не имеют отдельной записи в solids. */
+  for(const o of brk){
+    if(!o.alive||o.solid)continue;
+    const q=cylinderHit(o.x,o.z,o.rShot||1,o.yMin||0,o.h);
+    consider(q,o,true)
+  }
+  /* Корпус танка — ориентированный 3D-прямоугольник, а не бесконечная
+     горизонтальная окружность: учитываются ширина, длина и высота модели. */
+  for(const t of tanks){
+    if(!t.alive||t.team===b.owner.team)continue;
+    const c=cos(t.body),sn=sin(t.body),rx=b.x-t.x,rz=b.z-t.z;
+    const ox=rx*c+rz*sn,oz=-rx*sn+rz*c;
+    const vx=dx*c+dz*sn,vz=-dx*sn+dz*c;
+    let xn=-Infinity,xf=Infinity,zn=-Infinity,zf=Infinity;
+    if(abs(vx)<1e-9){if(abs(ox)>2.12)continue}
+    else{const a=(-2.12-ox)/vx,d=(2.12-ox)/vx;xn=Math.min(a,d);xf=Math.max(a,d)}
+    if(abs(vz)<1e-9){if(abs(oz)>2.62)continue}
+    else{const a=(-2.62-oz)/vz,d=(2.62-oz)/vz;zn=Math.min(a,d);zf=Math.max(a,d)}
+    const yr=verticalRange(.08,3.55);if(!yr)continue;
+    const enter=Math.max(xn,zn,yr[0],0),leave=Math.min(xf,zf,yr[1],limit);
+    if(enter<=leave&&enter<best){best=enter;result={q:enter,obj:t,breakable:false,type:"tank"}}
+  }
+  /* Земля тоже является поверхностью столкновения для нисходящего выстрела. */
+  if(dy< -1e-9){
+    const q=(.045-b.y)/dy;
+    if(q>=0&&q<=limit&&q<best){best=q;result={q,obj:null,breakable:false,type:"ground"}}
+  }
+  return result
+}
 function stepShots(dt){
   for(let i=shots.length-1;i>=0;i--){
-    let b=shots[i],step=b.vel*dt,hit=null;
-    let dist=rayObstacles(b.x,b.z,b.dx,b.dz,step,0,b.y-.12);
-    let wall=dist<step-.00001;
-    let brkHit=null;
-    {
-      const q=brkRay(b.x,b.z,b.dx,b.dz,dist,b.y,b.dy);
-      if(q){dist=q.q;wall=true;brkHit=q.o}
-    }
-    if(b.dy<0&&b.y+b.dy*step<.04){dist=Math.min(dist,(.04-b.y)/b.dy);wall=true}
-    for(let t of tanks){
-      if(!t.alive||t.team===b.owner.team)continue;
-      const x=t.x-b.x,z=t.z-b.z;
-      /* Учитываем и случай, когда снаряд уже оказался внутри ближней
-         половины корпуса (например, при выстреле почти в упор). */
-      const along=x*b.dx+z*b.dz,side=abs(x*b.dz-z*b.dx),radius=2.65;
-      if(along< -radius||side>radius)continue;
-      /* Интервал пересечения горизонтального сечения танка. */
-      const half=sqrt(Math.max(0,radius*radius-side*side));
-      let enter=Math.max(0,along-half),leave=Math.min(dist,along+half);
-      if(enter>leave)continue;
-      /* И отдельно интервал высот корпуса. Проверяем высоту именно в точке попадания,
-         а не в начале шага снаряда — иначе быстрые/наклонные выстрелы пролетали насквозь. */
-      let yEnter=-Infinity,yLeave=Infinity;
-      if(abs(b.dy)<1e-8){
-        if(b.y<.08||b.y>3.49)continue
-      }else{
-        const y1=(.08-b.y)/b.dy,y2=(3.49-b.y)/b.dy;
-        yEnter=Math.min(y1,y2);yLeave=Math.max(y1,y2)
-      }
-      const q=Math.max(enter,yEnter);
-      if(q<=Math.min(leave,yLeave,dist)){
-        dist=q;hit=t
-      }
-    }
+    const b=shots[i],step=b.vel*dt;
+    const collision=raycastShot(b,step);
+    const dist=collision?collision.q:step;
     b.x+=b.dx*dist;b.z+=b.dz*dist;b.y+=b.dy*dist;b.travel+=dist;
-    if(hit||wall||b.travel>120||abs(b.x)>63||abs(b.z)>63||b.y>18){
-      if(hit||wall){
-        burst(b.x,Math.max(.14,b.y),b.z,hit?.76:.52,false);
-        if(hit)hitTank(hit,b.owner,b.damage);
-        else if(brkHit)damageBrk(brkHit,b.owner,1);
-        else if(hypot(b.x-me.x,b.z-me.z)<31)soundFx("impact",.33)
+    if(collision||b.travel>120||abs(b.x)>HALF+2||abs(b.z)>HALF+2||b.y>24){
+      if(collision){
+        burst(b.x,Math.max(.14,b.y),b.z,collision.type==="tank"?.76:.52,false);
+        if(collision.type==="tank")hitTank(collision.obj,b.owner,b.damage);
+        else if(collision.breakable)damageBrk(collision.obj,b.owner,1);
+        else if(hypot(b.x-me.x,b.z-me.z)<38)soundFx("impact",.38)
       }
       shots.splice(i,1);
       if(state!=="run")return
@@ -1884,6 +1918,10 @@ function currentCamera(){
   }
   return makeCamera([me.x,3.18+bob*.066*sin(worldTime*12.8),me.z],yaw,pitch,false,tangent)
 }
+function shotModel(x,y,z,angle,dy){
+  const c=cos(angle),s=sin(angle),p=Math.atan(dy),cp=cos(p),sp=sin(p);
+  return new Float32Array([c,0,s,0,-s*sp,cp,c*sp,0,-s*cp,-sp,c*cp,0,x,y,z,1])
+}
 function renderWorld(stamp){
   camera=currentCamera();
   let sky=[],batches=[],hands=[],handCam=null;
@@ -1926,7 +1964,7 @@ function renderWorld(stamp){
     batches.push(batch(mesh.barrel,model(t.x-sin(t.gun)*recoil,0,t.z+cos(t.gun)*recoil,t.gun),0,c,true,hide))
   }
   for(let b of shots){
-    batches.push(batch(scene.shot,model(b.x,b.y,b.z,b.angle),3))
+    batches.push(batch(scene.shot,shotModel(b.x,b.y,b.z,b.angle,b.dy),3))
   }
   for(let p of particles){
     let f=p.age/p.life,s=p.size*(p.smoke?(1-f)*(.8+f*2.4):1-f*.9);
