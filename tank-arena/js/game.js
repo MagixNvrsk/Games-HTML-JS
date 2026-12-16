@@ -2356,9 +2356,6 @@ function generateRandomArena(half){
     return best
   };
   const industryPreferred={x:-half*.69,z:-half*.69},fortPreferred={x:half*.69,z:half*.69};
-  const industrySite=safeSite(industryPreferred,6),wreckSite=safeSite({x:industryPreferred.x+half*.15,z:industryPreferred.z+half*.15},3.8),fortSite=safeSite(fortPreferred,5),barrierSite=safeSite({x:fortPreferred.x-half*.15,z:fortPreferred.z+half*.15},3.5);
-  const industry=industrySite||industryPreferred,fort=fortSite||fortPreferred;
-  level.terrainPatches.push({type:"dirt",color:0x9b805d,points:rect(industry.x,industry.z,Math.min(18,half*.18),Math.min(18,half*.18))},{type:"rocky",color:0x777765,points:rect(fort.x,fort.z,Math.min(15,half*.15),Math.min(15,half*.15))},{type:"mud",color:0x80694f,points:rect(-half*.69,half*.19,Math.min(11,half*.11),Math.min(10,half*.1))});
   for(const h of houses){
     const hw=h.w/2+2.4,hd=h.d/2+2.4,segments=[[h.x,h.z-hd,hw*2,0],[h.x-hw,h.z,hd*2,Math.PI/2],[h.x+hw,h.z,hd*2,Math.PI/2],[h.x-hw*.53,h.z+hd,hw*.94,0],[h.x+hw*.53,h.z+hd,hw*.94,0]];
     for(const [x,z,len,a] of segments){let clear=true;for(let q=0;q<=6;q++){const t=q/6,px=x+(a===0?(t-.5)*len:0),pz=z+(a!==0?(t-.5)*len:0);if(onRoad(px,pz,2.2)){clear=false;break}}if(clear)level.fences.push([x-len*.5*Math.cos(a),z-len*.5*Math.sin(a),x+len*.5*Math.cos(a),z+len*.5*Math.sin(a),5])}
@@ -2367,10 +2364,16 @@ function generateRandomArena(half){
     if(Math.abs(x)>half-4||Math.abs(z)>half-4||nearBase(x,z,r+2)||(type!=="crate"&&type!=="barrel"&&onRoad(x,z,1.4))||occupied(x,z,r,2))return false;
     addObject(type,x,z,r);return true
   };
+  const industrySite=safeSite(industryPreferred,6);
   if(industrySite){level.containers.push([industrySite.x,industrySite.z,6]);addObject("container",industrySite.x,industrySite.z,6)}
+  const wreckSite=safeSite({x:industryPreferred.x+half*.15,z:industryPreferred.z+half*.15},3.8);
   if(wreckSite){level.wrecks.push([wreckSite.x,wreckSite.z,3.8]);addObject("wreck",wreckSite.x,wreckSite.z,3.8)}
+  const fortSite=safeSite(fortPreferred,5);
   if(fortSite){level.bunkers.push([fortSite.x,fortSite.z,5]);addObject("bunker",fortSite.x,fortSite.z,5)}
+  const barrierSite=safeSite({x:fortPreferred.x-half*.15,z:fortPreferred.z+half*.15},3.5);
   if(barrierSite){level.barriers.push([barrierSite.x,barrierSite.z,3.5]);addObject("barrier",barrierSite.x,barrierSite.z,3.5)}
+  const industry=industrySite||industryPreferred,fort=fortSite||fortPreferred;
+  level.terrainPatches.push({type:"dirt",color:0x9b805d,points:rect(industry.x,industry.z,Math.min(18,half*.18),Math.min(18,half*.18))},{type:"rocky",color:0x777765,points:rect(fort.x,fort.z,Math.min(15,half*.15),Math.min(15,half*.15))},{type:"mud",color:0x80694f,points:rect(-half*.69,half*.19,Math.min(11,half*.11),Math.min(10,half*.1))});
   for(let i=0;i<Math.max(10,Math.round(half*.38*profile.tree*density));i++){
     const side=i%4,t=between(-half*.88,half*.88),x=side===0?-half*.88:side===1?half*.88:t,z=side===2?-half*.88:side===3?half*.88:t;
     if(addSmall("tree",x,z,5.1))level.trees.push([x,z,between(9,13)])
