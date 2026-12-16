@@ -1443,6 +1443,13 @@ function makeMapBase(){
       if(type==="tower"){g.strokeStyle="#d8c08d";g.beginPath();g.moveTo(x-w/2,z-d/2);g.lineTo(x+w/2,z+d/2);g.moveTo(x+w/2,z-d/2);g.lineTo(x-w/2,z+d/2);g.stroke()}
     }
   }
+  // Водоёмы берутся из уровня напрямую: они не являются обычными mapObjects.
+  for(const body of waterBodies){
+    const radius=body.r*.92;
+    g.fillStyle="#174e5b";g.beginPath();g.arc(body.x,body.z,radius,0,TAU);g.fill();
+    g.fillStyle="#2e91a0";g.beginPath();g.arc(body.x-radius*.08,body.z-radius*.07,radius*.62,0,TAU);g.fill();
+    g.strokeStyle="#c1b18a";g.lineWidth=.85;g.beginPath();g.arc(body.x,body.z,radius*1.065,0,TAU);g.stroke()
+  }
   // Мосты отображаются на мини-карте поверх водоёма.
   for(const bridge of bridges){
     const c=Math.cos(bridge.rotation),sn=Math.sin(bridge.rotation),half=(bridge.length||0)*.5;
@@ -3122,7 +3129,6 @@ function generateRandomArena(half,seedOverride){
     });
     level.waterBodies.push({x:site.x,z:site.z,r,depth:between(.78,1.05),shoreline,shoreType:choose(["cove","rocky","marsh","natural"])});
     level.bridges.push({x:site.x,z:site.z,length:r*2.7,width:4.8,rotation,waterIndex:0,style:choose(["timber","stone","military"])});
-    addObject("water",site.x,site.z,r);
   }else{
     const site=safeSite({x:-half*.38,z:-half*.38},10);
     if(site){const r=between(8.5,10.5),shorePhase=rnd()*TAU,shoreline=Array.from({length:40},(_,i)=>{const a=i*TAU/40;return clamp(1+.105*Math.sin(a*3+shorePhase)+.062*Math.cos(a*5-shorePhase*.7)+.028*Math.sin(a*9+shorePhase*1.4),.79,1.21)});level.waterBodies.push({x:site.x,z:site.z,r,depth:between(.78,1.05),shoreline,shoreType:choose(["cove","rocky","marsh","natural"])});level.bridges.push({x:site.x,z:site.z,length:r*2.7,width:4.8,rotation:rnd()<.5?0:Math.PI/2,waterIndex:0,style:choose(["timber","stone","military"])});addObject("water",site.x,site.z,r)}
