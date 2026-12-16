@@ -78,7 +78,7 @@ test("critical penetrations increase damage and are distinct from ordinary penet
 test("runtime applies temporary immobilization and turret lock timers", () => {
   const simulate=source.slice(source.indexOf("function simulate(dt){"),source.indexOf("function renderWorld("));
   assert.match(source,/engineDisabled:0,trackDisabled:0,turretDisabled:0/);
-  assert.match(source,/if\(t\.engineDisabled>0\|\|t\.trackDisabled>0\)targetSpeed=0/);
+  assert.match(source,/if\(result\.module==="engine"\)\{t\.engineDisabled=Math\.max\(t\.engineDisabled,4\.6\);t\.speed=0\}/);\n  assert.match(source,/if\(result\.module==="track"\)\{t\.trackDisabled=Math\.max\(t\.trackDisabled,3\.8\);t\.speed=0\}/);\n  assert.match(source,/if\(t\.engineDisabled>0\|\|t\.trackDisabled>0\)targetSpeed=0/);
   assert.match(source,/if\(t\.engineDisabled>0\|\|t\.trackDisabled>0\)want=0/);
   assert.match(source,/if\(t\.turretDisabled>0\)t\.gun=gunBefore/);
   assert.match(source,/if\(t\.turretDisabled<=0\)t\.gun=turn\(t\.gun,targetAngle/);
