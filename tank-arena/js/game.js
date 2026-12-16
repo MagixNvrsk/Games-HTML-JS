@@ -1604,6 +1604,9 @@ function getAimTarget(){
   }
   return target
 }
+function shotSpawnDistance(muzzle,blockedAt){
+  return blockedAt===null?muzzle:Math.max(0,blockedAt-.22)
+}
 function shoot(t,botTarget=null){
   if(!t.alive||t.cd>0)return false;
   let angle=t.gun,dy=0,vel=t===me?65:43,damage=t===me?36:pick([18,20,22,24]);
@@ -1641,20 +1644,18 @@ function shoot(t,botTarget=null){
   /* Снаряд появляется у среза ствола, а не внутри корпуса.
      Иначе ближняя геометрия/камера успевала скрыть его до первого кадра. */
   const muzzle=5.12,sy=2.48;
-  /* Проверяем участок от центра танка до дула. Без этой проверки снаряд
-     мог появиться уже за ящиком/бочкой, стоящими вплотную к танку. */
-  let muzzleBlock=rayObstacles(t.x,t.z,dx,dz,muzzle,0,sy-.12);
+  /* Проверяем канал ствола, но не отменяем выстрел из-за препятствия.
+     Раньше при любом объекте между корпусом и концом длинного ствола
+     функция возвращалась ДО добавления снаряда в shots. Теперь снаряд
+     появляется перед препятствием и stepShots обрабатывает столкновение
+     обычным путём на следующем кадре. */
+  const muzzleBlock=rayObstacles(t.x,t.z,dx,dz,muzzle,0,sy-.12);
   const muzzleBreak=brkRay(t.x,t.z,dx,dz,muzzleBlock,sy,dy);
-  let sx=t.x+dx*muzzle,sz=t.z+dz*muzzle;
-  if(muzzleBreak||muzzleBlock<muzzle-.0001){
-    const hitDist=muzzleBreak?muzzleBreak.q:muzzleBlock;
-    sx=t.x+dx*hitDist;sz=t.z+dz*hitDist;
-    burst(sx,Math.max(.14,sy+dy*hitDist),sz,.52,false);
-    if(muzzleBreak)damageBrk(muzzleBreak.o,t,1);
-    t.recoil=1;flash=.16;
-    return true
-  }
-  shots.push({x:sx,z:sz,y:sy,dx,dz,dy,vel,owner:t,damage,travel:0,angle});
+  const blockedAt=muzzleBreak?muzzleBreak.q:(muzzleBlock<muzzle-.0001?muzzleBlock:null);
+  const spawnDist=shotSpawnDistance(muzzle,blockedAt);
+  const sx=t.x+dx*spawnDist,sz=t.z+dz*spawnDist;
+  const shotY=sy+dy*spawnDist;
+  shots.push({x:sx,z:sz,y:shotY,dx,dz,dy,vel,owner:t,damage,travel:0,angle});
   t.recoil=1;flash=.16;
   for(let i=0;i<8;i++)particles.push({x:sx,y:sy,z:sz,vx:dx*4+range(-2,2),vz:dz*4+range(-2,2),vy:range(-1.1,1.1),age:0,life:range(.12,.23),
     size:range(.22,.58),smoke:false,c:pick([0xffce4b,0xff8c22,0xffffc5]),rot:rand()*TAU})
