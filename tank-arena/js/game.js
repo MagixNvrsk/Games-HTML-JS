@@ -631,7 +631,7 @@ function tree(x,z,h,solid=true){
   }
   if(solid){
     const shadow=new Mesh();shadow.blob(x,z,r*1.2,r*1.2,.43);
-    const o={kind:"tree",x,z,h:h*.85,yMin:0,hp:2,rShot:Math.max(trunk*1.6,r*.7),alive:true,mesh:mm.done(),shadow:shadow.done()};
+    const o={kind:"tree",x,z,h:h*.85,yMin:0,hp:1,trunkRadius:Math.max(.28,trunk),trunkHeight:h*.76,rShot:Math.max(trunk*1.6,r*.7),alive:true,mesh:mm.done(),shadow:shadow.done()};
     brk.push(o);
     const so={x,z,r:Math.max(.28,trunk),h:h*.76,box:false,brk:o};solids.push(so);o.solid=so;
     mapObjects.push({type:"tree",x,z,r,brk:o})
@@ -639,7 +639,7 @@ function tree(x,z,h,solid=true){
     /* Дерево без коллизии движения всё равно остаётся отдельным
        разрушаемым объектом: снаряд может попасть в его крону. */
     const shadow=new Mesh();shadow.blob(x,z,r*1.2,r*1.2,.43);
-    const o={kind:"tree",x,z,h:h*.85,yMin:0,hp:2,rShot:Math.max(trunk*1.6,r*.7),alive:true,mesh:mm.done(),shadow:shadow.done()};
+    const o={kind:"tree",x,z,h:h*.85,yMin:0,hp:1,trunkRadius:Math.max(.28,trunk),trunkHeight:h*.76,rShot:Math.max(trunk*1.6,r*.7),alive:true,mesh:mm.done(),shadow:shadow.done()};
     brk.push(o);
     mapObjects.push({type:"tree",x,z,r,brk:o})
   }
@@ -1748,7 +1748,8 @@ function raycastShot(b,limit){
     let yMax=o?o.h:so.h;
     let q=null;
     if(o&&o.kind==="tree"){
-      q=cylinderHit(so.x,so.z,Math.max(so.r||0,o.rShot*1.35),yMin,yMax*1.2)
+      /* Только ствол останавливает снаряд: крона и листва визуальны. */
+      q=cylinderHit(so.x,so.z,so.r||o.trunkRadius||.28,yMin,so.h||o.trunkHeight||yMax)
     }else if(so.box){
       q=boxHit(so.x,so.z,so.w,so.d,yMin,yMax)
     }else{
@@ -1766,7 +1767,10 @@ function raycastShot(b,limit){
   /* Верхние ящики в штабелях не имеют отдельной записи в solids. */
   for(const o of brk){
     if(!o.alive||o.solid)continue;
-    const q=cylinderHit(o.x,o.z,o.rShot||1,o.yMin||0,o.h);
+    /* У деревьев без коллайдера движения проверяем только ствол, не крону. */
+    const radius=o.kind==="tree"?(o.trunkRadius||.28):(o.rShot||1);
+    const height=o.kind==="tree"?(o.trunkHeight||o.h):(o.h);
+    const q=cylinderHit(o.x,o.z,radius,o.yMin||0,height);
     consider(q,o,true)
   }
   /* Корпус танка — ориентированный 3D-прямоугольник, а не бесконечная
