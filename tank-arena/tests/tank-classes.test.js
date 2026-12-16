@@ -62,3 +62,13 @@ test("turret aiming remains independent from hull turning in 3D camera mode", ()
   assert.match(playerSource, /if\(hullTurn\)t\.body=wrap\(t\.body\+hullTurn\*dt\*1\.72\)/);
   assert.match(playerSource, /if\(arrow\)t\.gun=wrap\(t\.gun\+arrow\*dt\*2\.26\)/);
 });
+
+test("player class selection is persisted and applied when a match is reset", () => {
+  assert.match(source, /me\.tankClass=selectedTankClass;me\.stats=TANK_CLASSES\[selectedTankClass\]/);
+  assert.match(source, /localStorage\.setItem\("ta_tank_class",choice\)/);
+  assert.match(source, /TANK_CLASSES\[savedClass\]\)selectedTankClass=savedClass/);
+  const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  for (const value of ["light", "medium", "heavy", "sniper"]) {
+    assert.match(html, new RegExp('<option value="' + value + '"'));
+  }
+});
