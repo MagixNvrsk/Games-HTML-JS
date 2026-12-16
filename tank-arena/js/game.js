@@ -2485,6 +2485,7 @@ if(editorPreview){
   if(!previewLevel)throw new Error("Нет данных карты предпросмотра. Вернитесь в редактор и запустите просмотр ещё раз.");
   currentLevel=validateLevel(previewLevel);setLevelBounds(currentLevel);themeIndex=currentLevel.themeIndex??0;T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
 }else{
+  try{const savedSize=Number(localStorage.getItem("ta_world_size"));if([60,80,100,140].includes(savedSize))$("worldSize").value=String(savedSize)}catch(e){}
   HALF=clamp(Number($("worldSize").value)||80,60,140);
   currentLevel=validateLevel(generateRandomArena(HALF));setLevelBounds(currentLevel);themeIndex=currentLevel.themeIndex;T=THEMES[themeIndex];seed=currentLevel.seed;
 }
@@ -2493,7 +2494,7 @@ if(editorPreview){tanks.length=0;state="menu";started=false;view.focus();window.
 syncUI();
 $("biomeName").textContent=T.name;
 $("biomePrev").onclick=()=>{applyTheme(themeIndex-1);soundFx("click")};
-$("worldSize").onchange=()=>{soundFx("click")};
+$("worldSize").onchange=()=>{try{localStorage.setItem("ta_world_size",$("worldSize").value)}catch(e){}soundFx("click")};
 $("newMap").onclick=()=>{rebuildGeneratedMap();soundFx("click")};
 $("biomeNext").onclick=()=>{applyTheme(themeIndex+1);soundFx("click")};
 let last=performance.now(),lastMap=-100,lastRender=-100,first=true;
