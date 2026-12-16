@@ -1646,6 +1646,7 @@ function respawnTank(t){
     if(v>value){value=v;best={x,z}}
   }
   t.x=best.x;t.z=best.z;t.hp=t.stats?.hp||100;t.alive=true;t.dead=0;t.speed=0;t.vx=t.vz=0;t.inv=2.55;t.flash=t.recoil=0;
+  t.engineDisabled=t.trackDisabled=t.turretDisabled=t.criticalUntil=0;t.ammoDetonated=false;
   t.gun=t.body=bearing(t.x,t.z,0,0);t.cd=t===me?.15:range(.66,1.9)*(t.stats?.reload||1);t.think=0;t.target=null;t.pathTime=0;t.lastHit=-100;
   pushOut(t);
   if(t===me){look=0;shake=hurt=0;pointer.valid=false;announce("Защита после возрождения",1.7);soundFx("start",.55)}
@@ -1672,7 +1673,7 @@ function hitTank(t,by,amount,shotX=0,shotZ=0,impact={}){
   if(result.module==="engine")t.engineDisabled=Math.max(t.engineDisabled,4.6);
   if(result.module==="track")t.trackDisabled=Math.max(t.trackDisabled,3.8);
   if(result.module==="turret")t.turretDisabled=Math.max(t.turretDisabled,5.2);
-  if(result.module==="crew")t.criticalUntil=Math.max(t.criticalUntil,2.1);
+  if(result.module==="crew"){t.criticalUntil=Math.max(t.criticalUntil,2.1);t.cd=Math.max(t.cd,1.35)}
   if(result.module==="ammo"){t.ammoDetonated=true;t.hp=0;dealt=Math.max(dealt,t.hp+dealt)}
   if(result.kind==="ricochet")soundFx("impact",.78);
   else if(result.kind==="non-penetration")soundFx("impact",.62);
