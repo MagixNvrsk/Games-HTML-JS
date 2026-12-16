@@ -44,6 +44,6 @@ test("terrain affects navigation, line of sight, tank motion and rendering", () 
 
 test("projectiles collide with the sampled terrain surface rather than a flat y=0 plane", () => {
   assert.match(source, /const samples=Math\.max\(1,Math\.ceil\(limit\/\.7\)\)/);
-  assert.match(source, /y-terrainHeightAt\(x,z\)-\.045/);
+  assert.match(source, /y-groundAt\\(x,z\\)-\\.045/);
   assert.match(source, /type:"ground"/);
 });
