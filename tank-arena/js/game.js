@@ -1580,7 +1580,7 @@ function buildNav(){
   GRID=Math.max(40,Math.ceil(HALF*2/3));CELL=HALF*2/GRID;
   for(let j=0;j<GRID;j++)for(let i=0;i<GRID;i++){
     let x=-HALF+CELL*(i+.5),z=-HALF+CELL*(j+.5);
-    nodes.push({x,z,slope:terrainSlopeAt(x,z),free:!blocked(x,z,2.02),links:[],linkCosts:[],idx:j*GRID+i})
+    nodes.push({x,z,slope:typeof terrainSlopeAt==="function"?terrainSlopeAt(x,z):0,free:!blocked(x,z,2.02),links:[],linkCosts:[],idx:j*GRID+i})
   }
   for(let n of nodes){
     if(!n.free)continue;
@@ -1590,7 +1590,7 @@ function buildNav(){
       const q=nodes[(j+b)*GRID+i+a];
       /* Ребро проверяет профиль склона между узлами, а не только их центры. */
       if(q.free&&clearLine(n,q,1.84,0)){
-        const cost=terrainEdgeCost(n,q);
+        const cost=typeof terrainEdgeCost==="function"?terrainEdgeCost(n,q):hypot(q.x-n.x,q.z-n.z);
         if(Number.isFinite(cost)){n.links.push(q.idx);n.linkCosts.push(cost)}
       }
     }
