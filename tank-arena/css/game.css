@@ -371,3 +371,9 @@ body.editor-preview #world:active{cursor:grabbing}
 #newMap:active{transform:translateY(1px);box-shadow:0 1px 0 #a86f16}
 @media(max-width:600px) and (orientation:portrait){#newMapControls{gap:6px;padding:7px 8px}#newMapControls label{font-size:11px}#worldSize{max-width:105px;font-size:12px}#newMap{padding:0 10px;font-size:11px}}
 @media(max-height:550px) and (orientation:landscape){#newMapControls{gap:6px;padding:5px 8px}#worldSize,#newMap{height:31px;min-height:31px}}
+
+#tankClassControls{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 10px;border-radius:11px;white-space:nowrap}
+#tankClassControls label{font-size:12px;font-weight:800;color:#dce8ef}
+#tankClass{height:36px;max-width:205px;padding:0 9px;border:1px solid #a7b6c55e;border-radius:7px;background:#172b3b;color:#fff;font:700 13px Arial,sans-serif;touch-action:manipulation}
+@media(max-width:600px) and (orientation:portrait){#tankClassControls{gap:6px;padding:7px 8px}#tankClassControls label{font-size:11px}#tankClass{max-width:195px;font-size:12px}}
+@media(max-height:550px) and (orientation:landscape){#tankClassControls{gap:6px;padding:5px 8px}#tankClass{height:31px}}
