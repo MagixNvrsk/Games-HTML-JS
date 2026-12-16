@@ -6,7 +6,7 @@ const path = require("node:path");
 const source = fs.readFileSync(path.join(__dirname, "../js/game.js"), "utf8");
 
 test("terrain height field is deterministic and bounded for configured features", () => {
-  assert.match(source, /function configureTerrain\(seedValue,half\)/);
+  assert.match(source, /function configureTerrain\\(seedValue,half,level\\)/);
   assert.match(source, /function terrainHeightAt\(x,z\)/);
   assert.match(source, /function terrainSlopeAt\(x,z\)/);
   assert.match(source, /function terrainNormalAt\(x,z\)/);
@@ -34,7 +34,7 @@ test("ground mesh, roads and terrain patches conform to the shared height field"
   assert.match(source, /terrainNormalAt\(/);
   assert.match(source, /terrainHeightAt\(Number\(v\[0\]\),Number\(v\[1\]\)\)\+\.012/);
   assert.match(source, /y=terrainHeightAt\(x,z\)\+\.014\+ri\*\.004/);
-  assert.match(source, /configureTerrain\(level\.seed\?\?randomSeed,HALF\)/);
+  assert.match(source, /configureTerrain\\(level\\.seed\\?\\?randomSeed,HALF,level\\)/);
 });
 
 test("terrain affects navigation, line of sight, tank motion and rendering", () => {
