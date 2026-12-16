@@ -2097,6 +2097,13 @@ function generateRandomArena(half){
     if(addSmall("tree",x,z,5.1))level.trees.push([x,z,between(9,13)])
   }
   for(let i=0;i<Math.round(half*.2*density);i++){const x=half*.75+between(-half*.11,half*.11),z=half*.75+between(-half*.1,half*.1);if(addSmall("rock",x,z,3.1))level.rocks.push([x,z,between(2.3,3.8)])}
+  // Резервный набор камней распределяется по свободным секторам, чтобы тип не исчезал на малых картах.
+  for(let i=0;i<Math.max(3,Math.round(half*.045))&&level.rocks.length<3;i++){
+    for(let attempt=0;attempt<90&&level.rocks.length<3;attempt++){
+      const x=between(-half*.82,half*.82),z=between(-half*.82,half*.82),r=between(2.2,3.8);
+      if(addSmall("rock",x,z,r))level.rocks.push([x,z,r])
+    }
+  }
   const tactical=[[-half*.54,half*.19],[half*.19,-half*.54],[-half*.54,-half*.19],[half*.19,half*.54],[-half*.69,half*.19],[half*.69,-half*.19]];
   for(let i=0;i<tactical.length;i++){const [x,z]=tactical[i];if(addSmall(i%2?"bunker":"sandbags",x,z,i%2?5:3)){if(i%2)level.bunkers.push([x,z,5]);else level.sandbags.push([x,z,3,0])}}
   for(let i=0;i<Math.round(half*.12*density*profile.industrial);i++){const x=industry.x+between(-14,14),z=industry.z+between(-12,12),type=i%3===0?"barrel":"crate";if(addSmall(type,x,z,type==="barrel"?1.5:1.8)){if(type==="barrel")level.barrels.push([x,z,1.5,0]);else level.crates.push([x,z,1.8,0])}}
