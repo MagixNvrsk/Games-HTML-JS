@@ -1836,15 +1836,22 @@ function renderWorld(stamp){
   }
   batches.push(batch(scene.ground),batch(scene.hills),batch(scene.props,ID,0,WHITE,true));
   if(breakableBatchDirty){
-    let total=0;for(const o of brk)if(o.alive&&o.mesh)total+=o.mesh.data.length;
-    const data=new Float32Array(total);let offset=0;
-    for(const o of brk)if(o.alive&&o.mesh){data.set(o.mesh.data,offset);offset+=o.mesh.data.length}
-    scene.breakables={data,count:total/9,buffer:null};breakableBatchDirty=false
+    let total=0,shadowTotal=0;
+    for(const o of brk)if(o.alive&&o.mesh){total+=o.mesh.data.length;if(o.shadow)shadowTotal+=o.shadow.data.length}
+    const data=new Float32Array(total),shadowData=new Float32Array(shadowTotal);
+    let offset=0,shadowOffset=0;
+    for(const o of brk)if(o.alive&&o.mesh){
+      data.set(o.mesh.data,offset);offset+=o.mesh.data.length;
+      if(o.shadow){shadowData.set(o.shadow.data,shadowOffset);shadowOffset+=o.shadow.data.length}
+    }
+    scene.breakables={data,count:total/9,buffer:null};
+    scene.breakableShadows={data:shadowData,count:shadowTotal/9,buffer:null};
+    breakableBatchDirty=false
   }
   if(scene.breakables&&scene.breakables.count)batches.push(batch(scene.breakables,ID,0,WHITE,false));
   if(!camera.ortho||!engine.software)batches.push(batch(scene.details));
   for(let f of flags)batches.push(batch(scene.flag[f.team],model(f.x,f.y,f.z,sin(realTime*1.7+f.x)*.089),0,WHITE,false));
-  for(let o of brk)if(o.alive&&o.shadow)batches.push(batch(o.shadow,ID,4));
+  if(scene.breakableShadows&&scene.breakableShadows.count)batches.push(batch(scene.breakableShadows,ID,4));
   batches.push(batch(scene.ambient,ID,4));
   if(!editorPreview){
   for(let t of tanks)if(t.alive)batches.push(batch(scene.tankAO,model(t.x,0,t.z,t.body),4));
