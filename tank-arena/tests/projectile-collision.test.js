@@ -274,3 +274,12 @@ test("visible projectile model is pitched along the calculated 3D trajectory", (
   const visualSlope = -m[9] / Math.hypot(m[8], m[10]);
   assert.ok(Math.abs(visualSlope - dy) < 1e-6);
 });
+
+test("tank projectile collision uses separate hull and turret height volumes", () => {
+  const target={x:0,z:-15,body:0,team:1,alive:true};
+  const hull=cast3D([],[],[target],1.2);
+  const turret=cast3D([],[],[target],2.48);
+  assert.equal(hull?.obj,target);
+  assert.equal(turret?.obj,target);
+  assert.ok(turret.q>hull.q,"the raised turret front is set back from the hull glacis");
+});
