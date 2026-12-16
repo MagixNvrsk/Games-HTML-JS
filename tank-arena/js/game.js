@@ -705,7 +705,7 @@ function makeGround(){
 function roundSolid(x,z,r,h,base=terrainBaseAt(x,z)){solids.push({x,z,r,h:base+h,yMin:base,box:false})}
 function boxSolid(x,z,w,d,h,base=terrainBaseAt(x,z)){solids.push({x,z,w:w/2,d:d/2,h:base+h,yMin:base,box:true})}
 function tree(x,z,h,solid=true){
-  const base=terrainBaseAt(x,z),r=h*range(.225,.285),trunk=h*.04;
+  const groundY=terrainBaseAt(x,z),r=h*range(.225,.285),trunk=h*.04;
   const mm=new Mesh();
   mm.tube([x,-.1,z],[x,h*.71,z],trunk*1.2,trunk*.57,7,pick(T.trunks));
   const base=pick(T.leaves);
@@ -724,24 +724,24 @@ function tree(x,z,h,solid=true){
     mm.link(ring,mid,ax,az,col,.07);
     for(let i=0;i<n;i++)mm.tri(mid[i],mid[(i+1)%n],[ax+lean*.3,top,az],tint(col,range(.96,1.12)),[ring[i][0]-ax,0,ring[i][2]-az])
   }
-  shiftMeshY(mm,base);
+  shiftMeshY(mm,groundY);
   if(solid){
-    const shadow=new Mesh();shadow.blob(x,z,r*1.2,r*1.2,.43);shiftMeshY(shadow,base);
-    const o={kind:"tree",x,z,h:base+h*.85,yMin:base,hp:1,trunkRadius:Math.max(.28,trunk),trunkHeight:h*.76,rShot:Math.max(trunk*1.6,r*.7),alive:true,mesh:mm.done(),shadow:shadow.done()};
+    const shadow=new Mesh();shadow.blob(x,z,r*1.2,r*1.2,.43);shiftMeshY(shadow,groundY);
+    const o={kind:"tree",x,z,h:groundY+h*.85,yMin:groundY,hp:1,trunkRadius:Math.max(.28,trunk),trunkHeight:h*.76,rShot:Math.max(trunk*1.6,r*.7),alive:true,mesh:mm.done(),shadow:shadow.done()};
     brk.push(o);
-    const so={x,z,r:Math.max(.28,trunk),h:base+h*.76,yMin:base,box:false,brk:o};solids.push(so);o.solid=so;
+    const so={x,z,r:Math.max(.28,trunk),h:groundY+h*.76,yMin:groundY,box:false,brk:o};solids.push(so);o.solid=so;
     mapObjects.push({type:"tree",x,z,r,brk:o})
   }else{
     /* Дерево без коллизии движения всё равно остаётся отдельным
        разрушаемым объектом: снаряд может попасть в его крону. */
-    const shadow=new Mesh();shadow.blob(x,z,r*1.2,r*1.2,.43);shiftMeshY(shadow,base);
-    const o={kind:"tree",x,z,h:base+h*.85,yMin:base,hp:1,trunkRadius:Math.max(.28,trunk),trunkHeight:h*.76,rShot:Math.max(trunk*1.6,r*.7),alive:true,mesh:mm.done(),shadow:shadow.done()};
+    const shadow=new Mesh();shadow.blob(x,z,r*1.2,r*1.2,.43);shiftMeshY(shadow,groundY);
+    const o={kind:"tree",x,z,h:groundY+h*.85,yMin:groundY,hp:1,trunkRadius:Math.max(.28,trunk),trunkHeight:h*.76,rShot:Math.max(trunk*1.6,r*.7),alive:true,mesh:mm.done(),shadow:shadow.done()};
     brk.push(o);
     mapObjects.push({type:"tree",x,z,r,brk:o})
   }
 }
 function rock(x,z,r,h=r*.94,solid=true){
-  const base=terrainBaseAt(x,z),propsStart=props.a.length,ambientStart=ambient.a.length;
+  const groundY=terrainBaseAt(x,z),propsStart=props.a.length,ambientStart=ambient.a.length;
   const n=7,ang=rand()*TAU,rings=[],rz=r*range(.73,1.03);
   const base=pick(T.rocks);
   const skew=range(-.28,.28)*r;
@@ -757,9 +757,9 @@ function rock(x,z,r,h=r*.94,solid=true){
   props.link(rings[0],rings[1],x,z,tint(base,.85),.085);
   props.link(rings[1],rings[2],x,z,base,.09);
   for(let i=0;i<n;i++)props.tri(rings[2][i],rings[2][(i+1)%n],[x+skew,h*1.05,z],tint(base,range(1.03,1.18)),UP);
-  shiftMeshY(props,base,propsStart);shiftMeshY(ambient,base,ambientStart);
-  if(solid)roundSolid(x,z,r*.88,h,base);
-  else shotSolids.push({x,z,r:r,h:base+h*1.05,yMin:base,box:false});
+  shiftMeshY(props,groundY,propsStart);shiftMeshY(ambient,groundY,ambientStart);
+  if(solid)roundSolid(x,z,r*.88,h,groundY);
+  else shotSolids.push({x,z,r:r,h:groundY+h*1.05,yMin:groundY,box:false});
   if(r>.55)mapObjects.push({type:"rock",x,z,r})
 }
 function rocks(x,z,r){
@@ -780,15 +780,15 @@ function crate(x,z,size=1.85,base=0){
     mm.box(x+i*b*.99,y,z+j*b*.88,s*.075,s*1.035,s*.145,0x8c5a30);
     mm.box(x,y+i*b*.91,z+j*b*.997,s*.87,s*.126,.084,0xd79f58);
     mm.box(x+i*b*.997,y+j*b*.91,z,.084,s*.126,s*.87,0xc68a46);
-    mm.box(x+i*b*.86,base+s+.02,z+j*b*.86,.19,.07,.19,0x4b5350)
+    mm.box(x+i*b*.86,objectBase+s+.02,z+j*b*.86,.19,.07,.19,0x4b5350)
   }
-  shiftMeshY(sm,ground);shiftMeshY(mm,ground);
   for(let k of [-1,1]){
     mm.beam([x-b*.78,y-b*.76,z+k*(b+.039)],[x+b*.78,y+b*.76,z+k*(b+.039)],s*.115,.068,0xe0a75d);
     mm.beam([x+k*(b+.039),y-b*.76,z+b*.76],[x+k*(b+.039),y+b*.76,z-b*.76],s*.115,.068,0xd39b56)
   }
+  shiftMeshY(sm,ground);shiftMeshY(mm,ground);
   if(!base){
-    sm.blob(x,z,s,s,.5);
+    sm.blob(x,z,s,s,.5);shiftMeshY(sm,ground);
     const o={kind:"crate",x,z,h:objectBase+s,yMin:objectBase,hp:1,rShot:s*.75+.3,alive:true,mesh:mm.done(),shadow:sm.done()};
     brk.push(o);
     const so={x,z,w:s/2,d:s/2,h:objectBase+s,yMin:objectBase,box:true,brk:o};solids.push(so);o.solid=so;
@@ -844,8 +844,8 @@ function building(x,z,w,d,h,roof=0x496070){
   props.box(x,h+2.01,z,.24,.15,d+1.4,0x354855);
   props.box(x-b*.6,h+1.1,z-d*.31,.75,2.6,.82,0x7b7466);
   props.box(x-b*.6,h+2.48,z-d*.31,.95,.22,1.02,0x4d5351);
-  shiftMeshY(props,base,propsStart);shiftMeshY(ambient,base,ambientStart);
-  boxSolid(x,z,w,d,h+1.55,base);ambient.blob(x,z,w*.93,d*.93,.61);
+  shiftMeshY(props,base,propsStart);
+  boxSolid(x,z,w,d,h+1.55,base);ambient.blob(x,z,w*.93,d*.93,.61);shiftMeshY(ambient,base,ambientStart);
   mapObjects.push({type:"house",x,z,w,d})
 }
 function makeFlag(team){
@@ -913,8 +913,8 @@ function tower(x,z,team){
   flags.push({x,z,y:15.94,team});
   for(let a of [-1,1])props.box(x+.49*a,4,z+1.97,.085,8,.1,0x594e37);
   for(let i=0;i<18;i++)props.box(x,.4+i*.43,z+2,.94,.082,.1,0xac8048);
-  shiftMeshY(props,base,propsStart);shiftMeshY(ambient,base,ambientStart);
-  boxSolid(x,z,4.2,4.2,12,base);ambient.blob(x,z,4.3,4.3,.5);mapObjects.push({type:"tower",x,z,w:5.5,d:5.5,team})
+  shiftMeshY(props,base,propsStart);
+  boxSolid(x,z,4.2,4.2,12,base);ambient.blob(x,z,4.3,4.3,.5);shiftMeshY(ambient,base,ambientStart);mapObjects.push({type:"tower",x,z,w:5.5,d:5.5,team})
 }
 function addTuft(x,z,size,flowers=false){
   const col=pick(T.tufts);
@@ -1021,8 +1021,7 @@ function editorProp(type,x,z,r=3,base=0){
   m.beam([x-r*.77,1.13,z+r*.49],[x+r*.82,.42,z-r*.48],.14,.18,0x9a8064);
   m.box(x-r*.48,.94,z+r*.24,.32,.13,.18,dark);
  }
- if(m===props)shiftMeshY(props,ground,propsStart);else shiftMeshY(m,ground);
- shiftMeshY(ambient,ground,ambientStart);
+ if(m===props)shiftMeshY(props,ground,propsStart);
  const dimensions={barrel:[r*1.5,r*1.5,1.64],sandbag:[r*2.2,r*1.75,2.0],barrier:[r*2.35,r*1.12,1.7],container:[r*2.5,r*1.1,2.9],bunker:[r*2.05,r*1.75,3.1],wreck:[r*2.1,r*1.1,1.45]}[type]||[r*1.7,r*1.5,1.7];
  if(type==="barrel"||type==="sandbag"){
   const radius=Math.max(dimensions[0],dimensions[1])*.48;
@@ -1033,7 +1032,7 @@ function editorProp(type,x,z,r=3,base=0){
   if(type==="wreck")roundSolid(x,z,Math.max(dimensions[0],dimensions[1])*.48,base+dimensions[2]);else boxSolid(x,z,dimensions[0],dimensions[1],base+dimensions[2]);
   mapObjects.push({type:"editor-"+type,x,z,w:dimensions[0],d:dimensions[1]})
  }
- ambient.blob(x,z,dimensions[0]*.62,dimensions[1]*.62,.36);
+ ambient.blob(x,z,dimensions[0]*.62,dimensions[1]*.62,.36);shiftMeshY(ambient,ground,ambientStart);
 }
 function renderCustomModel(entry){
  const model=entry.model;if(!model||!Array.isArray(model.boxes))throw new Error("Некорректная пользовательская 3D-модель");
