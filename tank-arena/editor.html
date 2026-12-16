@@ -250,36 +250,34 @@ $('wizard').onclick=()=>{
  }
  // МНОГОЯРУСНЫЕ ЗАВАЛЫ. Формируем несколько крупных куч в разных секторах,
  // а не по одному-два предмета в промышленном углу. Верхние уровни имеют собственную высоту base.
+ const pileClear=(x,z,r)=>Math.abs(x)<S-5&&Math.abs(z)<S-5&&!nearBase(x,z)&&!onRoad(x,z,r+1)&&!objects.some(o=>!['crate','barrel','sandbags'].includes(o.type)&&Math.hypot(o.x-x,o.z-z)<r+radius(o)+1.5);
  const pileSites=[
   [industry.x-9,industry.z+9],[-S*.42,-S*.42],[S*.42,S*.12],[-S*.12,S*.48]
  ];
  for(let site=0;site<pileSites.length;site++){
   const [px,pz]=pileSites[site];
-  if(nearBase(px,pz)||onRoad(px,pz,5))continue;
+  if(!pileClear(px,pz,8))continue;
   // Основание: плотный блок из 2–3 рядов ящиков, часть коробок перекрывает нижние.
   for(let row=0;row<2;row++)for(let col=0;col<3;col++){
    const x=px+(col-1)*2.05+(row%2)*.55,z=pz+(row-.5)*2.05;
-   if(onRoad(x,z,2)||nearBase(x,z))continue;
-   const ground=putSmall('crate',x,z,{r:1.8,base:0});
-   if(!ground)continue;
+   if(!pileClear(x,z,2.2))continue;
+   objects.push({type:'crate',x,z,r:1.8,base:0});
    objects.push({type:'crate',x:x+.08,z:z-.06,r:1.8,base:1.8});
    if((col+row+site)%3!==0)objects.push({type:'crate',x:x-.04,z:z+.05,r:1.8,base:3.6});
   }
   // Бочки в соседней куче: несколько вертикальных колонн, местами по три уровня.
   for(let col=0;col<2;col++){
    const x=px+7+col*2.7,z=pz+(col%2)*1.2;
-   if(onRoad(x,z,2)||nearBase(x,z))continue;
-   const ground=putSmall('barrel',x,z,{r:1.5,base:0});
-   if(!ground)continue;
+   if(!pileClear(x,z,2))continue;
+   objects.push({type:'barrel',x,z,r:1.5,base:0});
    objects.push({type:'barrel',x:x+.08,z:z-.04,r:1.5,base:1.64});
    if((site+col)%2===0)objects.push({type:'barrel',x:x-.05,z:z+.06,r:1.5,base:3.28});
   }
   // Мешки: широкий баррикадный вал с тремя рядами по ширине и двумя-тремя ярусами вверх.
   for(let row=0;row<2;row++)for(let col=0;col<3;col++){
    const x=px+(col-1)*3.5,z=pz+6+row*2.6;
-   if(onRoad(x,z,2)||nearBase(x,z))continue;
-   const ground=putSmall('sandbags',x,z,{r:2.25,base:0});
-   if(!ground)continue;
+   if(!pileClear(x,z,2.8))continue;
+   objects.push({type:'sandbags',x,z,r:2.25,base:0});
    objects.push({type:'sandbags',x:x+.12,z:z-.08,r:2.25,base:2.0});
    if((site+row+col)%2===0)objects.push({type:'sandbags',x:x-.08,z:z+.05,r:2.25,base:4.0});
   }
