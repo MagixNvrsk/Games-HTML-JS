@@ -2601,6 +2601,26 @@ function botWeakAimPoint(t,other){
   }
   return {x:other.x+aimX*c-aimZ*s,z:other.z+aimX*s+aimZ*c};
 }
+function botCoverPoint(t,other){
+  let best=null,bestScore=Infinity;
+  for(const o of solids){
+    /* Разрушаемые объекты не считаются укрытиями: rayObstacles намеренно
+       пропускает их, поэтому они не могут гарантировать защиту от огня. */
+    if(o.brk||o.h<1.9)continue;
+    for(let i=0;i<16;i++){
+      const a=i*TAU/16,dx=sin(a),dz=-cos(a);
+      const support=o.box?abs(dx)*o.w+abs(dz)*o.d:o.r;
+      const distance=support+2.45;
+      const x=o.x+dx*distance,z=o.z+dz*distance;
+      if(blocked(x,z,2.12)||clearLine({x,z},other,0,1.9))continue;
+      const travel=hypot(x-t.x,z-t.z),targetDistance=hypot(x-other.x,z-other.z);
+      if(travel>34||targetDistance<8||targetDistance>48)continue;
+      const score=travel+targetDistance*.12;
+      if(score<bestScore){best={x,z};bestScore=score}
+    }
+  }
+  return best
+}
 function stepBot(t,dt){
   t.think-=dt;t.pathTime-=dt;t.wander-=dt;
   if(t.think<=0||!t.target||!t.target.alive){
@@ -2626,8 +2646,23 @@ function stepBot(t,dt){
   if(aimClear&&d<57&&abs(wrap(t.gun-gunTargetAngle))<.085&&t.cd<=0&&other.inv<=.1)shoot(t,other);
   if(t.wander<=0){t.side=rand()<.56?-t.side:t.side;t.wander=range(2.1,4.8)}
   let moveAngle=targetAngle,want=0,navigationActive=false;
+  t.coverTime=(t.coverTime||0)-dt;
+  if(t.coverTarget!==other||t.coverTime<=0){
+    t.coverTarget=other;
+    t.coverPoint=direct&&t.hp/(t.stats?.hp||100)<.62?botCoverPoint(t,other):null;
+    t.coverTime=.78
+  }
+  const coverDistance=t.coverPoint?hypot(t.x-t.coverPoint.x,t.z-t.coverPoint.z):0;
   const groundClear=clearLine(t,other,1.91,0);
-  if(!groundClear){
+  if(t.coverPoint&&coverDistance>2.8){
+    if(t.pathTime<=0||!t.waypoint||hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)<1.8){
+      t.waypoint=route(t,t.coverPoint);t.pathTime=range(.49,.83)
+    }
+    if(t.waypoint&&hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)>1.8)
+      moveAngle=bearing(t.x,t.z,t.waypoint.x,t.waypoint.z);
+    else moveAngle=bearing(t.x,t.z,t.coverPoint.x,t.coverPoint.z);
+    want=4.8;navigationActive=true
+  }else if(!groundClear){
     if(t.pathTime<=0||!t.waypoint||hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)<1.8){
       t.waypoint=route(t,other);t.pathTime=range(.49,.83)
     }
@@ -3562,7 +3597,6 @@ function loop(stamp){
 }
 loop(performance.now());
 })();
-
 </script>
 </body>
 </html>
