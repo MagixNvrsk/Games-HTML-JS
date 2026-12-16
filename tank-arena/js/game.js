@@ -3137,9 +3137,10 @@ function generateRandomArena(half,seedOverride){
   // Ищем свободную площадку после прокладки реальных (изогнутых) дорог и жилой застройки.
   if(!level.waterBodies.length){
     let site=null,bestClearance=-Infinity;
-    for(let x=-half*.72;x<=half*.72;x+=2.5)for(let z=-half*.72;z<=half*.72;z+=2.5){
-      if(nearBase(x,z,reservedPondRadius+3)||onRoad(x,z,reservedPondRadius+3))continue;
-      if(level.buildings.some(b=>Math.hypot(x-b[0],z-b[1])<reservedPondRadius+Math.max(b[2],b[3])*.48+4))continue;
+    const pondLimit=half-reservedPondRadius-3;
+    for(let x=-pondLimit;x<=pondLimit;x+=2)for(let z=-pondLimit;z<=pondLimit;z+=2){
+      if(nearBase(x,z,0)||onRoad(x,z,reservedPondRadius+2.5))continue;
+      if(level.buildings.some(b=>Math.hypot(x-b[0],z-b[1])<reservedPondRadius+Math.max(b[2],b[3])*.42+3))continue;
       let clearance=Infinity;
       for(const o of objects)clearance=Math.min(clearance,Math.hypot(x-o.x,z-o.z)-radius(o));
       if(clearance>bestClearance){bestClearance=clearance;site={x,z}}
