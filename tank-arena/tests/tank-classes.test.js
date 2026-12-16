@@ -7,9 +7,9 @@ const source = fs.readFileSync(path.join(__dirname, "../js/game.js"), "utf8");
 const start = source.indexOf("const TANK_CLASSES=");
 const end = source.indexOf("const PI=", start);
 assert.ok(start >= 0 && end > start, "production tank class definitions exist");
-const classApi = new Function("sin", "cos", source.slice(start, end) +
-  "; return { TANK_CLASSES, TANK_ROSTER, armorDamageMultiplier };"
-)(Math.sin, Math.cos);
+const classApi = new Function("sin", "cos", "abs", "rand", source.slice(start, end) +
+  "; return { TANK_CLASSES, TANK_ROSTER, ARMOR_ZONES, SHELL_PENETRATION, resolveTankImpact };"
+)(Math.sin, Math.cos, Math.abs, () => .9);
 
 test("four tank classes define distinct health, speed, reload and ballistics", () => {
   const { TANK_CLASSES, TANK_ROSTER } = classApi;
@@ -23,35 +23,26 @@ test("four tank classes define distinct health, speed, reload and ballistics", (
   assert.deepEqual(TANK_ROSTER, ["medium", "light", "heavy", "sniper", "heavy", "sniper", "light", "medium"]);
 });
 
-test("front armor reduces incoming damage", () => {
-  const target = { body: 0, stats: classApi.TANK_CLASSES.medium };
-  assert.equal(classApi.armorDamageMultiplier(target, 0, 1), .78);
+test("front, side and rear armor have distinct penetration resistance", () => {
+  const { ARMOR_ZONES } = classApi;
+  assert.ok(ARMOR_ZONES.front > ARMOR_ZONES.side);
+  assert.ok(ARMOR_ZONES.side > ARMOR_ZONES.rear);
 });
-
-test("side armor uses normal damage", () => {
-  const target = { body: 0, stats: classApi.TANK_CLASSES.medium };
-  assert.equal(classApi.armorDamageMultiplier(target, 1, 0), 1);
+test("heavy class armor makes the same side hit harder to penetrate", () => {
+  const medium = {x:0,z:0,body:0,stats:classApi.TANK_CLASSES.medium};
+  const heavy = {x:0,z:0,body:0,stats:classApi.TANK_CLASSES.heavy};
+  const impact={x:1.8,y:.8,z:0,dy:0};
+  const mediumHit=classApi.resolveTankImpact(medium,36,1,0,impact,100,.9);
+  const heavyHit=classApi.resolveTankImpact(heavy,36,1,0,impact,100,.9);
+  assert.ok(heavyHit.effectiveArmor>mediumHit.effectiveArmor);
 });
-
-test("rear armor increases incoming damage", () => {
-  const target = { body: 0, stats: classApi.TANK_CLASSES.medium };
-  assert.equal(classApi.armorDamageMultiplier(target, 0, -1), 1.18);
-});
-
-test("heavy armor reduces damage further than medium armor", () => {
-  const heavy = { body: 0, stats: classApi.TANK_CLASSES.heavy };
-  const medium = { body: 0, stats: classApi.TANK_CLASSES.medium };
-  assert.ok(classApi.armorDamageMultiplier(heavy, 1, 0) <
-    classApi.armorDamageMultiplier(medium, 1, 0));
-});
-
 test("class stats are wired into player, bot, projectile and tank rendering paths", () => {
   assert.match(source, /targetSpeed=CONFIG\.playerForwardSpeed\*\(t\.stats\?\.speed\|\|1\)/);
   assert.match(source, /want\*=\(\(t\.stats\?\.botSpeed\|\|5\.2\)\/5\.2\)/);
   assert.match(source, /vel=t\.stats\?\.shellSpeed/);
   assert.match(source, /t\.cd=RELOAD\*\(t\.stats\?\.reload\|\|1\)/);
   assert.match(source, /model\(t\.x,0,t\.z,t\.gun,t\.stats\?\.scale\|\|1\)/);
-  assert.match(source, /hitTank\(collision\.obj,b\.owner,b\.damage,b\.dx,b\.dz\)/);
+  assert.match(source, /hitTank\(collision\.obj,b\.owner,b\.damage,b\.dx,b\.dz,\{x:b\.x,y:b\.y,z:b\.z,dy:b\.dy,penetration:b\.penetration\}\)/);
 });
 
 test("turret aiming remains independent from hull turning in 3D camera mode", () => {
