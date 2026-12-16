@@ -155,3 +155,32 @@ test("generated pond reserves its footprint before placing later structures and 
   assert.match(source.slice(addSmall, addSmall + 500), /occupied\(x,z,r,2\)/,
     "small props must consult the shared occupancy index");
 });
+
+
+test("ground perimeter apron seals the map edge against the surrounding terrain ring", () => {
+  assert.match(source, /i===0\?-HALF:i===N\?HALF/);
+  assert.match(source, /j===0\?-HALF:j===N\?HALF/);
+  assert.match(source, /const perimeter=groundPerimeter\(rows,N\),outerRing=groundPerimeterRing\(perimeter,HALF,3\)/);
+  assert.match(source, /ground\.tri\(a,b,c,color,UP\);ground\.tri\(a,c,d,tint\(color,\.97\),UP\)/);
+  assert.match(source, /if\(level===0\)r=outerRing/);
+  const start=source.indexOf("function groundPerimeter(rows,N){");
+  const end=source.indexOf("\nfunction makeGround()",start);
+  assert.ok(start>=0&&end>start);
+  const helpers=new Function(source.slice(start,end)+";return {groundPerimeter,groundPerimeterRing};")();
+  const N=3,half=6,rows=[];
+  for(let j=0;j<=N;j++){
+    const row=[];
+    for(let i=0;i<=N;i++)row.push([-half+i*2,0,-half+j*2]);
+    rows.push(row)
+  }
+  const edge=helpers.groundPerimeter(rows,N),outer=helpers.groundPerimeterRing(edge,half,3);
+  assert.equal(edge.length,4*N,"perimeter contains each boundary vertex exactly once");
+  assert.equal(outer.length,edge.length,"outer ring shares the same topology as the map edge");
+  for(let i=0;i<edge.length;i++){
+    const p=edge[i],q=outer[i];
+    assert.ok(Math.abs(p[0])===half||Math.abs(p[2])===half,"every edge vertex lies on the square map boundary");
+    assert.ok(Math.abs(Math.abs(q[0])-Math.abs(p[0])*1.5)<1e-9);
+    assert.ok(Math.abs(Math.abs(q[2])-Math.abs(p[2])*1.5)<1e-9);
+    assert.equal(q[1],-.6)
+  }
+});
