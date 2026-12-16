@@ -94,9 +94,9 @@
     </button>
     <div id="intro">
       <button id="start" class="primary"><svg class="icon"><use href="#i-play"/></svg><span>В БОЙ!</span></button>
-      <div id="mapPick" class="glass"><button id="mapPrev" aria-label="Предыдущая локация">‹</button><span id="mapName">Поля</span><button id="mapNext" aria-label="Следующая локация">›</button></div>
-      <div id="biomePick" class="glass"><button id="biomePrev" aria-label="Предыдущий биом">‹</button><span id="biomeName">Поля</span><button id="biomeNext" aria-label="Следующий биом">›</button></div>
-      <a id="editorOpen" class="editor-open" href="editor.html">✎ РЕДАКТОР УРОВНЕЙ</a>
+      
+      <div id="biomePick" class="glass"><button id="biomePrev" aria-label="Предыдущий биом">‹</button><span id="biomeName">Биом</span><button id="biomeNext" aria-label="Следующий биом">›</button></div>
+      <div id="newMapControls" class="glass"><label for="worldSize">Размер карты</label><select id="worldSize"><option value="60">120 × 120</option><option value="80" selected>160 × 160</option><option value="100">200 × 200</option><option value="140">280 × 280</option></select><button id="newMap" type="button">↻ Новая карта</button></div>
       <div id="controlsHint" class="glass">
         <span class="hint"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> Движение</span>
         <span class="hint"><svg class="icon"><use href="#i-mouse"/></svg>Прицел</span>
@@ -123,7 +123,6 @@
 </main>
 <script src="js/config.js"></script>
 <script src="js/themes.js"></script>
-<script src="levels/registry.js"></script>
 <script src="js/bootstrap.js"></script>
 </body>
 </html>
