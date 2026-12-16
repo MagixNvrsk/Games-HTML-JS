@@ -584,7 +584,7 @@ function configureTerrain(seedValue,half,level){
   for(const body of waterBodies){
     const r=Math.max(5,Number(body.r)||8),depth=clamp(Number(body.depth)||.9,.45,1.35);
     terrainFeatures.push({x:Number(body.x),z:Number(body.z),r:r*1.35,h:-depth});
-    body.r=r;body.depth=depth;body.surfaceY=terrainRawHeightAt(body.x,body.z)+depth*.46
+    body.r=r;body.depth=depth;body.surfaceY=terrainRawHeightAt(body.x,body.z)+depth*.72
   }
   for(const bridge of bridges){
     const body=waterBodies[bridge.waterIndex||0];if(!body)continue;
@@ -629,9 +629,9 @@ function bridgeContains(x,z,bridge){
 function isBridgeAt(x,z){return bridges.some(bridge=>bridgeContains(x,z,bridge))}
 function waterRadiusAt(angle,body){
   const profile=body.shoreline;
-  if(!Array.isArray(profile)||profile.length<3)return body.r*.82;
+  if(!Array.isArray(profile)||profile.length<3)return body.r*.92;
   const p=((angle/TAU)%1+1)%1*profile.length,i=Math.floor(p),t=p-i;
-  return body.r*.82*lerp(profile[i],profile[(i+1)%profile.length],t)
+  return body.r*.92*lerp(profile[i],profile[(i+1)%profile.length],t)
 }
 function isWaterAt(x,z){
   if(isBridgeAt(x,z))return false;
@@ -790,7 +790,7 @@ function makeGround(){
   }
   for(const bridge of bridges){
     const body=waterBodies[bridge.waterIndex||0];if(!body)continue;
-    const c=Math.cos(bridge.rotation),s=Math.sin(bridge.rotation),half=body.r*.82,y=bridge.deckY+.13,w=bridge.width*.5;
+    const c=Math.cos(bridge.rotation),s=Math.sin(bridge.rotation),half=body.r*.92,y=bridge.deckY+.13,w=bridge.width*.5;
     const point=(along,across)=>[bridge.x+c*along-s*across,y,bridge.z+s*along+c*across];
     const style=bridge.style||"timber",deck=style==="stone"?0x777d78:style==="military"?0x596a70:0x987044;
     bridgeMesh.face([point(-half,-w),point(half,-w),point(half,w),point(-half,w)],deck,UP);
@@ -1518,11 +1518,11 @@ function terrainEdgeCost(a,b){
   if(metrics.maxSlope>.285)return Infinity;
   return metrics.distance*(1+metrics.averageSlope*2.6+metrics.maxSlope*2.1+metrics.averageGrade*1.35)
 }
-function blocked(x,z,pad){
+function blocked(x,z,pad,obstacles=solids){
   if(abs(x)>HALF-pad||abs(z)>HALF-pad)return true;
   if(terrainSlopeAt(x,z)>.24)return true;
   if(isWaterAt(x,z))return true;
-  for(let o of solids){
+  for(let o of obstacles){
     if(o.box){
       let dx=Math.max(abs(x-o.x)-o.w,0),dz=Math.max(abs(z-o.z)-o.d,0);
       if(dx*dx+dz*dz<pad*pad)return true
@@ -1650,9 +1650,9 @@ function damageBrk(o,by,imp=1){
      не пересчитываем тысячи связей синхронно в кадре разрушения. */
   makeMapBase();
 }
-function rayObstacles(x,z,dx,dz,limit,pad=0,height=1.7){
+function rayObstacles(x,z,dx,dz,limit,pad=0,height=1.7,obstacles=solids){
   let nearest=limit;
-  for(let o of solids){
+  for(let o of obstacles){
     /* Разрушаемые объекты проверяются brkRay: не даём общей проверке
        поглотить снаряд раньше, чем будет определён конкретный объект. */
     if(o.brk||o.h<height)continue;
@@ -1673,10 +1673,10 @@ function rayObstacles(x,z,dx,dz,limit,pad=0,height=1.7){
   }
   return nearest
 }
-function clearLine(a,b,pad=0,h=1.65){
+function clearLine(a,b,pad=0,h=1.65,obstacles=solids){
   const dx=b.x-a.x,dz=b.z-a.z,d=hypot(dx,dz);
   if(d<.01)return true;
-  return !terrainBlocksLine(a,b,h)&&rayObstacles(a.x,a.z,dx/d,dz/d,d,pad,h)>d-.03
+  return !terrainBlocksLine(a,b,h)&&rayObstacles(a.x,a.z,dx/d,dz/d,d,pad,h,obstacles)>d-.03
 }
 let GRID=40,CELL=120/GRID;
 let nodes=[],navComponents=new Int32Array(0),navComponentSizes=[];
@@ -2473,7 +2473,11 @@ function botFlankPoint(t,other){
 }
 function botCoverPoint(t,other){
   let best=null,bestScore=Infinity;
-  for(const o of solids){
+  // Один линейный проход собирает локальный набор препятствий для всей оценки.
+  // Все точки поиска лежат в пределах 34 м от танка, а линия видимости — не длиннее 48 м.
+  // Радиус 86 м гарантированно включает весь коридор проверки и габариты препятствий.
+  const localSolids=solids.filter(o=>hypot(o.x-t.x,o.z-t.z)<=86+(o.box?hypot(o.w,o.d):o.r));
+  for(const o of localSolids){
     /* Укрытия далеко от танка не могут быть достижимы в пределах поиска. */
     if(o.brk||o.h<1.9||hypot(o.x-t.x,o.z-t.z)>38+(o.box?hypot(o.w,o.d):o.r))continue;
     for(let i=0;i<16;i++){
@@ -2484,7 +2488,7 @@ function botCoverPoint(t,other){
       // Дешёвые дистанционные фильтры выполняются до глобальных проверок препятствий.
       const travel=hypot(x-t.x,z-t.z),targetDistance=hypot(x-other.x,z-other.z);
       if(travel>34||targetDistance<8||targetDistance>48)continue;
-      if(blocked(x,z,2.12)||clearLine({x,z},other,0,1.9))continue;
+      if(blocked(x,z,2.12,localSolids)||clearLine({x,z},other,0,1.9,localSolids))continue;
       const score=travel+targetDistance*.12+botPositionPenalty(t,x,z);
       if(score<bestScore){best={x,z};bestScore=score}
     }
@@ -3107,6 +3111,7 @@ function generateRandomArena(half,seedOverride){
     });
     level.waterBodies.push({x:site.x,z:site.z,r,depth:between(.78,1.05),shoreline,shoreType:choose(["cove","rocky","marsh","natural"])});
     level.bridges.push({x:site.x,z:site.z,length:r*2.7,width:4.8,rotation,waterIndex:0,style:choose(["timber","stone","military"])});
+    addObject("water",site.x,site.z,r);
   }else{
     const site=safeSite({x:-half*.38,z:-half*.38},10);
     if(site){const r=between(8.5,10.5),shorePhase=rnd()*TAU,shoreline=Array.from({length:40},(_,i)=>{const a=i*TAU/40;return clamp(1+.105*Math.sin(a*3+shorePhase)+.062*Math.cos(a*5-shorePhase*.7)+.028*Math.sin(a*9+shorePhase*1.4),.79,1.21)});level.waterBodies.push({x:site.x,z:site.z,r,depth:between(.78,1.05),shoreline,shoreType:choose(["cove","rocky","marsh","natural"])});level.bridges.push({x:site.x,z:site.z,length:r*2.7,width:4.8,rotation:rnd()<.5?0:Math.PI/2,waterIndex:0,style:choose(["timber","stone","military"])});addObject("water",site.x,site.z,r)}
