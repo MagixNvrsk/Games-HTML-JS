@@ -102,38 +102,64 @@ $('wizard').onclick=()=>{
   if(occupied(x,z,baseR,type==='building'?.5:2))return null;
   add(type,x,z);const o=objects[objects.length-1];Object.assign(o,extra);return o;
  };
- // ЭТАП 1. Деревенская застройка: нерегулярные группы, короткие ряды и отдельные дворы.
+ // ЭТАП 1. Застройка от улиц и проездов, а не случайными кучами.
+ // Формируем короткие линии домов вдоль свободных коридоров. Между линиями и группами
+ // остаются широкие интервалы для дворов, подъездов и поперечных проездов.
  let houseCount=0,houseObjects=[];
- const clusterCount=Math.max(2,Math.round(profile.houses*density/2.5));
- for(let c=0;c<clusterCount;c++){
-  let anchor=null;
-  for(let tries=0;tries<100&&!anchor;tries++){
-   const x=(rnd()*2-1)*S*.76,z=(rnd()*2-1)*S*.76;
-   if(nearBase(x,z)||reservedRoad(x,z,10))continue;
-   if(houseObjects.some(h=>Math.hypot(h.x-x,h.z-z)<S*.20))continue;
-   anchor={x,z};
+ const houseTarget=Math.round(profile.houses*density);
+ const houseRows=[];
+ const addHouse=(x,z,w,d,angle,rowId)=>{
+  if(houseCount>=houseTarget||Math.abs(x)>S-12||Math.abs(z)>S-12||nearBase(x,z)||reservedRoad(x,z,roadHalf+4))return null;
+  // Отдельные дома и соседние линии не слипаются. Внутри одной линии разрешён
+  // более короткий интервал — так получаются 2–3 дома типа таунхауса.
+  for(const h of houseObjects){
+   const dx=x-h.x,dz=z-h.z,dist=Math.hypot(dx,dz);
+   const sameRow=h.rowId===rowId;
+   const minDist=sameRow?(w+h.w)*.5+3.2:Math.max(w,d,h.w,h.d)*1.05+8;
+   if(dist<minDist)return null;
   }
-  if(!anchor)continue;
-  const members=mapType==='village'?2+Math.floor(rnd()*3):mapType==='city'?3+Math.floor(rnd()*3):mapType==='industrial'?1+Math.floor(rnd()*2):mapType==='forest'?1+Math.floor(rnd()*2):2+Math.floor(rnd()*3);
-  const angle=rnd()*Math.PI*2,ux=Math.cos(angle),uz=Math.sin(angle),vx=-uz,vz=ux;
-  for(let j=0;j<members&&houseCount<Math.round(profile.houses*density);j++){
-   // Ряды могут быть плотными, но каждый следующий дом слегка смещается и меняет габариты.
-   const row=Math.floor(j/2),side=j%2===0?-1:1,step=9.4+rnd()*2.8;
-   const along=(row-(Math.ceil(members/2)-1)/2)*step+(rnd()-.5)*3.2;
-   const across=side*(4.4+rnd()*1.7)+(rnd()-.5)*2.2;
-   const x=anchor.x+ux*along+vx*across,z=anchor.z+uz*along+vz*across;
-   if(nearBase(x,z)||reservedRoad(x,z,5))continue;
-   const w=7.5+rnd()*4.2,d=7+rnd()*4.5;
-   const o=put('building',x,z,{w,d,h:3.6+rnd()*2.3,rotation:rnd()*Math.PI*.25});
-   if(o){houseCount++;houseObjects.push(o)}
+  const other=objects.some(o=>o.type!=='building'&&o.type!=='fence'&&Math.hypot(o.x-x,o.z-z)<Math.max(w,d)*.62+radius(o)+3);
+  if(other)return null;
+  const o={type:'building',x,z,w,d,h:3.7+rnd()*2.1,rotation:angle,rowId};
+  objects.push(o);houseObjects.push(o);houseCount++;return o;
+ };
+ // Выбираем несколько направлений улиц. Они ориентированы преимущественно вдоль осей,
+ // но сами линии слегка развёрнуты и смещены, чтобы планировка не выглядела сеткой.
+ const rowCandidates=[];
+ for(let axisIndex=0;axisIndex<roadAxes.length;axisIndex++){
+  const axis=roadAxes[axisIndex];
+  for(const side of [-1,1]){
+   rowCandidates.push({x:axis+side*(roadHalf+13+rnd()*5),z:0,angle:Math.PI/2+(rnd()-.5)*.12,kind:'v'});
+   rowCandidates.push({x:0,z:axis+side*(roadHalf+13+rnd()*5),angle:(rnd()-.5)*.12,kind:'h'});
   }
  }
- // Если случайное размещение дало слишком мало домов, добираем их по свободным пятнам с неравномерными интервалами.
- for(let attempt=0;attempt<500&&houseCount<Math.round(profile.houses*density);attempt++){
-  const x=(rnd()*2-1)*S*.84,z=(rnd()*2-1)*S*.84;
-  if(nearBase(x,z)||reservedRoad(x,z,5))continue;
-  const o=put('building',x,z,{w:7.5+rnd()*4,d:7+rnd()*4,h:3.8+rnd()*2});
-  if(o){houseCount++;houseObjects.push(o)}
+ // Случайный порядок распределяет застройку по разным секторам карты.
+ for(let i=rowCandidates.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[rowCandidates[i],rowCandidates[j]]=[rowCandidates[j],rowCandidates[i]]}
+ let rowId=0;
+ for(const row of rowCandidates){
+  if(houseCount>=houseTarget)break;
+  const groupCount=1+(rnd()<.42?1:0),startAt=-S*.58+rnd()*S*.48;
+  for(let group=0;group<groupCount&&houseCount<houseTarget;group++){
+   const members=mapType==='village'?(2+Math.floor(rnd()*2)):mapType==='city'?2+Math.floor(rnd()*2):1+Math.floor(rnd()*2);
+   const groupCenter=startAt+group*(27+rnd()*13)+(rnd()-.5)*4;
+   for(let j=0;j<members&&houseCount<houseTarget;j++){
+    const w=7.8+rnd()*2.1,d=7.2+rnd()*2.0;
+    const along=(j-(members-1)/2)*(10.8+rnd()*1.5)+(rnd()-.5)*1.8;
+    const across=(rnd()-.5)*2.8;
+    const angle=row.angle+(rnd()-.5)*.10;
+    const x=row.kind==='v'?row.x+across:groupCenter+along;
+    const z=row.kind==='v'?groupCenter+along:row.z+across;
+    addHouse(x,z,w,d,angle,rowId);
+   }
+  }
+  rowId++;
+ }
+ // Заполняем недостающее число только отдельными домами, с большим радиусом
+ // разрежения; это не позволяет резервному этапу снова создать плотную кучу.
+ for(let attempt=0;attempt<900&&houseCount<houseTarget;attempt++){
+  const x=(rnd()*2-1)*S*.78,z=(rnd()*2-1)*S*.78;
+  const w=7.8+rnd()*2.1,d=7.2+rnd()*2;
+  addHouse(x,z,w,d,(rnd()-.5)*.22,'detached-'+attempt);
  }
  // Промышленные и военные сооружения также считаются крупными объектами.
  const industry={x:-S*.69,z:-S*.69};
