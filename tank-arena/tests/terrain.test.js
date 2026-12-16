@@ -189,7 +189,7 @@ test("ground perimeter apron seals the map edge against the surrounding terrain 
 
 test("random arena water and bridge generation stays reproducible across seeds and map sizes", () => {
   const start = source.indexOf("function generateRandomArena(half,seedOverride){");
-  const end = source.indexOf("\\nfunction rebuildGeneratedMap()", start);
+  const end = source.indexOf("\nfunction rebuildGeneratedMap()", start);
   assert.ok(start >= 0 && end > start, "seedable arena generator must be available");
   const spawnPoints = [
     [[0,45],[-29,46],[32,45],[-43,25],[33,24],[0,26]],
@@ -240,7 +240,7 @@ test("random arena water and bridge generation stays reproducible across seeds a
 
 test("shoreline profile drives both rendered water radius and collision boundary", () => {
   const start=source.indexOf("function bridgeContains(x,z,bridge){");
-  const end=source.indexOf("\\nfunction terrainRawHeightAt",start);
+  const end=source.indexOf("\nfunction terrainRawHeightAt",start);
   const helpers=new Function("bridges","waterBodies","hypot","TAU","lerp",
     source.slice(start,end)+";return {waterRadiusAt,isWaterAt};")(
       [],[],Math.hypot,Math.PI*2,(a,b,t)=>a+(b-a)*t);
@@ -254,6 +254,6 @@ test("shoreline profile drives both rendered water radius and collision boundary
       [],[varied],Math.hypot,Math.PI*2,(a,b,t)=>a+(b-a)*t);
   assert.equal(water.isWaterAt(6,0),true);
   assert.equal(water.isWaterAt(9,0),false);
-  assert.match(source,/scene\\.shore=shoreMesh\\.done\\(\\);scene\\.water=waterMesh\\.done\\(\\);scene\\.bridges=bridgeMesh\\.done\\(\\)/);
-  assert.match(source,/bridge\\.style\\|\\|\\"timber\\"/);
+  assert.ok(source.includes("scene.shore=shoreMesh.done();scene.water=waterMesh.done();scene.bridges=bridgeMesh.done()"));
+  assert.ok(source.includes('bridge.style||"timber"'));
 });
