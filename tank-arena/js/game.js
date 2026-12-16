@@ -786,7 +786,7 @@ function crate(x,z,size=1.85,base=0){
     mm.beam([x-b*.78,y-b*.76,z+k*(b+.039)],[x+b*.78,y+b*.76,z+k*(b+.039)],s*.115,.068,0xe0a75d);
     mm.beam([x+k*(b+.039),y-b*.76,z+b*.76],[x+k*(b+.039),y+b*.76,z-b*.76],s*.115,.068,0xd39b56)
   }
-  shiftMeshY(sm,ground);shiftMeshY(mm,ground);
+  shiftMeshY(mm,ground);
   if(!base){
     sm.blob(x,z,s,s,.5);shiftMeshY(sm,ground);
     const o={kind:"crate",x,z,h:objectBase+s,yMin:objectBase,hp:1,rShot:s*.75+.3,alive:true,mesh:mm.done(),shadow:sm.done()};
@@ -802,12 +802,11 @@ function crate(x,z,size=1.85,base=0){
 function fence(x1,z1,x2,z2,n){
   const cx=(x1+x2)/2,cz=(z1+z2)/2,base=terrainBaseAt(cx,cz),mesh=new Mesh();let last=null;
   for(let i=0;i<=n;i++){
-    const x=lerp(x1,x2,i/n),z=lerp(z1,z2,i/n),h=range(1.11,1.36),c=pick([0x996638,0x956039,0x82542e]);
-    mesh.box(x,h/2,z,.22,h,.22,c);mesh.box(x,h+.022,z,.235,.045,.235,0xd1a16a);
-    if(last)for(let y of [.43,.91])mesh.beam([last[0],y,last[1]],[x,y,z],.13,.16,0xb47b46);
-    last=[x,z]
+    const x=lerp(x1,x2,i/n),z=lerp(z1,z2,i/n),ground=terrainBaseAt(x,z),h=range(1.11,1.36),c=pick([0x996638,0x956039,0x82542e]);
+    mesh.box(x,ground+h/2,z,.22,h,.22,c);mesh.box(x,ground+h+.022,z,.235,.045,.235,0xd1a16a);
+    if(last)for(let y of [.43,.91])mesh.beam([last[0],last[2]+y,last[1]],[x,ground+y,z],.13,.16,0xb47b46);
+    last=[x,z,ground]
   }
-  shiftMeshY(mesh,base);
   const rx=Math.max(.55,hypot(x2-x1,z2-z1)/2+.22);
   const o={kind:"fence",x:cx,z:cz,h:base+1.42,yMin:base,hp:2,rShot:rx,alive:true,mesh:mesh.done(),shadow:null};
   brk.push(o);o.solid={x:cx,z:cz,w:Math.abs(x2-x1)/2+.22,d:Math.abs(z2-z1)/2+.22,h:base+1.42,yMin:base,box:true,brk:o};solids.push(o.solid);
@@ -910,7 +909,7 @@ function tower(x,z,team){
   }
   props.tube([x,12.25,z],[x,16.07,z],.083,.074,8,0x3c4b50);
   props.tube([x,16.07,z],[x,16.27,z],.15,.075,8,0xe5b34e);
-  flags.push({x,z,y:15.94,team});
+  flags.push({x,z,y:base+15.94,team});
   for(let a of [-1,1])props.box(x+.49*a,4,z+1.97,.085,8,.1,0x594e37);
   for(let i=0;i<18;i++)props.box(x,.4+i*.43,z+2,.94,.082,.1,0xac8048);
   shiftMeshY(props,base,propsStart);
@@ -1029,14 +1028,14 @@ function editorProp(type,x,z,r=3,base=0){
   brk.push(o);o.solid={x,z,r:radius,h:o.h,box:false,brk:o};solids.push(o.solid);
   mapObjects.push({type:"editor-"+type,x,z,w:dimensions[0],d:dimensions[1],brk:o})
  }else{
-  if(type==="wreck")roundSolid(x,z,Math.max(dimensions[0],dimensions[1])*.48,base+dimensions[2]);else boxSolid(x,z,dimensions[0],dimensions[1],base+dimensions[2]);
+  if(type==="wreck")roundSolid(x,z,Math.max(dimensions[0],dimensions[1])*.48,dimensions[2],ground);else boxSolid(x,z,dimensions[0],dimensions[1],dimensions[2],ground);
   mapObjects.push({type:"editor-"+type,x,z,w:dimensions[0],d:dimensions[1]})
  }
  ambient.blob(x,z,dimensions[0]*.62,dimensions[1]*.62,.36);shiftMeshY(ambient,ground,ambientStart);
 }
 function renderCustomModel(entry){
  const model=entry.model;if(!model||!Array.isArray(model.boxes))throw new Error("Некорректная пользовательская 3D-модель");
- const mesh=new Mesh(),sc=clamp(Number(entry.scale)||1,.1,5),sy=clamp(Number(entry.height)||3,.2,30),ang=(Number(entry.rotation)||0)*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang),x0=Number(entry.x)||0,z0=Number(entry.z)||0,y0=Number(entry.elevation)||0;
+ const mesh=new Mesh(),sc=clamp(Number(entry.scale)||1,.1,5),sy=clamp(Number(entry.height)||3,.2,30),ang=(Number(entry.rotation)||0)*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang),x0=Number(entry.x)||0,z0=Number(entry.z)||0,y0=terrainBaseAt(x0,z0)+(Number(entry.elevation)||0);
  for(const b of model.boxes){const bx=Number(b.x)||0,by=Number(b.y)||0,bz=Number(b.z)||0,w=Number(b.w),h=Number(b.h),d=Number(b.d);if(![w,h,d].every(v=>Number.isFinite(v)&&v>0))continue;mesh.box(bx,by,bz,w,h,d,Number.isFinite(Number(b.color))?Number(b.color):parseInt(String(b.color||"#71818b").replace("#",""),16));}
  const a=mesh.a;for(let i=0;i<a.length;i+=9){const px=a[i],py=a[i+1],pz=a[i+2];a[i]=x0+(px*sc*c+pz*sc*s);a[i+1]=y0+py*sy/3;a[i+2]=z0+(-px*sc*s+pz*sc*c);const nx=a[i+3],ny=a[i+4],nz=a[i+5];a[i+3]=nx*c+nz*s;a[i+4]=ny;a[i+5]=-nx*s+nz*c;}
  for(let i=0;i<a.length;i++)props.a.push(a[i]);const radius=Math.max(1,Number(model.radius)||4)*sc;roundSolid(x0,z0,radius,sy,y0);mapObjects.push({type:"custom-model",x:x0,z:z0,r:radius});
