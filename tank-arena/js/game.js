@@ -2119,17 +2119,19 @@ function generateRandomArena(half){
     for(let col=0;col<2;col++){const x=px+7+col*2.7,z=pz+(col%2)*1.2;level.barrels.push([x,z,1.5,0],[x+.08,z-.04,1.5,1.64]);if((site+col)%2===0)level.barrels.push([x-.05,z+.06,1.5,3.28])}
     for(let row=0;row<2;row++)for(let col=0;col<3;col++){const x=px+(col-1)*3.5,z=pz+6+row*2.6;level.sandbags.push([x,z,2.25,0],[x+.12,z-.08,2.25,2]);if((site+row+col)%2===0)level.sandbags.push([x-.08,z+.05,2.25,4])}
   }
-  // Если основные площадки попали на дорогу или в зону базы, создаём хотя бы один резервный многоярусный завал в свободном секторе.
-  if(!level.crates.some(a=>a[3]>=1.8)){
-    for(let attempt=0;attempt<100;attempt++){
-      const px=between(-half*.48,half*.48),pz=between(-half*.48,half*.48);
-      if(nearBase(px,pz)||onRoad(px,pz,10)||objects.some(o=>Math.hypot(o.x-px,o.z-pz)<18))continue;
-      for(let col=0;col<3;col++){const x=px+(col-1)*2.1;level.crates.push([x,pz,1.8,0],[x+.06,pz-.05,1.8,1.8]);if(col!==1)level.crates.push([x-.04,pz+.05,1.8,3.6])}
-      for(let col=0;col<2;col++){const x=px+7+col*2.6;level.barrels.push([x,pz,1.5,0],[x+.06,pz-.04,1.5,1.64])}
-      for(let col=0;col<3;col++){const x=px+(col-1)*3.3,z=pz+6;level.sandbags.push([x,z,2.25,0],[x+.1,z-.06,2.25,2])}
-      break
-    }
+  // Если основные площадки попали на дорогу или в зону базы, ищем свободный сектор по сетке.
+  let fallbackPile=null;
+  for(let x=-half*.55;x<=half*.55&&!fallbackPile;x+=5)for(let z=-half*.55;z<=half*.55&&!fallbackPile;z+=5){
+    if(nearBase(x,z)||onRoad(x,z,10)||objects.some(o=>Math.hypot(o.x-x,o.z-z)<17))continue;
+    fallbackPile={x,z}
   }
+  if(!fallbackPile)fallbackPile={x:-half*.28,z:half*.28};
+  if(!level.crates.some(a=>a[3]>=1.8)){
+    const {x:px,z:pz}=fallbackPile;
+    for(let col=0;col<3;col++){const x=px+(col-1)*2.1;level.crates.push([x,pz,1.8,0],[x+.06,pz-.05,1.8,1.8]);if(col!==1)level.crates.push([x-.04,pz+.05,1.8,3.6])}
+  }
+  if(!level.barrels.length){const {x:px,z:pz}=fallbackPile;for(let col=0;col<2;col++){const x=px+7+col*2.6;level.barrels.push([x,pz,1.5,0],[x+.06,pz-.04,1.5,1.64])}}
+  if(!level.sandbags.length){const {x:px,z:pz}=fallbackPile;for(let col=0;col<3;col++){const x=px+(col-1)*3.3;level.sandbags.push([x,pz+6,2.25,0],[x+.1,pz+5.94,2.25,2])}}
   level.towers.push([baseA.x,baseA.z,0],[baseB.x,baseB.z,1]);level.generation={mapType,density,roadCount,seed:seedValue};
   return level
 }
