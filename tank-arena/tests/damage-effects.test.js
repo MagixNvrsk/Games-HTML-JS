@@ -58,13 +58,13 @@ test("module emitters produce at most one particle per kind and simulation step"
   assert.equal(particles.length, 3);
 });
 
-test("module effect emission respects the adaptive shared particle budget", () => {
+test("module effect emission respects the shared particle budget", () => {
   particles.length = limit;
   emitDamageEffects(tank({ engineDisabled: 2, trackDisabled: 2, turretDisabled: 2 }), 1);
   assert.equal(particles.length, limit);
 });
 
-test("all visual particle sources share an adaptive cap and bounded cleanup", () => {
+test("all visual particle sources share a fixed cap and bounded cleanup", () => {
   assert.match(source, /const PARTICLE_LIMIT=72;/);
   assert.ok(source.includes("function addParticle(p,priority=0)"));
   assert.ok(source.includes("particles[replace]=p"));
