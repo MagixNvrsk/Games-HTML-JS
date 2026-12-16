@@ -2039,12 +2039,27 @@ function makeMapBase(){
       if(type==="tower"){g.strokeStyle="#d8c08d";g.beginPath();g.moveTo(x-w/2,z-d/2);g.lineTo(x+w/2,z+d/2);g.moveTo(x+w/2,z-d/2);g.lineTo(x-w/2,z+d/2);g.stroke()}
     }
   }
-  // Водоёмы берутся из уровня напрямую: они не являются обычными mapObjects.
+  // Водоёмы берутся из уровня напрямую: повторяем тот же профиль берега,
+  // который используют 3D-геометрия и проверки проходимости.
   for(const body of waterBodies){
-    const radius=body.r*.92;
-    g.fillStyle="#174e5b";g.beginPath();g.arc(body.x,body.z,radius,0,TAU);g.fill();
-    g.fillStyle="#2e91a0";g.beginPath();g.arc(body.x-radius*.08,body.z-radius*.07,radius*.62,0,TAU);g.fill();
-    g.strokeStyle="#c1b18a";g.lineWidth=.85;g.beginPath();g.arc(body.x,body.z,radius*1.065,0,TAU);g.stroke()
+    const shoreline=[];
+    for(let i=0;i<40;i++){
+      const angle=i*TAU/40,radius=waterRadiusAt(angle,body);
+      shoreline.push([body.x+Math.cos(angle)*radius,body.z+Math.sin(angle)*radius])
+    }
+    g.fillStyle="#174e5b";g.beginPath();
+    shoreline.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));
+    g.closePath();g.fill();
+    g.fillStyle="#2e91a0";g.beginPath();
+    for(let i=0;i<shoreline.length;i++){
+      const p=shoreline[i],x=body.x+(p[0]-body.x)*.62-body.r*.073,
+        z=body.z+(p[1]-body.z)*.62-body.r*.064;
+      i?g.lineTo(x,z):g.moveTo(x,z)
+    }
+    g.closePath();g.fill();
+    g.strokeStyle="#c1b18a";g.lineWidth=.85;g.beginPath();
+    shoreline.forEach((p,i)=>i?g.lineTo(body.x+(p[0]-body.x)*1.065,body.z+(p[1]-body.z)*1.065):g.moveTo(body.x+(p[0]-body.x)*1.065,body.z+(p[1]-body.z)*1.065));
+    g.closePath();g.stroke()
   }
   // Мосты отображаются на мини-карте поверх водоёма.
   for(const bridge of bridges){
