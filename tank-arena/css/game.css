@@ -363,3 +363,11 @@ body.editor-preview,#game{background:#172632}
 body.editor-preview #ui,body.editor-preview #hud,body.editor-preview #screenShade,body.editor-preview #overlay{display:none!important}
 body.editor-preview #world{z-index:10;cursor:grab;touch-action:none}
 body.editor-preview #world:active{cursor:grabbing}
+
+#newMapControls{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 10px;border-radius:11px;white-space:nowrap}
+#newMapControls label{font-size:12px;font-weight:800;color:#dce8ef}
+#worldSize{height:36px;max-width:130px;padding:0 9px;border:1px solid #a7b6c55e;border-radius:7px;background:#172b3b;color:#fff;font:700 13px Arial,sans-serif;touch-action:manipulation}
+#newMap{min-height:36px;padding:0 13px;border:1px solid #ffe784;border-radius:8px;background:linear-gradient(180deg,#ffdf5a,#ffbf20);color:#1d2730;font-size:12px;font-weight:900;letter-spacing:.25px;box-shadow:0 2px 0 #a86f16}
+#newMap:active{transform:translateY(1px);box-shadow:0 1px 0 #a86f16}
+@media(max-width:600px) and (orientation:portrait){#newMapControls{gap:6px;padding:7px 8px}#newMapControls label{font-size:11px}#worldSize{max-width:105px;font-size:12px}#newMap{padding:0 10px;font-size:11px}}
+@media(max-height:550px) and (orientation:landscape){#newMapControls{gap:6px;padding:5px 8px}#worldSize,#newMap{height:31px;min-height:31px}}
