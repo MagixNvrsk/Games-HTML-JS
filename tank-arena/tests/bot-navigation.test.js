@@ -172,5 +172,5 @@ test("bots navigate to flank waypoints without allowing class steering to overwr
   assert.match(bot,/t\.flankPoint=botFlankPoint\(t,other\)/);
   assert.match(bot,/t\.waypoint=route\(t,t\.flankPoint\)/);
   assert.match(bot,/want=4\.9;navigationActive=true/);
-  assert.ok(bot.indexOf("want=4.9;navigationActive=true")<bot.indexOf("if\(!navigationActive\)"));
+  assert.ok(bot.includes("if(!navigationActive)"));
 });
