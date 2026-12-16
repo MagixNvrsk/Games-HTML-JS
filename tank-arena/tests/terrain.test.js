@@ -76,3 +76,15 @@ test("building and tower construction pads flatten the shared terrain surface", 
   assert.equal(padFns(0,0), .24, "construction pad center is level");
   assert.equal(padFns(7,4), .24, "full pad footprint remains level through its corners");
 });
+
+test("small vegetation and decorative stones conform to local terrain height", () => {
+  const tuftStart = source.indexOf("function addTuft(x,z,size,flowers=false){");
+  const tuftEnd = source.indexOf("\n}\n\nfunction editorProp", tuftStart);
+  assert.ok(tuftStart >= 0 && tuftEnd > tuftStart);
+  const tuft = source.slice(tuftStart, tuftEnd);
+  assert.match(tuft, /bladeY=terrainBaseAt\(xx,zz\)/);
+  assert.match(tuft, /bladeY\+\.026/);
+  assert.match(tuft, /flowerY=terrainBaseAt\(xx,zz\)/);
+  assert.match(tuft, /flowerY\+h\+\.025/);
+  assert.match(source, /const groundY=terrainBaseAt\(x,z\);\s*details\.tube\(\[x,groundY\+\.012,z\],\[x\+r\*\.09,groundY\+r\*\.58\+\.035,z\]/);
+});
