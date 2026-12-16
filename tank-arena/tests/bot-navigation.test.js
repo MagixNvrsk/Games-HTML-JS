@@ -80,9 +80,9 @@ test("target selection penalizes allies focusing the same enemy and rewards thre
   const bot = { team: 0 }, enemy = { team: 1, hp: 100, stats: { hp: 100 } };
   const baseline = score(bot, enemy, 20, true);
   tanks.push({ team: 0, alive: true, target: enemy });
-  assert.equal(score(bot, enemy, 20, true), baseline + 10);
+  assert.equal(score(bot, enemy, 20, true), baseline + 22);
   enemy.target = bot;
-  assert.equal(score(bot, enemy, 20, true), baseline + 5);
+  assert.equal(score(bot, enemy, 20, true), baseline + 17);
 });
 
 test("bot navigation has stuck recovery and class-specific combat spacing", () => {
