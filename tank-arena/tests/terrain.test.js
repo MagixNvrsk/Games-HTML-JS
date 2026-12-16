@@ -247,7 +247,7 @@ test("shoreline profile drives both rendered water radius and collision boundary
   const body={x:0,z:0,r:10,shoreline:Array(40).fill(1)};
   const varied={...body,shoreline:Array.from({length:40},(_,i)=>i<20?.8:1.2)};
   const radius=helpers.waterRadiusAt(0,body);
-  assert.equal(radius,9.2);
+  assert.ok(Math.abs(radius-9.2)<1e-9);
   assert.ok(helpers.waterRadiusAt(0,varied)<helpers.waterRadiusAt(Math.PI,varied));
   const water=new Function("bridges","waterBodies","hypot","TAU","lerp",
     source.slice(start,end)+";return {waterRadiusAt,isWaterAt};")(
