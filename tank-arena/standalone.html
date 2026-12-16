@@ -1973,7 +1973,12 @@ function addParticle(p,priority=0){
     if(replace<0&&priority>0){
       for(let i=0;i<particles.length;i++){
         const q=particles[i];
-        if(q.smoke&&(q.priority||0)<=priority){replace=i;break}
+        if(q.smoke&&(q.priority||0)<priority){replace=i;break}
+      }
+      if(replace<0){
+        for(let i=0;i<particles.length;i++){
+          if((particles[i].priority||0)<priority){replace=i;break}
+        }
       }
     }
     if(replace<0)return false;
