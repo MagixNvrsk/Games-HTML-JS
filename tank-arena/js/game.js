@@ -2424,7 +2424,7 @@ function refreshSupportAssignments(){
 function botSupportAssignment(t){
   // Одна общая оценка на всю команду, а не полный перебор союзников/врагов
   // отдельно для каждого бота в каждом кадре после первого повреждения.
-  if(worldTime-supportAssignmentsAt>=.42)refreshSupportAssignments();
+  if(worldTime<supportAssignmentsAt||worldTime-supportAssignmentsAt>=.42)refreshSupportAssignments();
   return supportAssignments.get(t)||null
 }
 function botRetreatPoint(t,enemy){
