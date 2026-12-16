@@ -24,9 +24,9 @@ test("all seven arena biomes have a complete visual profile", () => {
 
 test("procedural map profiles are bound to their matching biome themes", () => {
   const start = game.indexOf("function generateRandomArena(half){");
-  const end = game.indexOf("\\nfunction rebuildGeneratedMap", start);
+  const end = game.indexOf("\nfunction rebuildGeneratedMap", start);
   assert.ok(start >= 0 && end > start, "production map generator exists");
   const generator = game.slice(start, end);
-  assert.match(generator, /type=>\\(\\{village:0,mixed:3,forest:4,city:5,industrial:6,desert:2,snow:1\\}\\)\\[type\\]\\?\\?0/);
+  assert.match(generator, /type=>\(\{village:0,mixed:3,forest:4,city:5,industrial:6,desert:2,snow:1\}\)\[type\]\?\?0/);
   assert.match(game, /choose\(\["village","village","mixed","forest","city","industrial","desert","snow"\]\)/);
 });
