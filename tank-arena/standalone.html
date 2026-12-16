@@ -1959,8 +1959,10 @@ function clearLine(a,b,pad=0,h=1.65){
   return rayObstacles(a.x,a.z,dx/d,dz/d,d,pad,h)>d-.03
 }
 let GRID=40,CELL=120/GRID;
-let nodes=[];
+let nodes=[],navComponents=new Int32Array(0),navComponentSizes=[];
 function buildNav(){
+  /* Полная пересборка исключает дубли старой сетки после смены карты. */
+  nodes=[];navComponents=new Int32Array(0);navComponentSizes=[];
   GRID=Math.max(40,Math.ceil(HALF*2/3));CELL=HALF*2/GRID;
   for(let j=0;j<GRID;j++)for(let i=0;i<GRID;i++){
     let x=-HALF+CELL*(i+.5),z=-HALF+CELL*(j+.5);
@@ -1972,12 +1974,28 @@ function buildNav(){
     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
       if((a===0&&b===0)||i+a<0||i+a>=GRID||j+b<0||j+b>=GRID)continue;
       const q=nodes[(j+b)*GRID+i+a];
+      /* Диагонали проверяются тем же swept-clearance, что и прямые рёбра. */
       if(q.free&&clearLine(n,q,1.84,0))n.links.push(q.idx)
     }
   }
+  /* Явная маркировка компонент позволяет диагностировать разрывы карты и
+     не пытаться строить обычный маршрут между физически изолированными зонами. */
+  navComponents=new Int32Array(nodes.length);navComponents.fill(-1);
+  for(const node of nodes){
+    if(!node.free||navComponents[node.idx]!==-1)continue;
+    const component=navComponentSizes.length,queue=new Int32Array(nodes.length);
+    let head=0,tail=0;queue[tail++]=node.idx;navComponents[node.idx]=component;
+    while(head<tail){
+      const id=queue[head++];
+      for(const next of nodes[id].links)if(navComponents[next]===-1){
+        navComponents[next]=component;queue[tail++]=next
+      }
+    }
+    navComponentSizes.push(tail)
+  }
 }
 function nearestNode(x,z){
-  let id=0,dist=Infinity;
+  let id=-1,dist=Infinity;
   for(let n of nodes)if(n.free){
     let d=(n.x-x)**2+(n.z-z)**2;
     if(d<dist){dist=d;id=n.idx}
@@ -1986,6 +2004,7 @@ function nearestNode(x,z){
 }
 function route(start,goal){
   let src=nearestNode(start.x,start.z),end=nearestNode(goal.x,goal.z);
+  if(src<0||end<0)return null;
   if(src===end)return nodes[end];
   let back=new Int32Array(nodes.length);back.fill(-1);
   let queue=new Int32Array(nodes.length),a=0,b=1;queue[0]=end;back[end]=end;
@@ -2470,51 +2489,49 @@ function stepBot(t,dt){
     }
     t.target=target;t.think=range(.27,.56)
   }
-  if(!t.target){
-    t.speed=lerp(t.speed,0,dt*4);return
-  }
+  if(!t.target){t.speed=lerp(t.speed,0,dt*4);return}
   const other=t.target,d=hypot(other.x-t.x,other.z-t.z),direct=clearLine(t,other,0,1.9);
   const lead=direct?Math.min(1.25,d/(t.stats?.shellSpeed||43)):0;
   const targetAngle=bearing(t.x,t.z,other.x+other.vx*lead,other.z+other.vz*lead);
   t.gun=turn(t.gun,targetAngle,dt*1.34);
   if(direct&&d<57&&abs(wrap(t.gun-targetAngle))<.085&&t.cd<=0&&other.inv<=.1)shoot(t,other);
   if(t.wander<=0){t.side=rand()<.56?-t.side:t.side;t.wander=range(2.1,4.8)}
-  let moveAngle=targetAngle,want=0;
-  if(!direct||d>30){
-    if(!clearLine(t,other,1.91,0)){
-      if(t.pathTime<=0||!t.waypoint||hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)<1.8){
-        t.waypoint=route(t,other);t.pathTime=range(.49,.83)
-      }
-      if(t.waypoint&&hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)>1.8){
-        moveAngle=bearing(t.x,t.z,t.waypoint.x,t.waypoint.z)
-      }else{
-        /* Аварийный локальный обход, если у текущей клетки нет пути:
-           выбираем свободный сектор, а не поворачиваемся к точке под гусеницами. */
-        const bestAngle=botEscapeAngle(t,targetAngle);
-        if(bestAngle===null){t.side*=-1;moveAngle=targetAngle+t.side*1.35}
-        else moveAngle=bestAngle
-      }
+  let moveAngle=targetAngle,want=0,navigationActive=false;
+  const groundClear=clearLine(t,other,1.91,0);
+  if(!groundClear){
+    if(t.pathTime<=0||!t.waypoint||hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)<1.8){
+      t.waypoint=route(t,other);t.pathTime=range(.49,.83)
     }
-    want=range(4.7,5.7)
+    if(t.waypoint&&hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)>1.8){
+      moveAngle=bearing(t.x,t.z,t.waypoint.x,t.waypoint.z)
+    }else{
+      /* Локальный обход остаётся последним резервом, если граф не дал waypoint. */
+      const bestAngle=botEscapeAngle(t,targetAngle);
+      if(bestAngle===null){t.side*=-1;moveAngle=targetAngle+t.side*1.35}
+      else moveAngle=bestAngle
+    }
+    want=range(4.7,5.7);navigationActive=true
+  }else if(d>30){
+    moveAngle=targetAngle;want=range(4.7,5.7)
   }else if(d<11){
     moveAngle=targetAngle+.38*t.side;want=-3.4
   }else{
     moveAngle=targetAngle+t.side*(1.11+.34*sin(worldTime*.45+t.phase));
     want=2.28+1.32*sin(worldTime*.74+t.phase);
     const tx=t.x+sin(moveAngle)*4.6,tz=t.z-cos(moveAngle)*4.6;
-    if(blocked(tx,tz,2.15)){
-      t.side*=-1;moveAngle=targetAngle+t.side*.85;want=1.5
-    }
+    if(blocked(tx,tz,2.15)){t.side*=-1;moveAngle=targetAngle+t.side*.85;want=1.5}
   }
-  /* Разные классы используют разные дистанции и манеру боя. */
-  if(t.tankClass==="light"&&d>13){
-    moveAngle=targetAngle+t.side*(direct?.92:1.28);want=Math.max(want,5.25)
-  }else if(t.tankClass==="heavy"&&d>15&&direct){
-    moveAngle=targetAngle+t.side*.24;want=Math.max(want,4.35)
-  }else if(t.tankClass==="sniper"&&direct){
-    if(d<23){moveAngle=targetAngle+PI+t.side*.24;want=-2.65}
-    else if(d>39){moveAngle=targetAngle;want=Math.max(want,3.8)}
-    else{moveAngle=targetAngle+t.side*.72;want=1.05}
+  /* Классовая тактика не имеет права отменять маршрут вокруг препятствия. */
+  if(!navigationActive){
+    if(t.tankClass==="light"&&d>13){
+      moveAngle=targetAngle+t.side*(direct?.92:1.28);want=Math.max(want,5.25)
+    }else if(t.tankClass==="heavy"&&d>15&&direct){
+      moveAngle=targetAngle+t.side*.24;want=Math.max(want,4.35)
+    }else if(t.tankClass==="sniper"&&direct){
+      if(d<23){moveAngle=targetAngle+PI+t.side*.24;want=-2.65}
+      else if(d>39){moveAngle=targetAngle;want=Math.max(want,3.8)}
+      else{moveAngle=targetAngle+t.side*.72;want=1.05}
+    }
   }
   const moved=hypot(t.x-(t.aiX??t.x),t.z-(t.aiZ??t.z));
   t.stuck=moved<.16&&abs(t.speed)>1.05?t.stuck+dt:Math.max(0,t.stuck-dt*1.8);
