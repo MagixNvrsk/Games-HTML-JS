@@ -1634,7 +1634,9 @@ function shoot(t,botTarget=null){
     t.cd=RELOAD;shake=.105;flash=.114;soundFx("shoot",.87)
   }else{
     const d=botTarget?hypot(botTarget.x-t.x,botTarget.z-t.z):27;
-    const err=range(-1,1)*(1.6+d*.055);
+    /* Разброс соразмерен габариту танка: прежняя ошибка до 4.7 м
+       на дальней дистанции заставляла ботов почти всегда промахиваться. */
+    const err=range(-.55,.55)*(1.0+d*.025);
     angle+=Math.atan2(err,Math.max(8,d));
     dy=-.8/Math.max(6,d);t.cd=range(2.24,3.62);
     let dist=hypot(t.x-me.x,t.z-me.z);
@@ -1675,8 +1677,10 @@ function stepShots(dt){
     for(let t of tanks){
       if(!t.alive||t.team===b.owner.team)continue;
       const x=t.x-b.x,z=t.z-b.z;
-      const along=x*b.dx+z*b.dz,side=abs(x*b.dz-z*b.dx),radius=2.14;
-      if(along<-.3||side>radius)continue;
+      /* Учитываем и случай, когда снаряд уже оказался внутри ближней
+         половины корпуса (например, при выстреле почти в упор). */
+      const along=x*b.dx+z*b.dz,side=abs(x*b.dz-z*b.dx),radius=2.65;
+      if(along< -radius||side>radius)continue;
       /* Интервал пересечения горизонтального сечения танка. */
       const half=sqrt(Math.max(0,radius*radius-side*side));
       let enter=Math.max(0,along-half),leave=Math.min(dist,along+half);
@@ -1778,7 +1782,7 @@ function stepBot(t,dt){
     t.speed=lerp(t.speed,0,dt*4);return
   }
   const other=t.target,d=hypot(other.x-t.x,other.z-t.z),direct=clearLine(t,other,0,1.9);
-  const lead=direct?Math.min(.83,d/62):0;
+  const lead=direct?Math.min(1.25,d/43):0;
   const targetAngle=bearing(t.x,t.z,other.x+other.vx*lead,other.z+other.vz*lead);
   t.gun=turn(t.gun,targetAngle,dt*1.34);
   if(direct&&d<57&&abs(wrap(t.gun-targetAngle))<.085&&t.cd<=0&&other.inv<=.1)shoot(t,other);
