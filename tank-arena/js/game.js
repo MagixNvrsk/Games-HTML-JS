@@ -2047,7 +2047,7 @@ function generateRandomArena(half){
     if(houses.length>=target||Math.abs(x)>half-12||Math.abs(z)>half-12||nearBase(x,z)||reservedRoad(x,z,0))return;
     for(const h of houses){const dist=Math.hypot(x-h.x,z-h.z),same=h.row===id;if(dist<(same?(w+h.w)*.5+3.2:Math.max(w,d,h.w,h.d)*1.05+8))return}
     if(objects.some(o=>Math.hypot(o.x-x,o.z-z)<Math.max(w,d)*.62+radius(o)+4))return;
-    houses.push({x,z,w,d,row:id});addObject("building",x,z,Math.max(w,d)*.42,{w,d,h:between(3.7,5.8),angle:a})
+    const height=between(3.7,5.8);houses.push({x,z,w,d,row:id,h:height});level.buildings.push([x,z,w,d,height,0x596a72]);addObject("building",x,z,Math.max(w,d)*.42,{w,d,h:height,angle:a})
   };
   let rowId=0;
   for(const row of rows){
