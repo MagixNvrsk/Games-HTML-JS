@@ -2026,6 +2026,19 @@ function botTargetScore(t,other,d,visible){
   const threat=other.target===t?-5:0,wounded=1-(other.hp/(other.stats?.hp||100));
   return d+(visible?0:26)+(other.inv>0?16:0)+(other===me?4:0)+focus*10+threat-wounded*4
 }
+function botWeakAimPoint(t,other){
+  const c=cos(other.body||0),s=sin(other.body||0);
+  const dx=t.x-other.x,dz=t.z-other.z;
+  const localX=dx*c+dz*s,localZ=-dx*s+dz*c;
+  let aimX,aimZ;
+  if(localZ>1.05){
+    aimX=0;aimZ=1.34;
+  }else{
+    const side=abs(localX)>.65?(localX>=0?1:-1):(t.side>=0?1:-1);
+    aimX=side*1.18;aimZ=.22;
+  }
+  return {x:other.x+aimX*c-aimZ*s,z:other.z+aimX*s+aimZ*c};
+}
 function stepBot(t,dt){
   t.think-=dt;t.pathTime-=dt;t.wander-=dt;
   if(t.think<=0||!t.target||!t.target.alive){
@@ -2043,8 +2056,12 @@ function stepBot(t,dt){
   const other=t.target,d=hypot(other.x-t.x,other.z-t.z),direct=clearLine(t,other,0,1.9);
   const lead=direct?Math.min(1.25,d/(t.stats?.shellSpeed||43)):0;
   const targetAngle=bearing(t.x,t.z,other.x+other.vx*lead,other.z+other.vz*lead);
-  if(t.turretDisabled<=0)t.gun=turn(t.gun,targetAngle,dt*1.34);
-  if(direct&&d<57&&abs(wrap(t.gun-targetAngle))<.085&&t.cd<=0&&other.inv<=.1)shoot(t,other);
+  const weakPoint=botWeakAimPoint(t,other);
+  weakPoint.x+=other.vx*lead;weakPoint.z+=other.vz*lead;
+  const aimClear=clearLine(t,weakPoint,0,1.9);
+  const gunTargetAngle=aimClear?bearing(t.x,t.z,weakPoint.x,weakPoint.z):targetAngle;
+  if(t.turretDisabled<=0)t.gun=turn(t.gun,gunTargetAngle,dt*1.34);
+  if(aimClear&&d<57&&abs(wrap(t.gun-gunTargetAngle))<.085&&t.cd<=0&&other.inv<=.1)shoot(t,other);
   if(t.wander<=0){t.side=rand()<.56?-t.side:t.side;t.wander=range(2.1,4.8)}
   let moveAngle=targetAngle,want=0,navigationActive=false;
   const groundClear=clearLine(t,other,1.91,0);
