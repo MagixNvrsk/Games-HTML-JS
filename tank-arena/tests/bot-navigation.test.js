@@ -249,3 +249,40 @@ test("support retreat and escort take priority over ordinary flank and repositio
   assert.ok(step.indexOf("if(support&&supportPoint)")<step.indexOf("if(repositionActive)"));
   assert.match(step,/t\.waypoint=route\(t,supportPoint\)/);
 });
+
+
+test("team target selection discourages redundant focus on a healthy enemy",()=>{
+  const helperStart=source.indexOf("function botTargetScore(");
+  const helperEnd=source.indexOf("function stepBot(",helperStart);
+  const helper=source.slice(helperStart,helperEnd).trim();
+  const tanks=[],me={};
+  const score=new Function("tanks","me",helper+";return botTargetScore;")(tanks,me);
+  const bot={team:0},enemy={team:1,hp:100,stats:{hp:100}};
+  const baseline=score(bot,enemy,20,true);
+  tanks.push({team:0,alive:true,target:enemy});
+  assert.equal(score(bot,enemy,20,true)-baseline,22);
+});
+
+test("team target selection allows coordinated focus fire on a nearly destroyed enemy",()=>{
+  const helperStart=source.indexOf("function botTargetScore(");
+  const helperEnd=source.indexOf("function stepBot(",helperStart);
+  const helper=source.slice(helperStart,helperEnd).trim();
+  const tanks=[],me={};
+  const score=new Function("tanks","me",helper+";return botTargetScore;")(tanks,me);
+  const bot={team:0},enemy={team:1,hp:20,stats:{hp:100}};
+  const baseline=score(bot,enemy,20,true);
+  tanks.push({team:0,alive:true,target:enemy});
+  assert.equal(score(bot,enemy,20,true)-baseline,9);
+});
+
+test("bots prioritize an enemy actively threatening a damaged teammate",()=>{
+  const helperStart=source.indexOf("function botTargetScore(");
+  const helperEnd=source.indexOf("function stepBot(",helperStart);
+  const helper=source.slice(helperStart,helperEnd).trim();
+  const tanks=[],me={};
+  const score=new Function("tanks","me",helper+";return botTargetScore;")(tanks,me);
+  const bot={team:0},ally={team:0,alive:true,hp:35,stats:{hp:100}},enemy={team:1,hp:100,stats:{hp:100}};
+  const baseline=score(bot,enemy,20,true);
+  enemy.target=ally;
+  assert.equal(score(bot,enemy,20,true),baseline-4);
+});
