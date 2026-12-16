@@ -62,8 +62,8 @@ test("tactical escape selector chooses a clear heading with forward progress", (
   const helperEnd = source.indexOf("function botTargetScore(", helperStart);
   const helper = source.slice(helperStart, helperEnd).trim();
   const blocked = (x, z) => x > 4 && z < -3;
-  const fn = new Function("sin", "cos", "wrap", "abs", "blocked", helper + "; return botEscapeAngle;")(
-    Math.sin, Math.cos, a => Math.atan2(Math.sin(a), Math.cos(a)), Math.abs, blocked
+  const fn = new Function("sin", "cos", "wrap", "abs", "blocked", "PI", helper + "; return botEscapeAngle;")(
+    Math.sin, Math.cos, a => Math.atan2(Math.sin(a), Math.cos(a)), Math.abs, blocked, Math.PI
   );
   const tank = { x: 0, z: 0, body: 0, side: 1 };
   const angle = fn(tank, 0);
