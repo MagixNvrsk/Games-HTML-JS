@@ -580,11 +580,49 @@ const TANK_CLASSES={
   sniper:{label:"Снайпер",hp:88,scale:.94,speed:.91,reverse:.88,reload:1.34,shellSpeed:82,damage:50,botSpeed:4.75,armor:.96}
 };
 const TANK_ROSTER=["medium","light","heavy","sniper","heavy","sniper","light","medium"];
-function armorDamageMultiplier(target,shotX,shotZ){
-  const frontX=sin(target.body),frontZ=-cos(target.body);
-  const facing=frontX*shotX+frontZ*shotZ;
-  const directional=facing<-.55?.78:facing>.55?1.18:1;
-  return directional*(target.stats?.armor||1)
+const ARMOR_ZONES={front:145,side:78,rear:48,turret:128,roof:34,track:62,engine:52,ammo:86};
+const SHELL_PENETRATION={light:92,medium:118,heavy:142,sniper:172};
+function resolveTankImpact(target,amount,shotX,shotZ,impact={},penetration=118,roll=.5){
+  const scale=target.stats?.scale||1,c=cos(target.body),s=sin(target.body);
+  const rx=(impact.x??target.x)-target.x,rz=(impact.z??target.z)-target.z;
+  const localX=rx*c+rz*s,localZ=-rx*s+rz*c,y=impact.y??2.3;
+  const vertical=abs(impact.dy??0)>.72;
+  let zone="side";
+  if(vertical&&y>2.7*scale)zone="roof";
+  else if(y>1.78*scale){
+    if(localZ>.78*scale&&y>2.15*scale)zone="ammo";
+    else zone="turret"
+  }else if(y<1.24*scale&&abs(localX)>1.48*scale)zone="track";
+  else if(localZ>1.28*scale)zone="engine";
+  else if(localZ<-.92*scale)zone="front";
+  else if(localZ>.92*scale)zone="rear";
+  const baseArmor=ARMOR_ZONES[zone]||ARMOR_ZONES.side;
+  const classArmor=target.stats?.armor||1;
+  const armor=baseArmor/Math.max(.5,classArmor);
+  const dx=shotX??0,dz=shotZ??0,len=Math.hypot(dx,dz,impact.dy??0)||1;
+  let nx=0,ny=0,nz=0;
+  if(zone==="front")nz=-1;
+  else if(zone==="rear"||zone==="engine")nz=1;
+  else if(zone==="track"||zone==="side")nx=localX>=0?1:-1;
+  else if(zone==="ammo")nz=1;
+  else if(zone==="roof")ny=1;
+  else if(zone==="turret"){
+    if(vertical)ny=1;
+    else if(localZ>.62)nz=1;
+    else if(localZ<-.62)nz=-1;
+    else nx=localX>=0?1:-1
+  }
+  const incidence=ny?abs((impact.dy??0)/len):abs((dx*nx+dz*nz)/len);
+  const effectiveArmor=armor/Math.max(.24,incidence);
+  const pen=penetration||118;
+  const ricochet=incidence<.34&&armor>=70;
+  const normal={x:nx,y:ny,z:nz};
+  if(ricochet)return {zone,armor,effectiveArmor,penetration:pen,kind:"ricochet",damage:0,critical:false,module:null,normal};
+  if(pen<effectiveArmor)return {zone,armor,effectiveArmor,penetration:pen,kind:"non-penetration",damage:Math.max(1,amount*.12),critical:false,module:null,normal};
+  const critical=roll<.13;
+  const module=zone==="ammo"?"ammo":zone==="engine"?"engine":zone==="track"?"track":zone==="turret"?"turret":critical?"crew":null;
+  const factor=critical?1.62:1;
+  return {zone,armor,effectiveArmor,penetration:pen,kind:critical?"critical":"penetration",damage:amount*factor,module,critical,normal}
 }
 const PI=Math.PI,TAU=PI*2;
 const sin=Math.sin,cos=Math.cos,abs=Math.abs,sqrt=Math.sqrt,hypot=Math.hypot;
@@ -2109,7 +2147,8 @@ function actor(id,name,team,x,z,body,gun){
   const spawnScale=HALF/60;x*=spawnScale;z*=spawnScale;
   const tankClass=TANK_ROSTER[id]||"medium",stats=TANK_CLASSES[tankClass];
   return {id,name,team,x,z,body,gun,tankClass,stats,alive:true,hp:stats.hp,speed:0,vx:0,vz:0,cd:id?range(2.5,4.4)*stats.reload:0,
-    recoil:0,flash:0,inv:0,dead:0,kills:0,deaths:0,damage:0,lastHit:-100,target:null,think:0,pathTime:0,
+    recoil:0,flash:0,inv:0,dead:0,kills:0,deaths:0,damage:0,lastHit:-100,
+    engineDisabled:0,trackDisabled:0,turretDisabled:0,criticalUntil:0,target:null,think:0,pathTime:0,
     waypoint:null,side:rand()>.5?1:-1,phase:range(0,TAU),wander:range(.6,2.1),stuck:0,aiX:x,aiZ:z,dust:0}
 }
 function resetMatch(){
@@ -2176,6 +2215,7 @@ function respawnTank(t){
     if(v>value){value=v;best={x,z}}
   }
   t.x=best.x;t.z=best.z;t.hp=t.stats?.hp||100;t.alive=true;t.dead=0;t.speed=0;t.vx=t.vz=0;t.inv=2.55;t.flash=t.recoil=0;
+  t.engineDisabled=t.trackDisabled=t.turretDisabled=t.criticalUntil=0;t.ammoDetonated=false;
   t.gun=t.body=bearing(t.x,t.z,0,0);t.cd=t===me?.15:range(.66,1.9)*(t.stats?.reload||1);t.think=0;t.target=null;t.pathTime=0;t.lastHit=-100;
   pushOut(t);
   if(t===me){look=0;shake=hurt=0;pointer.valid=false;announce("Защита после возрождения",1.7);soundFx("start",.55)}
@@ -2194,17 +2234,29 @@ function dust(t){
   particles.push({x:t.x-sin(a)*2+xx,y:.3,z:t.z+cos(a)*2+zz,vx:range(-.6,.6),vy:range(.45,1.12),vz:range(-.6,.6),age:0,
     life:range(.33,.63),size:range(.2,.44),c:pick(T.dust),smoke:true,dust:true,rot:rand()*TAU})
 }
-function hitTank(t,by,amount,shotX=0,shotZ=0){
-  if(!t.alive||t.inv>0)return;
-  const multiplier=armorDamageMultiplier(t,shotX,shotZ);
-  let dealt=Math.min(t.hp,amount*multiplier);t.hp-=dealt;t.lastHit=worldTime;t.flash=.14;by.damage+=dealt;
+function hitTank(t,by,amount,shotX=0,shotZ=0,impact={}){
+  if(!t.alive||t.inv>0)return null;
+  const result=resolveTankImpact(t,amount,shotX,shotZ,impact,impact.penetration||118,rand());
+  t.lastHit=worldTime;t.flash=.14;
+  let dealt=Math.min(t.hp,result.damage||0);t.hp-=dealt;by.damage+=dealt;
+  if(result.module==="engine"){t.engineDisabled=Math.max(t.engineDisabled,4.6);t.speed=0}
+  if(result.module==="track"){t.trackDisabled=Math.max(t.trackDisabled,3.8);t.speed=0}
+  if(result.module==="turret")t.turretDisabled=Math.max(t.turretDisabled,5.2);
+  if(result.module==="crew"){t.criticalUntil=Math.max(t.criticalUntil,2.1);t.cd=Math.max(t.cd,1.35)}
+  if(result.module==="ammo"){t.ammoDetonated=true;t.hp=0;dealt=Math.max(dealt,t.hp+dealt)}
+  if(result.kind==="ricochet")soundFx("impact",.78);
+  else if(result.kind==="non-penetration")soundFx("impact",.62);
+  else soundFx("hit",.78);
+  const label=result.kind==="ricochet"?"РИКОШЕТ":result.kind==="non-penetration"?"НЕПРОБИТИЕ":result.module==="ammo"?"БОЕКОМПЛЕКТ!":result.module==="engine"?"ДВИГАТЕЛЬ":result.module==="track"?"ГУСЕНИЦА":result.module==="turret"?"БАШНЯ":result.critical?"КРИТИЧЕСКОЕ ПРОБИТИЕ":"ПРОБИТИЕ";
+  const zoneLabel={front:"лоб",side:"борт",rear:"корма",turret:"башня",roof:"крыша",track:"гусеница",engine:"двигатель",ammo:"боекомплект"}[result.zone]||"броня";
   if(t===me){
-    hurt=.85;shake=Math.max(shake,.26);hurtAngle=bearing(t.x,t.z,by.x,by.z);
-    soundFx("impact",.95)
+    hurt=result.kind==="ricochet"?.25:.85;shake=Math.max(shake,result.kind==="ricochet"?.1:.26);hurtAngle=bearing(t.x,t.z,by.x,by.z);
+    if(result.module)announce(label+" · "+zoneLabel,1.25)
   }
   if(by===me){
-    hitMarker=.25;soundFx("hit",.65);
-    floaters.push({x:t.x,z:t.z,y:3.7,age:0,life:.87,text:"−"+dealt})
+    hitMarker=.25;
+    const text=result.kind==="ricochet"?"РИКОШЕТ":result.kind==="non-penetration"?"НЕ ПРОБИЛ":result.module==="ammo"?"БОЕКОМПЛЕКТ":result.critical?"КРИТ!":"ПРОБИТИЕ";
+    floaters.push({x:t.x,z:t.z,y:3.7,age:0,life:1.05,text:text+(dealt>0?" −"+Math.round(dealt):"")})
   }
   if(t.hp<=0){
     t.hp=0;t.alive=false;t.dead=3.6;t.deaths++;t.speed=0;by.kills++;scores[by.team]++;scorePop(by.team);addFeed(by,t);
@@ -2212,10 +2264,11 @@ function hitTank(t,by,amount,shotX=0,shotZ=0){
     const distance=hypot(t.x-me.x,t.z-me.z);
     soundFx("explode",clamp(1-distance/73,.14,1));
     if(distance<15)shake=.38;
-    if(by===me){killMarker=.52;soundFx("kill");announce("Танк уничтожен  +1",1.36)}
+    if(by===me){killMarker=.52;soundFx("kill");announce(t.ammoDetonated?"БОЕКОМПЛЕКТ ВЗОРВАН · +1":"Танк уничтожен  +1",1.6)}
     if(t===me){fireQueue=0;mouseDown=false;look=0}
     if(scores[by.team]>=GOAL)endMatch()
   }
+  return result
 }
 function getAimTarget(){
   if(!me||!me.alive)return null;
@@ -2292,7 +2345,8 @@ function shoot(t,botTarget=null){
   /* Точка появления строго у дула. Любое препятствие, включая объект,
      внутри среза, будет найдено единым 3D raycast на первом шаге полёта. */
   const sx=t.x+dx*5.15,sz=t.z+dz*5.15,shotY=2.48;
-  shots.push({x:sx,z:sz,y:shotY,dx,dz,dy,vel,owner:t,damage,travel:0,angle});
+  const penetration=t.stats?.penetration||SHELL_PENETRATION[t.tankClass]||118;
+  shots.push({x:sx,z:sz,y:shotY,dx,dz,dy,vel,owner:t,damage,penetration,travel:0,angle});
   t.recoil=1;
   /* Экранная вспышка относится только к выстрелу игрока.
      Выстрелы ботов создают частицы у своего дула, но не засвечивают FPS-камеру. */
@@ -2363,22 +2417,27 @@ function raycastShot(b,limit){
     const q=cylinderHit(o.x,o.z,radius,o.yMin||0,height);
     consider(q,o,true)
   }
-  /* Корпус танка — ориентированный 3D-прямоугольник, а не бесконечная
-     горизонтальная окружность: учитываются ширина, длина и высота модели. */
+  /* Раздельные 3D-объёмы корпуса и башни: попадание по высоте
+     больше не регистрируется в несуществующей верхней части корпуса. */
   for(const t of tanks){
     if(!t.alive||t.team===b.owner.team)continue;
     const c=cos(t.body),sn=sin(t.body),rx=b.x-t.x,rz=b.z-t.z,scale=t.stats?.scale||1;
     const ox=rx*c+rz*sn,oz=-rx*sn+rz*c;
     const vx=dx*c+dz*sn,vz=-dx*sn+dz*c;
-    const halfW=2.12*scale,halfL=2.62*scale;
-    let xn=-Infinity,xf=Infinity,zn=-Infinity,zf=Infinity;
-    if(abs(vx)<1e-9){if(abs(ox)>halfW)continue}
-    else{const a=(-halfW-ox)/vx,d=(halfW-ox)/vx;xn=Math.min(a,d);xf=Math.max(a,d)}
-    if(abs(vz)<1e-9){if(abs(oz)>halfL)continue}
-    else{const a=(-halfL-oz)/vz,d=(halfL-oz)/vz;zn=Math.min(a,d);zf=Math.max(a,d)}
-    const yr=verticalRange(-.07,3.70*scale);if(!yr)continue;
-    const enter=Math.max(xn,zn,yr[0],0),leave=Math.min(xf,zf,yr[1],limit);
-    if(enter<=leave&&enter<best){best=enter;result={q:enter,obj:t,breakable:false,type:"tank"}}
+    function orientedBox(halfW,halfL,yMin,yMax){
+      let xn=-Infinity,xf=Infinity,zn=-Infinity,zf=Infinity;
+      if(abs(vx)<1e-9){if(abs(ox)>halfW)return null}
+      else{const a=(-halfW-ox)/vx,d=(halfW-ox)/vx;xn=Math.min(a,d);xf=Math.max(a,d)}
+      if(abs(vz)<1e-9){if(abs(oz)>halfL)return null}
+      else{const a=(-halfL-oz)/vz,d=(halfL-oz)/vz;zn=Math.min(a,d);zf=Math.max(a,d)}
+      const yr=verticalRange(yMin,yMax);if(!yr)return null;
+      const enter=Math.max(xn,zn,yr[0],0),leave=Math.min(xf,zf,yr[1],limit);
+      return enter<=leave?enter:null
+    }
+    const hullHit=orientedBox(2.12*scale,2.62*scale,-.07,1.88*scale);
+    const turretHit=orientedBox(1.48*scale,1.62*scale,1.62*scale,3.7*scale);
+    const enter=hullHit===null?turretHit:turretHit===null?hullHit:Math.min(hullHit,turretHit);
+    if(enter!==null&&enter<best){best=enter;result={q:enter,obj:t,breakable:false,type:"tank"}}
   }
   /* Земля тоже является поверхностью столкновения для нисходящего выстрела. */
   if(dy< -1e-9){
@@ -2394,11 +2453,22 @@ function stepShots(dt){
     const dist=collision?collision.q:step;
     b.x+=b.dx*dist;b.z+=b.dz*dist;b.y+=b.dy*dist;b.travel+=dist;
     if(collision||b.travel>120||abs(b.x)>HALF+2||abs(b.z)>HALF+2||b.y>24){
+      let impactResult=null;
       if(collision){
         burst(b.x,Math.max(.14,b.y),b.z,collision.type==="tank"?.76:.52,false);
-        if(collision.type==="tank")hitTank(collision.obj,b.owner,b.damage,b.dx,b.dz);
+        if(collision.type==="tank")impactResult=hitTank(collision.obj,b.owner,b.damage,b.dx,b.dz,{x:b.x,y:b.y,z:b.z,dy:b.dy,penetration:b.penetration});
         else if(collision.breakable)damageBrk(collision.obj,b.owner,1);
         else if(hypot(b.x-me.x,b.z-me.z)<38)soundFx("impact",.38)
+      }
+      /* Один рикошет отражает траекторию от брони; после отскока снаряд теряет энергию. */
+      if(impactResult?.kind==="ricochet"&&(b.ricochets||0)<1&&impactResult.normal){
+        const n=impactResult.normal,dot=b.dx*n.x+b.dy*n.y+b.dz*n.z;
+        const rx=b.dx-2*dot*n.x,ry=b.dy-2*dot*n.y,rz=b.dz-2*dot*n.z;
+        const horizontal=Math.hypot(rx,rz)||1;
+        b.dx=rx/horizontal;b.dz=rz/horizontal;b.dy=ry/horizontal;
+        b.angle=Math.atan2(b.dx,-b.dz);b.vel*=.72;b.damage*=.45;b.penetration*=.55;
+        b.ricochets=1;b.x+=b.dx*.08;b.y+=b.dy*.08;b.z+=b.dz*.08;b.travel+=.08;
+        continue
       }
       shots.splice(i,1);
       if(state!=="run")return
@@ -2407,6 +2477,7 @@ function stepShots(dt){
 }
 function stepPlayer(dt){
   const t=me;if(!t.alive)return;
+  const gunBefore=t.gun;
   const pressed=k=>keys[k]?1:0;
   let horizontal=pressed("KeyD")-pressed("KeyA"),forward=pressed("KeyW")-pressed("KeyS")+pressed("ArrowUp")-pressed("ArrowDown");
   let arrow=pressed("ArrowRight")-pressed("ArrowLeft");
@@ -2451,6 +2522,8 @@ function stepPlayer(dt){
     targetSpeed=forward*(forward>=0?CONFIG.playerForwardSpeed*(t.stats?.speed||1):CONFIG.playerReverseSpeed*(t.stats?.reverse||1));
     if(keys.KeyR)look=lerp(look,0,1-Math.exp(-dt*10))
   }
+  if(t.turretDisabled>0)t.gun=gunBefore;
+  if(t.engineDisabled>0||t.trackDisabled>0)targetSpeed=0;
   t.speed=lerp(t.speed,targetSpeed,1-Math.exp(-dt*(targetSpeed===0?6.4:4.7)));
   if(abs(t.speed)<.02)t.speed=0;
   t.x+=sin(t.body)*t.speed*dt;t.z-=cos(t.body)*t.speed*dt;
@@ -2493,7 +2566,7 @@ function stepBot(t,dt){
   const other=t.target,d=hypot(other.x-t.x,other.z-t.z),direct=clearLine(t,other,0,1.9);
   const lead=direct?Math.min(1.25,d/(t.stats?.shellSpeed||43)):0;
   const targetAngle=bearing(t.x,t.z,other.x+other.vx*lead,other.z+other.vz*lead);
-  t.gun=turn(t.gun,targetAngle,dt*1.34);
+  if(t.turretDisabled<=0)t.gun=turn(t.gun,targetAngle,dt*1.34);
   if(direct&&d<57&&abs(wrap(t.gun-targetAngle))<.085&&t.cd<=0&&other.inv<=.1)shoot(t,other);
   if(t.wander<=0){t.side=rand()<.56?-t.side:t.side;t.wander=range(2.1,4.8)}
   let moveAngle=targetAngle,want=0,navigationActive=false;
@@ -2543,6 +2616,7 @@ function stepBot(t,dt){
     want=4.4;t.stuck=0
   }
   t.body=turn(t.body,moveAngle,dt*1.56);
+  if(t.engineDisabled>0||t.trackDisabled>0)want=0;
   want*=((t.stats?.botSpeed||5.2)/5.2);
   t.speed=lerp(t.speed,want*Math.max(.16,cos(wrap(moveAngle-t.body))),1-Math.exp(-dt*3.15));
   t.x+=sin(t.body)*t.speed*dt;t.z-=cos(t.body)*t.speed*dt
@@ -2556,7 +2630,10 @@ function simulate(dt){
       t.dead-=dt;if(t.dead<=0)respawnTank(t);continue
     }
     t.cd=Math.max(0,t.cd-dt);t.recoil=Math.max(0,t.recoil-dt*3.65);t.flash=Math.max(0,t.flash-dt);t.inv=Math.max(0,t.inv-dt);
-    if(worldTime-t.lastHit>8.5&&t.hp<100)t.hp=Math.min(100,t.hp+dt*(t===me?3.3:1.26));
+    t.engineDisabled=Math.max(0,t.engineDisabled-dt);t.trackDisabled=Math.max(0,t.trackDisabled-dt);
+    t.turretDisabled=Math.max(0,t.turretDisabled-dt);t.criticalUntil=Math.max(0,t.criticalUntil-dt);
+    const maxHp=t.stats?.hp||100;
+    if(worldTime-t.lastHit>8.5&&t.hp<maxHp)t.hp=Math.min(maxHp,t.hp+dt*(t===me?3.3:1.26));
     let ox=t.x,oz=t.z;
     if(t===me)stepPlayer(dt);else stepBot(t,dt);
     pushOut(t);
