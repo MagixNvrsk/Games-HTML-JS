@@ -84,3 +84,37 @@ test("generated maps keep physical cover outside every respawn clearance zone", 
     }
   }
 });
+
+
+test("every generated arena keeps a connected horizontal and vertical road pair", () => {
+  const generatorStart = source.indexOf("function generateRandomArena(");
+  const generatorEnd = source.indexOf("function rebuildGeneratedMap(", generatorStart);
+  const generatorSource = source.slice(generatorStart, generatorEnd);
+  let randomState = 0x76543210;
+  const seededMath = Object.create(Math);
+  seededMath.random = () => {
+    randomState = (Math.imul(randomState, 1664525) + 1013904223) >>> 0;
+    return randomState / 4294967296;
+  };
+  const generate = new Function(
+    "Math", "THEMES", "TAU", "clamp",
+    source.slice(start, end) + generatorSource + "return generateRandomArena;"
+  )(seededMath, [{}, {}, {}, {}], Math.PI * 2, (v, lo, hi) => Math.max(lo, Math.min(hi, v)));
+
+  for (const half of [60, 80, 100, 140]) {
+    for (let i = 0; i < 30; i++) {
+      const level = generate(half);
+      const expected = level.generation.roadCount;
+      const horizontal = level.roads.filter(r => r.orientation === "horizontal");
+      const vertical = level.roads.filter(r => r.orientation === "vertical");
+      assert.equal(horizontal.length, expected, `horizontal roads missing on seed=${level.seed}`);
+      assert.equal(vertical.length, expected, `vertical roads missing on seed=${level.seed}`);
+      for (const road of level.roads) {
+        assert.ok(road.points.length >= 2);
+        const first = road.points[0], last = road.points[road.points.length - 1];
+        const spanX = Math.abs(last[0] - first[0]), spanZ = Math.abs(last[1] - first[1]);
+        assert.ok(Math.max(spanX, spanZ) >= half * 1.8, `road does not reach opposite map edges: seed=${level.seed}`);
+      }
+    }
+  }
+});
