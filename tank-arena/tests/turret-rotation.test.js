@@ -48,3 +48,19 @@ test("all camera modes retain their aiming paths and 3D mode separates hull and 
   assert.match(playerSource, /\/\* В 3D корпус и башня управляются независимо\. \*\//);
   assert.match(playerSource, /if\(arrow\)t\.gun=wrap\(t\.gun\+arrow\*dt\*2\.26\*CONTROL_SETTINGS\.turret\)/);
 });
+
+
+test("FPS keeps hull steering independent from turret aiming", () => {
+  const stepStart = source.indexOf("function stepPlayer(");
+  const stepEnd = source.indexOf("function stepBot(", stepStart);
+  const playerSource = source.slice(stepStart, stepEnd);
+  const fpsStart = playerSource.indexOf("if(mode===2){");
+  const fpsEnd = playerSource.indexOf("\n    }else{", fpsStart);
+  const fpsSource = playerSource.slice(fpsStart, fpsEnd);
+  assert.match(playerSource, /turnLook\(padLook\.x\*dt\*1070,padLook\.y\*dt\*1050,1\)/);
+  assert.match(fpsSource, /hullTurn=clamp\(horizontal\+joystick\.x\+padMove\.x,-1,1\)/);
+  assert.match(fpsSource, /t\.body=wrap\(t\.body\+hullTurn\*dt\*1\.72\)/);
+  assert.match(fpsSource, /if\(arrow\)t\.gun=wrap\(t\.gun\+arrow\*dt\*2\.26\*CONTROL_SETTINGS\.turret\)/);
+  assert.doesNotMatch(fpsSource, /t\.body=turn\(t\.body,t\.gun/);
+  assert.doesNotMatch(fpsSource, /horizontal\+arrow/);
+});
