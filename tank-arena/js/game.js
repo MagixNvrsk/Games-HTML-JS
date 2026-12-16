@@ -1417,7 +1417,26 @@ function route(start,goal){
     let id=queue[a++];if(id===src)break;
     for(let j of nodes[id].links)if(back[j]===-1){back[j]=id;queue[b++]=j}
   }
-  if(back[src]===-1)return nodes[src];
+  if(back[src]===-1){
+    /* Если граф оказался разделён препятствиями, не возвращаем танк в
+       собственную ближайшую клетку: это заставляло ИИ бесконечно вращаться.
+       Ищем лучшую достижимую точку, которая реально приближает к цели. */
+    const seen=new Uint8Array(nodes.length),queue=new Int32Array(nodes.length);
+    let head=0,tail=1;queue[0]=src;seen[src]=1;
+    const initial=hypot(goal.x-start.x,goal.z-start.z);
+    let best=null,bestScore=Infinity;
+    while(head<tail){
+      const id=queue[head++],n=nodes[id];
+      const fromStart=hypot(n.x-start.x,n.z-start.z);
+      const toGoal=hypot(goal.x-n.x,goal.z-n.z);
+      if(fromStart>2.2&&toGoal<initial-.35&&clearLine(start,n,1.82,0)){
+        const score=toGoal+Math.max(0,fromStart-12)*.08;
+        if(score<bestScore){best=n;bestScore=score}
+      }
+      for(const next of n.links)if(!seen[next]){seen[next]=1;queue[tail++]=next}
+    }
+    return best
+  }
   let id=back[src];
   for(let j=0;j<5&&id!==end;j++){
     let next=back[id];if(next<0||!clearLine(start,nodes[next],1.82,0))break;id=next
@@ -1852,7 +1871,22 @@ function stepBot(t,dt){
       if(t.pathTime<=0||!t.waypoint||hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)<1.8){
         t.waypoint=route(t,other);t.pathTime=range(.49,.83)
       }
-      moveAngle=bearing(t.x,t.z,t.waypoint.x,t.waypoint.z)
+      if(t.waypoint&&hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)>1.8){
+        moveAngle=bearing(t.x,t.z,t.waypoint.x,t.waypoint.z)
+      }else{
+        /* Аварийный локальный обход, если у текущей клетки нет пути:
+           выбираем свободный сектор, а не поворачиваемся к точке под гусеницами. */
+        let bestAngle=null,bestScore=-Infinity;
+        for(const offset of [0,t.side*.62,-t.side*.62,t.side*1.18,-t.side*1.18,t.side*1.72,-t.side*1.72,PI]){
+          const a=targetAngle+offset,px=t.x+sin(a)*5.2,pz=t.z-cos(a)*5.2;
+          if(blocked(px,pz,2.15))continue;
+          const progress=cos(wrap(a-targetAngle));
+          const score=progress*3.2-abs(wrap(a-t.body))*.32;
+          if(score>bestScore){bestScore=score;bestAngle=a}
+        }
+        if(bestAngle===null){t.side*=-1;moveAngle=targetAngle+t.side*1.35}
+        else moveAngle=bestAngle
+      }
     }
     want=range(4.7,5.7)
   }else if(d<11){
