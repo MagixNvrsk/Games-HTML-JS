@@ -137,12 +137,12 @@ const raySource = source.slice(
 );
 assert.ok(raySource.startsWith("function raycastShot("), "production raycastShot exists");
 const raycast = new Function(
-  "solids", "brk", "tanks", "abs", "sqrt", "cos", "sin", "HALF",
+  "solids", "shotSolids", "brk", "tanks", "abs", "sqrt", "cos", "sin", "HALF",
   raySource + "; return raycastShot;"
 );
 
-function cast3D(solids, breakables, tanks, y = 1.5, dy = 0, limit = 30) {
-  const ray = raycast(solids, breakables, tanks, Math.abs, Math.sqrt, Math.cos, Math.sin, 60);
+function cast3D(solids, breakables, tanks, y = 1.5, dy = 0, limit = 30, shotOnly = []) {
+  const ray = raycast(solids, shotOnly, breakables, tanks, Math.abs, Math.sqrt, Math.cos, Math.sin, 60);
   return ray({ x: 0, z: 0, y, dx: 0, dz: -1, dy, owner: { team: 0 } }, limit);
 }
 function makeSolid(kind, z, h, radius, box = false) {
@@ -189,4 +189,12 @@ test("unobstructed 3D ray hits the oriented tank hitbox", () => {
   const hit = cast3D([], [], [tank], 2.48);
   assert.equal(hit?.obj, tank);
   assert.equal(hit?.type, "tank");
+});
+
+
+test("decorative trees and rocks still block shots without blocking tank movement", () => {
+  const tree = { kind: "tree", x: 0, z: -8, r: 1.1, h: 8, yMin: 0, box: false };
+  const rock = { x: 0, z: -8, r: 1.8, h: 2.8, box: false };
+  assert.equal(cast3D([], [], [], 2.48, 0, 30, [tree])?.obj, tree);
+  assert.equal(cast3D([], [], [], 2.48, 0, 30, [rock])?.obj, rock);
 });
