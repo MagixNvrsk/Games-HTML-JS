@@ -2148,7 +2148,7 @@ function actor(id,name,team,x,z,body,gun){
   const tankClass=TANK_ROSTER[id]||"medium",stats=TANK_CLASSES[tankClass];
   return {id,name,team,x,z,body,gun,tankClass,stats,alive:true,hp:stats.hp,speed:0,vx:0,vz:0,cd:id?range(2.5,4.4)*stats.reload:0,
     recoil:0,flash:0,inv:0,dead:0,kills:0,deaths:0,damage:0,lastHit:-100,
-    engineDisabled:0,trackDisabled:0,turretDisabled:0,criticalUntil:0,engineFx:0,trackFx:0,turretFx:0,target:null,think:0,pathTime:0,
+    engineDisabled:0,trackDisabled:0,turretDisabled:0,criticalUntil:0,target:null,think:0,pathTime:0,
     waypoint:null,side:rand()>.5?1:-1,phase:range(0,TAU),wander:range(.6,2.1),stuck:0,aiX:x,aiZ:z,dust:0,damageFx:{engine:0,track:0,turret:0}}
 }
 function resetMatch(){
@@ -2215,7 +2215,7 @@ function respawnTank(t){
     if(v>value){value=v;best={x,z}}
   }
   t.x=best.x;t.z=best.z;t.hp=t.stats?.hp||100;t.alive=true;t.dead=0;t.speed=0;t.vx=t.vz=0;t.inv=2.55;t.flash=t.recoil=0;
-  t.engineDisabled=t.trackDisabled=t.turretDisabled=t.criticalUntil=0;t.engineFx=t.trackFx=t.turretFx=0;t.ammoDetonated=false;
+  t.engineDisabled=t.trackDisabled=t.turretDisabled=t.criticalUntil=0;t.ammoDetonated=false;
   t.gun=t.body=bearing(t.x,t.z,0,0);t.cd=t===me?.15:range(.66,1.9)*(t.stats?.reload||1);t.think=0;t.target=null;t.pathTime=0;t.lastHit=-100;
   pushOut(t);
   if(t===me){look=0;shake=hurt=0;pointer.valid=false;announce("Защита после возрождения",1.7);soundFx("start",.55)}
@@ -2234,29 +2234,14 @@ function dust(t){
   particles.push({x:t.x-sin(a)*2+xx,y:.3,z:t.z+cos(a)*2+zz,vx:range(-.6,.6),vy:range(.45,1.12),vz:range(-.6,.6),age:0,
     life:range(.33,.63),size:range(.2,.44),c:pick(T.dust),smoke:true,dust:true,rot:rand()*TAU})
 }
-function moduleEffectPoint(t,module){
-  const c=cos(t.body),s=sin(t.body),scale=t.stats?.scale||1;
-  const local=module==='engine'?[0,2.18,1.92]:module==='track'?[(t.sideFx||1)*1.58,.22,.35]:[0,0,3.55];
-  return {x:t.x+s*local[1]+c*local[0],y:local[2]*scale,z:t.z+c*local[1]-s*local[0]}
-}
-function emitModuleEffect(t,module){
-  if(particles.length>=420)return;
-  const p=moduleEffectPoint(t,module);
-  if(module==='engine'){
-    particles.push({x:p.x,y:p.y,z:p.z,vx:range(-.28,.28),vy:range(.72,1.32),vz:range(-.28,.28),age:0,life:range(.8,1.35),size:range(.42,.68),c:pick([0x343b40,0x4b5152,0x656862]),smoke:true,rot:rand()*TAU});
-  }else if(module==='track'){
-    const a=rand()*TAU;
-    particles.push({x:p.x,y:p.y,z:p.z,vx:cos(a)*range(1.1,2.4),vy:range(.45,1.25),vz:sin(a)*range(1.1,2.4),age:0,life:range(.18,.34),size:range(.12,.22),c:pick([0xffb82d,0xffe361,0xc7d2d8]),smoke:false,rot:rand()*TAU});
-  }else{
-    particles.push({x:p.x+range(-.28,.28),y:p.y,z:p.z+range(-.28,.28),vx:range(-.7,.7),vy:range(.55,1.35),vz:range(-.7,.7),age:0,life:range(.2,.42),size:range(.13,.24),c:pick([0xffb82d,0xff6f19,0xffe361]),smoke:false,rot:rand()*TAU});
-  }
-}
 function ammoDetonation(t){
-  const p=moduleEffectPoint(t,'ammo');
-  burst(t.x,2.05,t.z,1.7,true);
-  for(let i=0;i<18&&particles.length<420;i++){
+  const p={x:t.x-sin(t.gun)*.72,y:3.08,z:t.z+cos(t.gun)*.72};
+  burst(t.x,1.9,t.z,1.7,true);
+  for(let i=0;i<18&&particles.length<240;i++){
     const a=rand()*TAU,v=range(2.4,6.2);
-    particles.push({x:p.x+range(-.35,.35),y:p.y+range(-.2,.25),z:p.z+range(-.35,.35),vx:cos(a)*v,vy:range(2.2,5.8),vz:sin(a)*v,age:0,life:range(.32,.68),size:range(.2,.38),c:pick([0xffd34f,0xff8a24,0xffe6a1]),smoke:false,rot:rand()*TAU});
+    particles.push({x:p.x+range(-.35,.35),y:p.y+range(-.2,.25),z:p.z+range(-.35,.35),
+      vx:cos(a)*v,vy:range(2.2,5.8),vz:sin(a)*v,age:0,life:range(.32,.68),size:range(.2,.38),
+      c:pick([0xffd34f,0xff8a24,0xffe6a1]),smoke:false,rot:rand()*TAU});
   }
 }
 const DAMAGE_FX_LIMIT=240;
@@ -2687,10 +2672,6 @@ function simulate(dt){
     t.engineDisabled=Math.max(0,t.engineDisabled-dt);t.trackDisabled=Math.max(0,t.trackDisabled-dt);
     t.turretDisabled=Math.max(0,t.turretDisabled-dt);t.criticalUntil=Math.max(0,t.criticalUntil-dt);
     emitDamageEffects(t,dt);
-    t.engineFx-=dt;t.trackFx-=dt;t.turretFx-=dt;
-    if(t.engineDisabled>0&&t.engineFx<=0){emitModuleEffect(t,'engine');t.engineFx=.19}
-    if(t.trackDisabled>0&&t.trackFx<=0){t.sideFx=rand()<.5?-1:1;emitModuleEffect(t,'track');t.trackFx=.13}
-    if(t.turretDisabled>0&&t.turretFx<=0){emitModuleEffect(t,'turret');t.turretFx=.27}
     const maxHp=t.stats?.hp||100;
     if(worldTime-t.lastHit>8.5&&t.hp<maxHp)t.hp=Math.min(maxHp,t.hp+dt*(t===me?3.3:1.26));
     let ox=t.x,oz=t.z;
