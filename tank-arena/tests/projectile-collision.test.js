@@ -84,3 +84,46 @@ test("shot spawned before a crate hits it on the next movement step", () => {
   assert.equal(hit?.o, o);
   assert.ok(hit.q > 0 && hit.q <= 1);
 });
+
+
+function simulateTankShot(targetZ) {
+  const owner = { x: 0, z: 0, team: 0, damage: 0, kills: 0 };
+  const target = { x: 0, z: targetZ, team: 1, alive: true, hp: 100, inv: 0 };
+  const shots = [{
+    x: 0, z: -5.12, y: 2.48, dx: 0, dz: -1, dy: 0,
+    vel: 65, owner, damage: 36, travel: 0
+  }];
+  const step = new Function(
+    "shots", "tanks", "rayObstacles", "brkRay", "burst", "hitTank",
+    "state", "me", "soundFx", "abs", "sqrt", "hypot",
+    extract("function stepShots(", "function stepPlayer(") +
+    "; return stepShots;"
+  )(
+    shots, [target],
+    (x, z, dx, dz, limit) => limit,
+    () => null,
+    () => {},
+    (victim, by, amount) => {
+      if (!victim.alive || victim.inv > 0) return;
+      victim.hp -= amount;
+      by.damage += amount;
+    },
+    "run", { x: 100, z: 100 }, () => {},
+    Math.abs, Math.sqrt, Math.hypot
+  );
+  for (let i = 0; i < 90 && shots.length; i++) step(1 / 60);
+  return { target, owner, shots };
+}
+
+test("shell hits a tank even when muzzle spawn is already inside its near-side hitbox", () => {
+  const result = simulateTankShot(-4.4);
+  assert.equal(result.target.hp, 64);
+  assert.equal(result.shots.length, 0);
+});
+
+test("shell damages an enemy tank at ordinary combat distance", () => {
+  const result = simulateTankShot(-20);
+  assert.equal(result.target.hp, 64);
+  assert.equal(result.owner.damage, 36);
+  assert.equal(result.shots.length, 0);
+});
