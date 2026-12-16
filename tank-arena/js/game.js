@@ -1623,6 +1623,37 @@ function route(start,goal){
   let src=nearestNode(start.x,start.z),end=nearestNode(goal.x,goal.z);
   if(src<0||end<0)return null;
   if(src===end)return nodes[end];
+  /* Совместимость с изолированными тестовыми/внешними графами без terrain costs. */
+  if(typeof navComponents==="undefined"||navComponents.length!==nodes.length||
+     !nodes[src].linkCosts||nodes[src].linkCosts.length!==nodes[src].links.length){
+    const back=new Int32Array(nodes.length);back.fill(-1);
+    const queue=new Int32Array(nodes.length);let head=0,tail=1;queue[0]=end;back[end]=end;
+    while(head<tail){
+      const id=queue[head++];if(id===src)break;
+      for(const next of nodes[id].links)if(back[next]===-1){back[next]=id;queue[tail++]=next}
+    }
+    if(back[src]===-1){
+      const seen=new Uint8Array(nodes.length),walk=new Int32Array(nodes.length);
+      let h=0,t=1;walk[0]=src;seen[src]=1;
+      const initial=hypot(goal.x-start.x,goal.z-start.z);
+      let best=null,bestScore=Infinity;
+      while(h<t){
+        const id=walk[h++],n=nodes[id],fromStart=hypot(n.x-start.x,n.z-start.z),
+          toGoal=hypot(goal.x-n.x,goal.z-n.z);
+        if(fromStart>2.2&&toGoal<initial-.35&&clearLine(start,n,1.82,0)){
+          const score=toGoal+Math.max(0,fromStart-12)*.08;
+          if(score<bestScore){best=n;bestScore=score}
+        }
+        for(const next of n.links)if(!seen[next]){seen[next]=1;walk[t++]=next}
+      }
+      return best
+    }
+    let id=back[src];
+    for(let i=0;i<5&&id!==end;i++){
+      const next=back[id];if(next<0||!clearLine(start,nodes[next],1.82,0))break;id=next
+    }
+    return nodes[id]
+  }
   if(navComponents[src]!==navComponents[end]){
     const seen=new Uint8Array(nodes.length),queue=new Int32Array(nodes.length);
     let head=0,tail=1;queue[0]=src;seen[src]=1;
