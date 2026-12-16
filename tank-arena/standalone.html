@@ -2385,6 +2385,11 @@ function shoot(t,botTarget=null){
      внутри среза, будет найдено единым 3D raycast на первом шаге полёта. */
   const sx=t.x+dx*5.15,sz=t.z+dz*5.15,shotY=2.48;
   const penetration=t.stats?.penetration||SHELL_PENETRATION[t.tankClass]||118;
+  if(t!==me&&botTarget){
+    t.repositionTarget=botTarget;
+    t.repositionPoint=botRepositionPoint(t,botTarget);
+    t.repositionUntil=worldTime+1.7;
+  }
   shots.push({x:sx,z:sz,y:shotY,dx,dz,dy,vel,owner:t,damage,penetration,travel:0,angle});
   t.recoil=1;
   /* Экранная вспышка относится только к выстрелу игрока.
@@ -2621,6 +2626,21 @@ function botCoverPoint(t,other){
   }
   return best
 }
+function botRepositionPoint(t,other){
+  const covered=botCoverPoint(t,other);
+  if(covered)return covered;
+  let best=null,bestScore=Infinity;
+  for(let i=0;i<16;i++){
+    const a=i*TAU/16,x=t.x+sin(a)*10.5,z=t.z-cos(a)*10.5;
+    if(blocked(x,z,2.2))continue;
+    const targetDistance=hypot(x-other.x,z-other.z);
+    if(targetDistance<8||targetDistance>42)continue;
+    const exposed=clearLine({x,z},other,0,1.9);
+    const score=10.5+(exposed?15:0)+abs(targetDistance-22)*.16;
+    if(score<bestScore){best={x,z};bestScore=score}
+  }
+  return best
+}
 function stepBot(t,dt){
   t.think-=dt;t.pathTime-=dt;t.wander-=dt;
   if(t.think<=0||!t.target||!t.target.alive){
@@ -2653,8 +2673,21 @@ function stepBot(t,dt){
     t.coverTime=.78
   }
   const coverDistance=t.coverPoint?hypot(t.x-t.coverPoint.x,t.z-t.coverPoint.z):0;
+  const repositionDistance=t.repositionPoint?hypot(t.x-t.repositionPoint.x,t.z-t.repositionPoint.z):0;
+  const repositionActive=t.repositionTarget===other&&t.repositionUntil>worldTime&&t.repositionPoint&&repositionDistance>2.6;
+  if(t.repositionTarget===other&&(!repositionActive)){
+    t.repositionPoint=null;t.repositionTarget=null;t.repositionUntil=0;
+  }
   const groundClear=clearLine(t,other,1.91,0);
-  if(t.coverPoint&&coverDistance>2.8){
+  if(repositionActive){
+    if(t.pathTime<=0||!t.waypoint||hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)<1.8){
+      t.waypoint=route(t,t.repositionPoint);t.pathTime=range(.36,.64)
+    }
+    if(t.waypoint&&hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)>1.8)
+      moveAngle=bearing(t.x,t.z,t.waypoint.x,t.waypoint.z);
+    else moveAngle=bearing(t.x,t.z,t.repositionPoint.x,t.repositionPoint.z);
+    want=5.1;navigationActive=true
+  }else if(t.coverPoint&&coverDistance>2.8){
     if(t.pathTime<=0||!t.waypoint||hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)<1.8){
       t.waypoint=route(t,t.coverPoint);t.pathTime=range(.49,.83)
     }
