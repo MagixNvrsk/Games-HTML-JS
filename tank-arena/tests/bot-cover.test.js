@@ -56,7 +56,8 @@ test("cover behavior is limited to exposed damaged bots and uses navigation wayp
 
 
 test("cover candidates are distance-filtered before expensive obstacle and line-of-sight scans", () => {
-  const coverStart=source.indexOf("function botCoverPoint("),coverEnd=source.indexOf("function botRetreatPoint(",coverStart);\n  const cover=source.slice(coverStart,coverEnd);
+  const coverStart=source.indexOf("function botCoverPoint("),coverEnd=source.indexOf("function botRetreatPoint(",coverStart);
+  const cover=source.slice(coverStart,coverEnd);
   assert.match(cover,/hypot\(o\.x-t\.x,o\.z-t\.z\)>38\+/);
   assert.ok(cover.indexOf("if(travel>34||targetDistance<8||targetDistance>48)continue;")<cover.indexOf("if(blocked(x,z,2.12)||clearLine"));
 });
