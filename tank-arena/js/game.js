@@ -18,11 +18,42 @@ const TANK_CLASSES={
   sniper:{label:"Снайпер",hp:88,scale:.94,speed:.91,reverse:.88,reload:1.34,shellSpeed:82,damage:50,botSpeed:4.75,armor:.96}
 };
 const TANK_ROSTER=["medium","light","heavy","sniper","heavy","sniper","light","medium"];
-function armorDamageMultiplier(target,shotX,shotZ){
-  const frontX=sin(target.body),frontZ=-cos(target.body);
-  const facing=frontX*shotX+frontZ*shotZ;
-  const directional=facing<-.55?.78:facing>.55?1.18:1;
-  return directional*(target.stats?.armor||1)
+const ARMOR_ZONES={front:145,side:78,rear:48,turret:128,roof:34,track:62,engine:52,ammo:86};
+const SHELL_PENETRATION={light:92,medium:118,heavy:142,sniper:172};
+function resolveTankImpact(target,amount,shotX,shotZ,impact={},penetration=118,roll=.5){
+  const scale=target.stats?.scale||1,c=cos(target.body),s=sin(target.body);
+  const rx=(impact.x??target.x)-target.x,rz=(impact.z??target.z)-target.z;
+  const localX=rx*c+rz*s,localZ=-rx*s+rz*c,y=impact.y??2.3;
+  const vertical=abs(impact.dy??0)>.72;
+  let zone="side";
+  if(vertical&&y>2.7*scale)zone="roof";
+  else if(y>1.78*scale){
+    if(localZ>.78*scale&&y>2.15*scale)zone="ammo";
+    else zone="turret"
+  }else if(y<1.24*scale&&abs(localX)>1.48*scale)zone="track";
+  else if(localZ>1.28*scale)zone="engine";
+  else if(localZ<-.92*scale)zone="front";
+  else if(localZ>.92*scale)zone="rear";
+  const baseArmor=ARMOR_ZONES[zone]||ARMOR_ZONES.side;
+  const classArmor=target.stats?.armor||1;
+  const armor=baseArmor*classArmor;
+  const dx=shotX??0,dz=shotZ??0,len=Math.hypot(dx,dz,impact.dy??0)||1;
+  let nx=0,ny=0,nz=0;
+  if(zone==="front")nz=-1;
+  else if(zone==="rear"||zone==="engine")nz=1;
+  else if(zone==="track"||zone==="side")nx=localX>=0?1:-1;
+  else if(zone==="roof"||zone==="ammo"||zone==="turret")ny=vertical?1:0;
+  if(zone==="turret"&&!vertical){nx=localX>=0?1:-1;nz=localZ>=0?.35:-.35}
+  const incidence=ny?abs((impact.dy??0)/len):abs((dx*nx+dz*nz)/len);
+  const effectiveArmor=armor/Math.max(.24,incidence);
+  const pen=penetration||118;
+  const ricochet=incidence<.34&&armor>=70;
+  if(ricochet)return {zone,armor,effectiveArmor,penetration:pen,kind:"ricochet",damage:0,critical:false,module:null};
+  if(pen<effectiveArmor)return {zone,armor,effectiveArmor,penetration:pen,kind:"non-penetration",damage:Math.max(1,amount*.12),critical:false,module:null};
+  const critical=roll<.13;
+  const module=zone==="ammo"?"ammo":zone==="engine"?"engine":zone==="track"?"track":zone==="turret"?"turret":critical?"crew":null;
+  const factor=critical?1.62:1;
+  return {zone,armor,effectiveArmor,penetration:pen,kind:critical?"critical":"penetration",damage:amount*factor,module,critical}
 }
 const PI=Math.PI,TAU=PI*2;
 const sin=Math.sin,cos=Math.cos,abs=Math.abs,sqrt=Math.sqrt,hypot=Math.hypot;
@@ -1547,7 +1578,8 @@ function actor(id,name,team,x,z,body,gun){
   const spawnScale=HALF/60;x*=spawnScale;z*=spawnScale;
   const tankClass=TANK_ROSTER[id]||"medium",stats=TANK_CLASSES[tankClass];
   return {id,name,team,x,z,body,gun,tankClass,stats,alive:true,hp:stats.hp,speed:0,vx:0,vz:0,cd:id?range(2.5,4.4)*stats.reload:0,
-    recoil:0,flash:0,inv:0,dead:0,kills:0,deaths:0,damage:0,lastHit:-100,target:null,think:0,pathTime:0,
+    recoil:0,flash:0,inv:0,dead:0,kills:0,deaths:0,damage:0,lastHit:-100,
+    engineDisabled:0,trackDisabled:0,turretDisabled:0,criticalUntil:0,target:null,think:0,pathTime:0,
     waypoint:null,side:rand()>.5?1:-1,phase:range(0,TAU),wander:range(.6,2.1),stuck:0,aiX:x,aiZ:z,dust:0}
 }
 function resetMatch(){
@@ -1632,17 +1664,29 @@ function dust(t){
   particles.push({x:t.x-sin(a)*2+xx,y:.3,z:t.z+cos(a)*2+zz,vx:range(-.6,.6),vy:range(.45,1.12),vz:range(-.6,.6),age:0,
     life:range(.33,.63),size:range(.2,.44),c:pick(T.dust),smoke:true,dust:true,rot:rand()*TAU})
 }
-function hitTank(t,by,amount,shotX=0,shotZ=0){
-  if(!t.alive||t.inv>0)return;
-  const multiplier=armorDamageMultiplier(t,shotX,shotZ);
-  let dealt=Math.min(t.hp,amount*multiplier);t.hp-=dealt;t.lastHit=worldTime;t.flash=.14;by.damage+=dealt;
+function hitTank(t,by,amount,shotX=0,shotZ=0,impact={}){
+  if(!t.alive||t.inv>0)return null;
+  const result=resolveTankImpact(t,amount,shotX,shotZ,impact,impact.penetration||118,rand());
+  t.lastHit=worldTime;t.flash=.14;
+  let dealt=Math.min(t.hp,result.damage||0);t.hp-=dealt;by.damage+=dealt;
+  if(result.module==="engine")t.engineDisabled=Math.max(t.engineDisabled,4.6);
+  if(result.module==="track")t.trackDisabled=Math.max(t.trackDisabled,3.8);
+  if(result.module==="turret")t.turretDisabled=Math.max(t.turretDisabled,5.2);
+  if(result.module==="crew")t.criticalUntil=Math.max(t.criticalUntil,2.1);
+  if(result.module==="ammo"){t.ammoDetonated=true;t.hp=0;dealt=Math.max(dealt,t.hp+dealt)}
+  if(result.kind==="ricochet")soundFx("impact",.78);
+  else if(result.kind==="non-penetration")soundFx("impact",.62);
+  else soundFx("hit",.78);
+  const label=result.kind==="ricochet"?"РИКОШЕТ":result.kind==="non-penetration"?"НЕПРОБИТИЕ":result.module==="ammo"?"БОЕКОМПЛЕКТ!":result.module==="engine"?"ДВИГАТЕЛЬ":result.module==="track"?"ГУСЕНИЦА":result.module==="turret"?"БАШНЯ":result.critical?"КРИТИЧЕСКОЕ ПРОБИТИЕ":"ПРОБИТИЕ";
+  const zoneLabel={front:"лоб",side:"борт",rear:"корма",turret:"башня",roof:"крыша",track:"гусеница",engine:"двигатель",ammo:"боекомплект"}[result.zone]||"броня";
   if(t===me){
-    hurt=.85;shake=Math.max(shake,.26);hurtAngle=bearing(t.x,t.z,by.x,by.z);
-    soundFx("impact",.95)
+    hurt=result.kind==="ricochet"?.25:.85;shake=Math.max(shake,result.kind==="ricochet"?.1:.26);hurtAngle=bearing(t.x,t.z,by.x,by.z);
+    if(result.module)announce(label+" · "+zoneLabel,1.25)
   }
   if(by===me){
-    hitMarker=.25;soundFx("hit",.65);
-    floaters.push({x:t.x,z:t.z,y:3.7,age:0,life:.87,text:"−"+dealt})
+    hitMarker=.25;
+    const text=result.kind==="ricochet"?"РИКОШЕТ":result.kind==="non-penetration"?"НЕ ПРОБИЛ":result.module==="ammo"?"БОЕКОМПЛЕКТ":result.critical?"КРИТ!":"ПРОБИТИЕ";
+    floaters.push({x:t.x,z:t.z,y:3.7,age:0,life:1.05,text:text+(dealt>0?" −"+Math.round(dealt):"")})
   }
   if(t.hp<=0){
     t.hp=0;t.alive=false;t.dead=3.6;t.deaths++;t.speed=0;by.kills++;scores[by.team]++;scorePop(by.team);addFeed(by,t);
@@ -1650,10 +1694,11 @@ function hitTank(t,by,amount,shotX=0,shotZ=0){
     const distance=hypot(t.x-me.x,t.z-me.z);
     soundFx("explode",clamp(1-distance/73,.14,1));
     if(distance<15)shake=.38;
-    if(by===me){killMarker=.52;soundFx("kill");announce("Танк уничтожен  +1",1.36)}
+    if(by===me){killMarker=.52;soundFx("kill");announce(t.ammoDetonated?"БОЕКОМПЛЕКТ ВЗОРВАН · +1":"Танк уничтожен  +1",1.6)}
     if(t===me){fireQueue=0;mouseDown=false;look=0}
     if(scores[by.team]>=GOAL)endMatch()
   }
+  return result
 }
 function getAimTarget(){
   if(!me||!me.alive)return null;
@@ -1730,7 +1775,8 @@ function shoot(t,botTarget=null){
   /* Точка появления строго у дула. Любое препятствие, включая объект,
      внутри среза, будет найдено единым 3D raycast на первом шаге полёта. */
   const sx=t.x+dx*5.15,sz=t.z+dz*5.15,shotY=2.48;
-  shots.push({x:sx,z:sz,y:shotY,dx,dz,dy,vel,owner:t,damage,travel:0,angle});
+  const penetration=t.stats?.penetration||SHELL_PENETRATION[t.tankClass]||118;
+  shots.push({x:sx,z:sz,y:shotY,dx,dz,dy,vel,owner:t,damage,penetration,travel:0,angle});
   t.recoil=1;
   /* Экранная вспышка относится только к выстрелу игрока.
      Выстрелы ботов создают частицы у своего дула, но не засвечивают FPS-камеру. */
@@ -1834,7 +1880,7 @@ function stepShots(dt){
     if(collision||b.travel>120||abs(b.x)>HALF+2||abs(b.z)>HALF+2||b.y>24){
       if(collision){
         burst(b.x,Math.max(.14,b.y),b.z,collision.type==="tank"?.76:.52,false);
-        if(collision.type==="tank")hitTank(collision.obj,b.owner,b.damage,b.dx,b.dz);
+        if(collision.type==="tank")hitTank(collision.obj,b.owner,b.damage,b.dx,b.dz,{x:b.x,y:b.y,z:b.z,dy:b.dy,penetration:b.penetration});
         else if(collision.breakable)damageBrk(collision.obj,b.owner,1);
         else if(hypot(b.x-me.x,b.z-me.z)<38)soundFx("impact",.38)
       }
