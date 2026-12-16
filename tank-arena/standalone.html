@@ -593,6 +593,7 @@ window.TANK_ARENA_THEMES.push(
 
 
 
+
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
@@ -1246,7 +1247,7 @@ function terrainHeightAt(x,z){
     const t=1-dist/pad.fade,weight=t*t*(3-2*t);
     y=lerp(y,pad.y,weight)
   }
-  for(const bridge of bridges){
+  if(typeof bridges!=="undefined")for(const bridge of bridges){
     const dx=x-bridge.x,dz=z-bridge.z,c=Math.cos(bridge.rotation),s=Math.sin(bridge.rotation),along=Math.abs(dx*c+dz*s),across=Math.abs(-dx*s+dz*c);
     if(along>bridge.length*.5||across>bridge.width*.5+.25)continue;
     const flat=bridge.waterIndex===undefined?waterBodies[0]:waterBodies[bridge.waterIndex],r=flat?.r||bridge.length*.37;
@@ -2242,7 +2243,7 @@ function buildNav(){
       if((a===0&&b===0)||i+a<0||i+a>=GRID||j+b<0||j+b>=GRID)continue;
       const q=nodes[(j+b)*GRID+i+a];
       /* Ребро проверяет профиль склона между узлами, а не только их центры. */
-      if(q.free&&clearLine(n,q,1.84,0)&&waterEdgeClear(n,q)){
+      if(q.free&&clearLine(n,q,1.84,0)&&(typeof waterEdgeClear!=="function"||waterEdgeClear(n,q))){
         const cost=typeof terrainEdgeCost==="function"?terrainEdgeCost(n,q):Math.hypot(q.x-n.x,q.z-n.z);
         if(Number.isFinite(cost)){n.links.push(q.idx);n.linkCosts.push(cost)}
       }
