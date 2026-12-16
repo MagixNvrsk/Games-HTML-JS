@@ -1,0 +1,30 @@
+name: TANK ARENA projectile regression tests
+
+on:
+  push:
+    branches:
+      - refactor/tank-arena-modular
+    paths:
+      - "tank-arena/js/game.js"
+      - "tank-arena/tests/**"
+      - ".github/workflows/tank-arena-regression.yml"
+  pull_request:
+    branches:
+      - refactor/tank-arena-modular
+    paths:
+      - "tank-arena/js/game.js"
+      - "tank-arena/tests/**"
+  workflow_dispatch:
+
+jobs:
+  projectile-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run projectile collision regression tests
+        run: node --test tank-arena/tests/projectile-collision.test.js
