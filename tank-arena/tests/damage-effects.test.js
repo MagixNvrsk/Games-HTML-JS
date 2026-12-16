@@ -71,3 +71,18 @@ test("all visual particle sources share a fixed cap and bounded cleanup", () => 
   assert.ok(!source.includes("particles.splice(replace,1)"));
   assert.ok(source.includes("particles[i]=particles[particles.length-1];particles.pop()"));
 });
+
+
+test("particle rendering is batched into reusable smoke and spark buffers", () => {
+  assert.match(source, /scene\.particleSmoke=\{data:new Float32Array\(particleCapacity\)/);
+  assert.match(source, /scene\.particleSparks=\{data:new Float32Array\(particleCapacity\)/);
+  assert.match(source, /gl\.bufferSubData\(gl\.ARRAY_BUFFER,0,m\.data\)/);
+  assert.match(source, /smokeMesh\.count=smokeCount\/9;sparkMesh\.count=sparkCount\/9/);
+  assert.match(source, /batches\.push\(batch\(smokeMesh,ID,2\)\)/);
+  assert.match(source, /batches\.push\(batch\(sparkMesh,ID,3\)\)/);
+  const renderStart = source.indexOf("function renderWorld(stamp)");
+  const renderEnd = source.indexOf("/* Проекционные метки", renderStart);
+  const render = source.slice(renderStart, renderEnd);
+  assert.doesNotMatch(render, /batches\.push\(batch\(scene\.particle,/,
+    "individual particles must not create individual draw calls");
+});
