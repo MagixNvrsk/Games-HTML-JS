@@ -88,14 +88,15 @@ $('wizard').onclick=()=>{
  snap();objects=[];roadPlan=[];terrainPatches=[];seed=7919;
  const S=size,roadHalf=Math.max(3.8,S*.038),spawnR=Math.max(15,S*.16);
  const baseA={x:-S*.72,z:S*.72},baseB={x:S*.72,z:-S*.72};
- const roadAxes=[-S*.5,0,S*.5],cellCenters=[-S*.75,-S*.25,S*.25,S*.75];
+ const roadAxes=[-S*.38,0,S*.38],cellCenters=[-S*.69,-S*.19,S*.19,S*.69];
  const nearBase=(x,z)=>Math.hypot(x-baseA.x,z-baseA.z)<spawnR||Math.hypot(x-baseB.x,z-baseB.z)<spawnR;
  const reservedRoad=(x,z,pad=0)=>roadAxes.some(v=>Math.abs(x-v)<roadHalf+pad)||roadAxes.some(v=>Math.abs(z-v)<roadHalf+pad);
  const radius=o=>o.type==='building'?Math.hypot((o.w||9)/2,(o.d||8)/2):o.type==='fence'?(o.len||9)/2:o.type==='custom'?(modelLibrary[o.modelIndex]?.radius||4)*(o.scale||1):o.r||3;
  const occupied=(x,z,r,gap=2)=>objects.some(o=>Math.hypot(o.x-x,o.z-z)<r+radius(o)+gap);
  const put=(type,x,z,extra={})=>{
-  if(Math.abs(x)>S-5||Math.abs(z)>S-5||nearBase(x,z)||reservedRoad(x,z,type==='building'?2.5:1))return null;
+  if(Math.abs(x)>S-5||Math.abs(z)>S-5||nearBase(x,z))return null;
   const baseR=type==='building'?6.4:type==='container'?7:type==='bunker'?5.5:type==='barrier'?3.8:type==='sandbags'?3.2:type==='barrel'?1.7:type==='crate'?2.1:type==='tree'?4.8:type==='rock'?3.2:type==='wreck'?4.2:type==='tower'?2:4;
+  if(type!=='barrel'&&type!=='crate'&&reservedRoad(x,z,baseR+1))return null;
   if(occupied(x,z,baseR,type==='building'?3:2))return null;
   add(type,x,z);const o=objects[objects.length-1];Object.assign(o,extra);return o;
  };
@@ -103,19 +104,19 @@ $('wizard').onclick=()=>{
  let houseCount=0;
  for(let iz=0;iz<4;iz++)for(let ix=0;ix<4;ix++){
   const cx=cellCenters[ix]*1,cz=cellCenters[iz]*1;
-  if(nearBase(cx,cz))continue;
+  if(nearBase(cx,cz)||(ix===0&&iz===0)||(ix===3&&iz===3))continue;
   const variation=(ix*3+iz*5)%4,dx=variation===0?-3.5:variation===1?3.5:0,dz=variation===2?-3.5:variation===3?3.5:0;
   const o=put('building',cx+dx,cz+dz,{w:variation===0?10:8.5,d:variation===1?10:8.5,h:4.5});
   if(o)houseCount++;
  }
  // Промышленные и военные сооружения также считаются крупными объектами.
- const industry={x:-S*.75,z:-S*.75};
+ const industry={x:-S*.69,z:-S*.69};
+ const fort={x:S*.69,z:S*.69};
  const large=[
-  ['container',industry.x-7,industry.z-7,{r:6}],
-  ['container',industry.x+8,industry.z-7,{r:6}],
-  ['bunker',industry.x+8,industry.z+8,{r:5}],
-  ['wreck',industry.x-8,industry.z+8,{r:3.8}],
-  ['barrier',industry.x+1,industry.z+15,{r:3.5}]
+  ['container',industry.x,industry.z,{r:6}],
+  ['wreck',industry.x+S*.15,industry.z+S*.15,{r:3.8}],
+  ['bunker',fort.x,fort.z,{r:5}],
+  ['barrier',fort.x-S*.15,fort.z+S*.15,{r:3.5}]
  ];
  for(const [type,x,z,props] of large)put(type,x,z,props);
  // ЭТАП 2. После зданий и крупных сооружений прокладываем дороги.
@@ -134,9 +135,9 @@ $('wizard').onclick=()=>{
  for(const x of roadAxes)addRoad(false,x,x===0?8.5:7);
  // ЭТАП 3. Меняем сам грунт: промплощадка и отдельная каменистая зона.
  const rect=(cx,cz,rx,rz)=>[[cx-rx,cz-rz],[cx+rx,cz-rz],[cx+rx,cz+rz],[cx-rx,cz+rz]];
- terrainPatches.push({type:'dirt',color:0x9b805d,points:rect(industry.x,industry.z,22,20)});
- terrainPatches.push({type:'rocky',color:0x777765,points:rect(S*.75,S*.75,S*.17,S*.15)});
- terrainPatches.push({type:'mud',color:0x80694f,points:rect(-S*.75,S*.25,S*.13,S*.11)});
+ terrainPatches.push({type:'dirt',color:0x9b805d,points:rect(industry.x,industry.z,Math.min(18,S*.18),Math.min(18,S*.18))});
+ terrainPatches.push({type:'rocky',color:0x777765,points:rect(fort.x,fort.z,Math.min(15,S*.15),Math.min(15,S*.15))});
+ terrainPatches.push({type:'mud',color:0x80694f,points:rect(-S*.69,S*.19,Math.min(11,S*.11),Math.min(10,S*.1))});
  const roadDistance=(x,z)=>{
   let best=Infinity;
   for(const r of roadPlan)for(let i=1;i<r.points.length;i++){
@@ -167,7 +168,7 @@ $('wizard').onclick=()=>{
   putSmall('rock',x,z,{r:2.2+rnd()*1.7});
  }
  // Укрытия и мешки — рядом с крупными объектами, но вне проезжей части.
- const tactical=[[-S*.25,-S*.25],[S*.25,-S*.25],[-S*.25,S*.25],[S*.25,S*.25],[-S*.75,S*.25],[S*.75,-S*.25]];
+ const tactical=[[-S*.54,S*.19],[S*.19,-S*.54],[-S*.54,-S*.19],[S*.19,S*.54],[-S*.69,S*.19],[S*.69,-S*.19]];
  for(let i=0;i<tactical.length;i++){
   const [x,z]=tactical[i];if(nearBase(x,z)||onRoad(x,z,2.5))continue;
   if(i%2===0)putSmall('sandbags',x,z,{r:3});
@@ -176,7 +177,7 @@ $('wizard').onclick=()=>{
  // Заборы — короткие границы дворов; ни один не пересекает дорогу.
  for(const z of cellCenters)for(const x of cellCenters){
   if(nearBase(x,z)||onRoad(x,z,4)||rnd()>.72)continue;
-  const horizontal=rnd()<.5,fx=x+(horizontal?0:8),fz=z+(horizontal?8:0);
+  const horizontal=rnd()<.5,fx=x+9.5,fz=z+9.5;
   putSmall('fence',fx,fz,{len:7,a:horizontal?0:Math.PI/2});
  }
  // Бочки и ящики — единственные объекты, которым разрешено находиться на дороге.
@@ -196,7 +197,7 @@ $('wizard').onclick=()=>{
  }
  // Участки укрытий и завалы рядом с промышленной зоной.
  for(let i=0;i<4;i++){
-  const x=industry.x+(i-1.5)*5,z=industry.z+S*.12;
+  const x=fort.x-S*.15+(i-1.5)*3,z=fort.z-S*.15;
   if(!onRoad(x,z,1.5))putSmall(i%2?'barrier':'sandbags',x,z,{r:i%2?3.5:3});
  }
  // Если пользователь импортировал собственные JSON-модели, мастер тоже включает каждую из них.
@@ -206,6 +207,15 @@ $('wizard').onclick=()=>{
    const x=(rnd()<.5?-1:1)*S*(.22+rnd()*.58),z=(rnd()-.5)*S*1.55;
    if(onRoad(x,z,2)||occupied(x,z,(modelLibrary[i].radius||4),2)||nearBase(x,z))continue;
    objects.push({type:'custom',x,z,modelIndex:i,scale:1,height:3,rotation:rnd()*360,elevation:0});placed=true;
+  }
+ }
+ // Гарантируем присутствие каждого штатного типа модели, даже если плотная планировка отклонила первые кандидаты.
+ for(const type of keys){
+  if(type==='towers'||objects.some(o=>o.type===type))continue;
+  for(let attempt=0;attempt<700&&!objects.some(o=>o.type===type);attempt++){
+   const x=(rnd()*2-1)*S*.91,z=(rnd()*2-1)*S*.91;
+   const extra=type==='building'?{w:9,d:8,h:4.5}:type==='tree'?{r:4.5}:type==='rock'?{r:3}:type==='crate'?{r:1.8}:type==='fence'?{len:8,a:rnd()*Math.PI}:type==='barrel'?{r:1.5}:type==='sandbags'?{r:3}:type==='barrier'?{r:3.5}:type==='container'?{r:6}:type==='bunker'?{r:5}:type==='wreck'?{r:3.5}:{};
+   putSmall(type,x,z,extra);
   }
  }
  // Башни — строго у баз, вне общей сетки препятствий.
