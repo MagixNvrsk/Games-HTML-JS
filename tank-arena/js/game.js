@@ -1570,9 +1570,18 @@ function scorePop(team){
   const el=$(team?"redScore":"blueScore");el.textContent=scores[team];
   el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")
 }
+function spawnPositions(half,team){
+  const points=team?[[1,-49],[-31,-47],[31,-48],[-44,-21],[37,-10],[-3,-25]]:[[0,45],[-29,46],[32,45],[-43,25],[33,24],[0,26]];
+  const scale=half/60;
+  return points.map(p=>[p[0]*scale,p[1]*scale])
+}
+function spawnProtected(x,z,half,pad=0){
+  const radius=Math.max(7.5,half*.085)+pad;
+  for(let team=0;team<2;team++)for(const p of spawnPositions(half,team))if(Math.hypot(x-p[0],z-p[1])<radius)return true;
+  return false
+}
 function respawnTank(t){
-  const spawnScale=HALF/60;
-  let positions=(t.team?[[1,-49],[-31,-47],[31,-48],[-44,-21],[37,-10],[-3,-25]]:[[0,45],[-29,46],[32,45],[-43,25],[33,24],[0,26]]).map(p=>[p[0]*spawnScale,p[1]*spawnScale]);
+  let positions=spawnPositions(HALF,t.team);
   let best=null,value=-Infinity;
   for(let p of positions){
     let x=p[0]+range(-2,2),z=p[1]+range(-2,2);
@@ -2289,7 +2298,9 @@ function generateRandomArena(half){
   const level={id:"generated-"+seedValue.toString(36),name:"Случайная арена",seed:seedValue,themeIndex:Math.floor(rnd()*THEMES.length),worldBounds:{min:-half,max:half},roads:[],terrainPatches:[],towers:[],buildings:[],trees:[],rocks:[],crates:[],fences:[],barrels:[],sandbags:[],barriers:[],containers:[],bunkers:[],wrecks:[],customModels:[]};
   const objects=[],roadHalf=Math.max(3.8,half*.038),spawnR=Math.max(15,half*.16),baseA={x:-half*.72,z:half*.72},baseB={x:half*.72,z:-half*.72};
   const axes=Array.from({length:roadCount},(_,i)=>roadCount===1?0:(i/(roadCount-1)*1.18-.59)*half);
-  const nearBase=(x,z)=>Math.hypot(x-baseA.x,z-baseA.z)<spawnR||Math.hypot(x-baseB.x,z-baseB.z)<spawnR;
+  // Защищаем не только базы, но и все реальные точки возрождения обеих команд.
+  // Так здания, деревья и укрытия не появляются прямо на танке после респавна.
+  const nearBase=(x,z)=>Math.hypot(x-baseA.x,z-baseA.z)<spawnR||Math.hypot(x-baseB.x,z-baseB.z)<spawnR||spawnProtected(x,z,half,2);
   const reservedRoad=(x,z,pad=0)=>axes.some(v=>Math.abs(x-v)<roadHalf+pad||Math.abs(z-v)<roadHalf+pad);
   const radius=o=>o.type==="building"?Math.max(o.w,o.d)*.42:o.r||3;
   const occupied=(x,z,r,gap=2)=>objects.some(o=>Math.hypot(o.x-x,o.z-z)<r+radius(o)+gap);
