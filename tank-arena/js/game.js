@@ -2396,7 +2396,7 @@ function generateRandomArena(half){
   }
   const pileSites=[[industry.x-9,industry.z+9],[-half*.42,-half*.42],[half*.42,half*.12],[-half*.12,half*.48]];
   for(let site=0;site<pileSites.length;site++){
-    const [px,pz]=pileSites[site];if(nearBase(px,pz,9)||onRoad(px,pz,9))continue;
+    const [px,pz]=pileSites[site];if(nearBase(px,pz,16)||onRoad(px,pz,9))continue;
     for(let row=0;row<2;row++)for(let col=0;col<3;col++){const x=px+(col-1)*2.05+(row%2)*.55,z=pz+(row-.5)*2.05;level.crates.push([x,z,1.8,0],[x+.08,z-.06,1.8,1.8]);if((col+row+site)%3!==0)level.crates.push([x-.04,z+.05,1.8,3.6])}
     for(let col=0;col<2;col++){const x=px+7+col*2.7,z=pz+(col%2)*1.2;level.barrels.push([x,z,1.5,0],[x+.08,z-.04,1.5,1.64]);if((site+col)%2===0)level.barrels.push([x-.05,z+.06,1.5,3.28])}
     for(let row=0;row<2;row++)for(let col=0;col<3;col++){const x=px+(col-1)*3.5,z=pz+6+row*2.6;level.sandbags.push([x,z,2.25,0],[x+.12,z-.08,2.25,2]);if((site+row+col)%2===0)level.sandbags.push([x-.08,z+.05,2.25,4])}
@@ -2404,7 +2404,7 @@ function generateRandomArena(half){
   // Если основные площадки попали на дорогу или в зону базы, ищем свободный сектор по сетке.
   let fallbackPile=null;
   for(let x=-half*.55;x<=half*.55&&!fallbackPile;x+=5)for(let z=-half*.55;z<=half*.55&&!fallbackPile;z+=5){
-    if(nearBase(x,z,10)||onRoad(x,z,10)||objects.some(o=>Math.hypot(o.x-x,o.z-z)<17))continue;
+    if(nearBase(x,z,16)||onRoad(x,z,10)||objects.some(o=>Math.hypot(o.x-x,o.z-z)<17))continue;
     fallbackPile={x,z}
   }
   if(!fallbackPile)fallbackPile={x:-half*.28,z:half*.28};
