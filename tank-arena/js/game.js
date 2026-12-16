@@ -678,7 +678,7 @@ function crate(x,z,size=1.85,base=0){
   }
 }
 function fence(x1,z1,x2,z2,n){
-  const mesh=new Mesh();let last=null,minX=Math.min(x1,x2),maxX=Math.max(x1,x2),minZ=Math.min(z1,z2),maxZ=Math.max(z1,z2);
+  const mesh=new Mesh();let last=null;
   for(let i=0;i<=n;i++){
     const x=lerp(x1,x2,i/n),z=lerp(z1,z2,i/n),h=range(1.11,1.36),c=pick([0x996638,0x956039,0x82542e]);
     mesh.box(x,h/2,z,.22,h,.22,c);mesh.box(x,h+.022,z,.235,.045,.235,0xd1a16a);
@@ -687,7 +687,7 @@ function fence(x1,z1,x2,z2,n){
   }
   const cx=(x1+x2)/2,cz=(z1+z2)/2,rx=Math.max(.55,hypot(x2-x1,z2-z1)/2+.22);
   const o={kind:"fence",x:cx,z:cz,h:1.42,yMin:0,hp:2,rShot:rx,alive:true,mesh:mesh.done(),shadow:null};
-  brk.push(o);o.solid={x:cx,z:cz,r:rx,h:1.42,box:false,brk:o};solids.push(o.solid);o.solid.brk=o;
+  brk.push(o);o.solid={x:cx,z:cz,w:Math.abs(x2-x1)/2+.22,d:Math.abs(z2-z1)/2+.22,h:1.42,box:true,brk:o};solids.push(o.solid);
   mapObjects.push({type:"fence",x:cx,z:cz,r:rx,brk:o})
 }
 function building(x,z,w,d,h,roof=0x496070){
