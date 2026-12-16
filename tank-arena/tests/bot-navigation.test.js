@@ -43,7 +43,7 @@ test("route keeps using the normal shortest-path branch when nodes are connected
 });
 
 test("bot steering contains a local obstacle-avoidance fallback instead of aiming at its own waypoint", () => {
-  assert.match(source, /Аварийный локальный обход[\s\S]*?if\(bestAngle===null\)/);
+  assert.match(source, /Локальный обход остаётся[\s\S]*?if\(bestAngle===null\)/);
   assert.match(source, /t\.waypoint&&hypot\(t\.x-t\.waypoint\.x,t\.z-t\.waypoint\.z\)>1\.8/);
 });
 
