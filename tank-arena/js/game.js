@@ -2059,7 +2059,7 @@ function botPositionPenalty(t,x,z){
   return penalty
 }
 function botSupportAssignment(t){
-  const injured=tanks.filter(a=>a.alive&&a.team===t.team&&a!==me&&
+  const injured=tanks.filter(a=>a.alive&&a.team===t.team&&
     (a.hp/(a.stats?.hp||100)<.42||a.engineDisabled>0||a.trackDisabled>0||a.criticalUntil>0));
   injured.sort((a,b)=>(a.hp/(a.stats?.hp||100))-(b.hp/(b.stats?.hp||100))||a.id-b.id);
   if(injured.includes(t)){
@@ -2208,6 +2208,10 @@ function stepBot(t,dt){
   const support=botSupportAssignment(t);
   const supportPoint=support?.role==="retreat"?botRetreatPoint(t,support.enemy):
     support?.role==="protect"?botGuardPoint(t,support.ally,support.enemy):null;
+  const supportAlly=support?.role==="retreat"?t:support?.ally||null;
+  if(t.supportRole!==(support?.role||null)||t.supportAlly!==supportAlly){
+    t.supportRole=support?.role||null;t.supportAlly=supportAlly;t.waypoint=null;t.pathTime=0
+  }
 
   t.flankTime=(t.flankTime||0)-dt;
   if(t.flankTarget!==other||t.flankTime<=0){
