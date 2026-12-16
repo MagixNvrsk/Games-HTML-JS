@@ -937,14 +937,14 @@ function tower(x,z,team){
 function addTuft(x,z,size,flowers=false){
   const col=pick(T.tufts);
   for(let i=0;i<5;i++){
-    let a=rand()*TAU,h=size*range(.56,1.25),xx=x+cos(a)*size*.3,zz=z+sin(a)*size*.3,w=size*range(.07,.16);
-    details.tri([xx-sin(a)*w,.026,zz+cos(a)*w],[xx+sin(a)*w,.026,zz-cos(a)*w],[xx+cos(a)*h*.47,h,zz+sin(a)*h*.47],tint(col,range(.91,1.22)),[cos(a),.68,sin(a)])
+    let a=rand()*TAU,h=size*range(.56,1.25),xx=x+cos(a)*size*.3,zz=z+sin(a)*size*.3,w=size*range(.07,.16),bladeY=terrainBaseAt(xx,zz);
+    details.tri([xx-sin(a)*w,bladeY+.026,zz+cos(a)*w],[xx+sin(a)*w,bladeY+.026,zz-cos(a)*w],[xx+cos(a)*h*.47,bladeY+h,zz+sin(a)*h*.47],tint(col,range(.91,1.22)),[cos(a),.68,sin(a)])
   }
   if(flowers&&T.flowers){
     let c=pick(T.flowers);
     for(let i=0;i<3;i++){
-      const xx=x+range(-.3,.3),zz=z+range(-.3,.3),h=size*range(.7,1.2);
-      details.tube([xx,h*.9,zz],[xx,h+.025,zz],.045,.085,5,c,true)
+      const xx=x+range(-.3,.3),zz=z+range(-.3,.3),h=size*range(.7,1.2),flowerY=terrainBaseAt(xx,zz);
+      details.tube([xx,flowerY+h*.9,zz],[xx,flowerY+h+.025,zz],.045,.085,5,c,true)
     }
   }
 }
@@ -1119,7 +1119,8 @@ function makeWorld(){
   for(let i=0;i<Math.round(390*areaScale);i++){
     let x=range(-HALF+1,HALF-1),z=range(-HALF+1,HALF-1),r=range(.09,.34);
     if(byRoad(x,z,-1))r*=.48;
-    details.tube([x,.012,z],[x+r*.09,r*.58+.035,z],r,r*.54,5,pick([0xa49c81,0x8b927f,0xb7b392,0x9e9d84]))
+    const groundY=terrainBaseAt(x,z);
+    details.tube([x,groundY+.012,z],[x+r*.09,groundY+r*.58+.035,z],r,r*.54,5,pick([0xa49c81,0x8b927f,0xb7b392,0x9e9d84]))
   }
   scene.ground=ground.done();scene.props=props.done();scene.details=details.done();scene.ambient=ambient.done();scene.hills=hills.done();
   scene.flag=[makeFlag(0),makeFlag(1)];
