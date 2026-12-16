@@ -127,3 +127,66 @@ test("shell damages an enemy tank at ordinary combat distance", () => {
   assert.equal(result.owner.damage, 36);
   assert.equal(result.shots.length, 0);
 });
+
+
+// Exercise the exact production 3D raycaster. The ray parameter is metres
+// along the horizontal direction; dy is vertical metres per horizontal metre.
+const raySource = source.slice(
+  source.indexOf("function raycastShot("),
+  source.indexOf("function stepShots(")
+);
+assert.ok(raySource.startsWith("function raycastShot("), "production raycastShot exists");
+const raycast = new Function(
+  "solids", "brk", "tanks", "abs", "sqrt", "cos", "sin", "HALF",
+  raySource + "; return raycastShot;"
+);
+
+function cast3D(solids, breakables, tanks, y = 1.5, dy = 0, limit = 30) {
+  const ray = raycast(solids, breakables, tanks, Math.abs, Math.sqrt, Math.cos, Math.sin, 60);
+  return ray({ x: 0, z: 0, y, dx: 0, dz: -1, dy, owner: { team: 0 } }, limit);
+}
+function makeSolid(kind, z, h, radius, box = false) {
+  const object = { kind, x: 0, z, h, yMin: 0, rShot: radius, hp: 1, alive: true };
+  const solid = box
+    ? { x: 0, z, w: radius, d: radius, h, box: true, brk: object }
+    : { x: 0, z, r: radius, h, box: false, brk: object };
+  object.solid = solid;
+  return { object, solid };
+}
+
+test("3D ray hits a barrel when the trajectory crosses its actual height", () => {
+  const barrel = makeSolid("barrel", -8, 1.64, .72);
+  const hit = cast3D([barrel.solid], [barrel.object], [], 1.5);
+  assert.equal(hit?.obj, barrel.object);
+  assert.ok(hit.q > 0 && hit.q < 20);
+});
+test("3D ray intersects tree canopy, not only its narrow trunk collider", () => {
+  const tree = makeSolid("tree", -8, 7, .9);
+  tree.solid.r = .28;
+  const hit = cast3D([tree.solid], [tree.object], [], 2.48);
+  assert.equal(hit?.obj, tree.object);
+});
+test("3D ray hits rocks and non-breakable building walls", () => {
+  const rock = { x: 0, z: -8, r: 1.5, h: 2.4, box: false };
+  const wall = { x: 0, z: -8, w: 1, d: .5, h: 8, box: true };
+  assert.equal(cast3D([rock], [], [], 2.48)?.obj, rock);
+  assert.equal(cast3D([wall], [], [], 2.48)?.obj, wall);
+});
+test("ray height matters: a level shell passes above a short crate, a descending shell hits it", () => {
+  const crate = makeSolid("crate", -8, 1.85, 1.1, true);
+  assert.equal(cast3D([crate.solid], [crate.object], [], 2.48, 0), null);
+  assert.equal(cast3D([crate.solid], [crate.object], [], 2.48, -.15)?.obj, crate.object);
+});
+test("nearest obstacle blocks a tank behind it", () => {
+  const crate = makeSolid("crate", -8, 1.85, 1.1, true);
+  const tank = { x: 0, z: -15, body: 0, team: 1, alive: true };
+  const hit = cast3D([crate.solid], [crate.object], [tank], 1.5);
+  assert.equal(hit?.obj, crate.object);
+  assert.equal(hit?.type, "object");
+});
+test("unobstructed 3D ray hits the oriented tank hitbox", () => {
+  const tank = { x: 0, z: -15, body: 0, team: 1, alive: true };
+  const hit = cast3D([], [], [tank], 2.48);
+  assert.equal(hit?.obj, tank);
+  assert.equal(hit?.type, "tank");
+});
