@@ -72,7 +72,7 @@ test("critical burst can replace low-priority particles without growing the arra
   assert.equal(particles.filter(p => p.priority === 2 && p.type !== "burst").length, 12);
 });
 
-test("module effects and ammunition detonation respect the shared adaptive particle cap", () => {
+test("module effects and ammunition detonation respect the shared particle cap", () => {
   particles.length = limit;
   api.emitDamageEffects(tank({ engineDisabled: 2, trackDisabled: 2, turretDisabled: 2 }), 1);
   api.ammoDetonation(tank());
