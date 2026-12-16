@@ -34,7 +34,7 @@ test("respawn and procedural placement share the same spawn coordinate source", 
   const generator = source.slice(source.indexOf("function generateRandomArena("), source.indexOf("function rebuildGeneratedMap("));
   assert.match(respawn, /let positions=spawnPositions\(HALF,t\.team\)/);
   assert.match(generator, /spawnProtected\(x,z,half,2\+pad\)/);
-  assert.match(generator, /const nearBase=\(x,z\)=>[\s\S]*spawnProtected/);
+  assert.match(generator, /const nearBase=\(x,z,pad=0\)=>[\s\S]*spawnProtected/);
 });
 
 
