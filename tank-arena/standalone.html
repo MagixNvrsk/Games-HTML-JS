@@ -1964,7 +1964,7 @@ function brkRay(x,z,dx,dz,limit,y,dy=0){
   }
   return hit?{q:Math.max(0,best),o:hit}:null
 }
-const PARTICLE_LIMIT=engine.software?34:88;
+const PARTICLE_LIMIT=72;
 function addParticle(p,priority=0){
   p.priority=priority;
   if(particles.length>=PARTICLE_LIMIT){
