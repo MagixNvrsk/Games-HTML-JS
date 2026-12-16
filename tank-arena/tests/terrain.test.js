@@ -123,3 +123,24 @@ test("navigation rejects steep terrain edges and penalizes rougher traversable s
   assert.ok(gentle.terrainEdgeCost({x:0,z:0},{x:3,z:0})>flat.terrainEdgeCost({x:0,z:0},{x:3,z:0}));
   assert.equal(steep.terrainEdgeCost({x:0,z:0},{x:3,z:0}),Infinity);
 });
+
+
+test("generated ponds are impassable except across their bridge corridors", () => {
+  assert.match(source, /function bridgeContains\(x,z,bridge\)/);
+  assert.match(source, /function isWaterAt\(x,z\)/);
+  assert.match(source, /function waterEdgeClear\(a,b\)/);
+  assert.match(source, /if\(isWaterAt\(x,z\)\)return true/);
+  assert.match(source, /waterEdgeClear\(n,q\)/);
+  assert.match(source, /scene\.water=waterMesh\.done\(\);scene\.bridges=bridgeMesh\.done\(\)/);
+  const start=source.indexOf("function bridgeContains(x,z,bridge){");
+  const end=source.indexOf("\nfunction terrainRawHeightAt",start);
+  assert.ok(start>=0&&end>start);
+  const helpers=new Function("bridges","waterBodies","hypot",
+    source.slice(start,end)+";return {bridgeContains,isBridgeAt,isWaterAt,waterEdgeClear};");
+  const body={x:0,z:0,r:10},bridge={x:0,z:0,length:27,width:4.8,rotation:0};
+  const water=helpers([bridge],[body],Math.hypot);
+  assert.equal(water.isWaterAt(5,5),true,"water outside the bridge corridor is blocked");
+  assert.equal(water.isWaterAt(0,0),false,"the bridge deck is traversable");
+  assert.equal(water.waterEdgeClear({x:-12,z:0},{x:12,z:0}),true,"path along bridge stays clear");
+  assert.equal(water.waterEdgeClear({x:0,z:-12},{x:0,z:12}),false,"path crossing open water is blocked");
+});
