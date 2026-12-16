@@ -588,7 +588,6 @@ window.TANK_ARENA_THEMES.push(
 
 </script>
 <script>
-
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
@@ -599,6 +598,7 @@ const hud=$("hud"),ctx=hud.getContext("2d"),mini=$("minimap"),miniCtx=mini.getCo
 const CONFIG=window.TANK_ARENA_CONFIG;
 if(!CONFIG)throw new Error("Не загружен js/config.js");
 let HALF=CONFIG.worldHalfSize;
+let terrainFeatures=[];
 const {scoreLimit:GOAL,roundDurationSeconds:ROUND,reloadSeconds:RELOAD,randomSeed}=CONFIG;
 /* Классы техники отличаются живучестью, скоростью, перезарядкой и баллистикой. */
 const TANK_CLASSES={
@@ -1166,11 +1166,53 @@ function makeSky(){
   }
   scene.dome=dome.done();scene.clouds=clouds.done();scene.mountains=sky.done()
 }
+function configureTerrain(seedValue,half){
+  let state=(Number(seedValue)||randomSeed)>>>0;
+  const next=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
+  terrainFeatures=[];
+  for(let i=0;i<7;i++){
+    let x=(next()-.5)*half*1.35,z=(next()-.5)*half*1.35;
+    // Keep the team spawn areas nearly flat.
+    if(Math.hypot(x+half*.72,z-half*.72)<half*.2||Math.hypot(x-half*.72,z+half*.72)<half*.2)continue;
+    terrainFeatures.push({x,z,r:half*(.17+next()*.09),h:.28+next()*.46});
+  }
+}
+function terrainHeightAt(x,z){
+  let y=.105*sin(x*.031+z*.019)+.085*cos(z*.027-x*.023);
+  for(const hill of terrainFeatures){
+    const dx=x-hill.x,dz=z-hill.z,d2=(dx*dx+dz*dz)/(hill.r*hill.r);
+    if(d2<5.5)y+=hill.h*Math.exp(-d2*1.18);
+  }
+  return y
+}
+function terrainSlopeAt(x,z){
+  const e=.8,dx=(terrainHeightAt(x+e,z)-terrainHeightAt(x-e,z))/(2*e),
+    dz=(terrainHeightAt(x,z+e)-terrainHeightAt(x,z-e))/(2*e);
+  return Math.hypot(dx,dz)
+}
+function terrainNormalAt(x,z){
+  const e=.8,dx=(terrainHeightAt(x+e,z)-terrainHeightAt(x-e,z))/(2*e),
+    dz=(terrainHeightAt(x,z+e)-terrainHeightAt(x,z-e))/(2*e);
+  const n=norm([-dx,1,-dz]);return n
+}
+function terrainBlocksLine(a,b,height){
+  if(height<=.2)return false;
+  const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),steps=Math.ceil(d/2.5);
+  const start=terrainHeightAt(a.x,a.z),end=terrainHeightAt(b.x,b.z);
+  for(let i=1;i<steps;i++){
+    const t=i/steps,x=a.x+dx*t,z=a.z+dz*t,lineY=lerp(start,end,t)+height;
+    if(terrainHeightAt(x,z)>lineY-.16)return true
+  }
+  return false
+}
 function makeGround(){
   const N=Math.max(34,Math.ceil(HALF*2/4)),size=HALF*2/N,rows=[];
   for(let j=0;j<=N;j++){
     let row=[];
-    for(let i=0;i<=N;i++)row.push([(i-N/2)*size+range(-1.23,1.23),0,(j-N/2)*size+range(-1.23,1.23)]);
+    for(let i=0;i<=N;i++){
+      const x=(i-N/2)*size+range(-1.23,1.23),z=(j-N/2)*size+range(-1.23,1.23);
+      row.push([x,terrainHeightAt(x,z),z])
+    }
     rows.push(row)
   }
   function grassCol(x,z){
@@ -1179,12 +1221,13 @@ function makeGround(){
   }
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){
     let a=rows[j][i],b=rows[j][i+1],c=rows[j+1][i+1],d=rows[j+1][i];
-    ground.tri(a,b,c,grassCol(a[0],a[2]),UP);ground.tri(a,c,d,grassCol(c[0],c[2]),UP)
+    ground.tri(a,b,c,grassCol(a[0],a[2]),terrainNormalAt((a[0]+b[0]+c[0])/3,(a[2]+b[2]+c[2])/3));
+    ground.tri(a,c,d,grassCol(c[0],c[2]),terrainNormalAt((a[0]+c[0]+d[0])/3,(a[2]+c[2]+d[2])/3))
   }
   // Пользовательские грунтовые зоны уровня (грязь, каменистые площадки и т.п.).
   for(const patch of terrainPatches){
     if(!patch||!Array.isArray(patch.points)||patch.points.length<3)continue;
-    const pts=patch.points.map(v=>[Number(v[0]),.009,Number(v[1])]);
+    const pts=patch.points.map(v=>[Number(v[0]),terrainHeightAt(Number(v[0]),Number(v[1]))+.012,Number(v[1])]);
     let color=Number(patch.color);
     if(!Number.isFinite(color))color=patch.type==="rocky"?0x777765:patch.type==="mud"?0x80694f:0x9b805d;
     for(let i=1;i<pts.length-1;i++){
@@ -1198,7 +1241,7 @@ function makeGround(){
     for(let i=0;i<p.length;i++){
       const [x,z]=p[i],prev=p[Math.max(0,i-1)],next=p[Math.min(p.length-1,i+1)];
       let dx=next[0]-prev[0],dz=next[1]-prev[1],len=hypot(dx,dz)||1;
-      let nx=dz/len,nz=-dx/len,rad=road.w*roadScale*.5*(1+.035*sin(i*.3)),y=.014+ri*.004;
+      let nx=dz/len,nz=-dx/len,rad=road.w*roadScale*.5*(1+.035*sin(i*.3)),y=terrainHeightAt(x,z)+.014+ri*.004;
       function pt(a,dy=0){return [x+nx*a,y+dy,z+nz*a]}
       let line=[-1.12,-.97,-.66,-.17,.32,.69,.97,1.12].map((f,j)=>pt((f+range(-.041,.041))*rad));
       let tracks=[pt(-1.71,.002),pt(-1.2,.002),pt(1.2,.002),pt(1.71,.002)];
@@ -1577,7 +1620,7 @@ function makeWorld(){
   const level=validateLevel(currentLevel);
   roads=Array.isArray(level.roads)&&level.roads.length?level.roads.map(r=>({w:Number(r.width)*60/HALF,p:r.points.map(v=>[Number(v[0])*60/HALF,Number(v[1])*60/HALF])})):DEFAULT_ROADS;
   terrainPatches=Array.isArray(level.terrainPatches)?level.terrainPatches:[];
-  makeSky();makeGround();
+  configureTerrain(level.seed??randomSeed,HALF);makeSky();makeGround();
   for(const a of level.towers||[])tower(...a);
   for(const a of level.buildings||[])building(...a);
   for(const a of level.trees||[])tree(...a);
@@ -1904,6 +1947,7 @@ function drawMap(g,big=false){
 /* Столкновения и навигация игровых машин. */
 function blocked(x,z,pad){
   if(abs(x)>HALF-pad||abs(z)>HALF-pad)return true;
+  if(terrainSlopeAt(x,z)>.24)return true;
   for(let o of solids){
     if(o.box){
       let dx=Math.max(abs(x-o.x)-o.w,0),dz=Math.max(abs(z-o.z)-o.d,0);
@@ -2058,7 +2102,7 @@ function rayObstacles(x,z,dx,dz,limit,pad=0,height=1.7){
 function clearLine(a,b,pad=0,h=1.65){
   const dx=b.x-a.x,dz=b.z-a.z,d=hypot(dx,dz);
   if(d<.01)return true;
-  return rayObstacles(a.x,a.z,dx/d,dz/d,d,pad,h)>d-.03
+  return !terrainBlocksLine(a,b,h)&&rayObstacles(a.x,a.z,dx/d,dz/d,d,pad,h)>d-.03
 }
 let GRID=40,CELL=120/GRID;
 let nodes=[],navComponents=new Int32Array(0),navComponentSizes=[];
@@ -2445,10 +2489,10 @@ function shoot(t,botTarget=null){
   const dx=sin(angle),dz=-cos(angle);
   /* Снаряд появляется у среза ствола, а не внутри корпуса.
      Иначе ближняя геометрия/камера успевала скрыть его до первого кадра. */
-  const muzzle=5.12,sy=2.48;
+  const muzzle=5.12,groundY=terrainHeightAt(t.x,t.z),sy=groundY+2.48;
   /* Точка появления строго у дула. Любое препятствие, включая объект,
      внутри среза, будет найдено единым 3D raycast на первом шаге полёта. */
-  const sx=t.x+dx*5.15,sz=t.z+dz*5.15,shotY=2.48;
+  const sx=t.x+dx*5.15,sz=t.z+dz*5.15,shotY=groundY+2.48;
   const penetration=t.stats?.penetration||SHELL_PENETRATION[t.tankClass]||118;
   if(t!==me&&botTarget){
     t.repositionTarget=botTarget;
@@ -2548,10 +2592,23 @@ function raycastShot(b,limit){
     const enter=hullHit===null?turretHit:turretHit===null?hullHit:Math.min(hullHit,turretHit);
     if(enter!==null&&enter<best){best=enter;result={q:enter,obj:t,breakable:false,type:"tank"}}
   }
-  /* Земля тоже является поверхностью столкновения для нисходящего выстрела. */
-  if(dy< -1e-9){
-    const q=(.045-b.y)/dy;
-    if(q>=0&&q<=limit&&q<best){best=q;result={q,obj:null,breakable:false,type:"ground"}}
+  /* Проверяем пересечение с реальным профилем грунта, в том числе при выстреле
+     почти горизонтально в склон. Шаг ограничен 0.7 м, затем уточняем точку. */
+  let previous=0,previousClear=b.y-terrainHeightAt(b.x,b.z)-.045;
+  const samples=Math.max(1,Math.ceil(limit/.7));
+  for(let i=1;i<=samples;i++){
+    const q=limit*i/samples,x=b.x+dx*q,z=b.z+dz*q,y=b.y+dy*q;
+    const clearance=y-terrainHeightAt(x,z)-.045;
+    if(clearance<=0&&previousClear>0){
+      let lo=previous,hi=q;
+      for(let k=0;k<6;k++){
+        const mid=(lo+hi)*.5,mx=b.x+dx*mid,mz=b.z+dz*mid,my=b.y+dy*mid;
+        if(my-terrainHeightAt(mx,mz)-.045>0)lo=mid;else hi=mid
+      }
+      if(hi<best){best=hi;result={q:hi,obj:null,breakable:false,type:"ground"}}
+      break
+    }
+    previous=q;previousClear=clearance
   }
   return result
 }
@@ -2635,6 +2692,8 @@ function stepPlayer(dt){
   if(t.engineDisabled>0||t.trackDisabled>0)targetSpeed=0;
   t.speed=lerp(t.speed,targetSpeed,1-Math.exp(-dt*(targetSpeed===0?6.4:4.7)));
   if(abs(t.speed)<.02)t.speed=0;
+  const grade=(terrainHeightAt(t.x+sin(t.body),t.z-cos(t.body))-terrainHeightAt(t.x,t.z));
+  t.speed*=clamp(1-grade*.62,.78,1.08);
   t.x+=sin(t.body)*t.speed*dt;t.z-=cos(t.body)*t.speed*dt;
   if((keys.Space||mouseDown||fireHeld||padFire||fireQueue>0)&&t.cd<=0){
     shoot(t);fireQueue=0
@@ -2933,6 +2992,8 @@ function stepBot(t,dt){
   if(t.engineDisabled>0||t.trackDisabled>0)want=0;
   want*=((t.stats?.botSpeed||5.2)/5.2);
   t.speed=lerp(t.speed,want*Math.max(.16,cos(wrap(moveAngle-t.body))),1-Math.exp(-dt*3.15));
+  const grade=(terrainHeightAt(t.x+sin(t.body),t.z-cos(t.body))-terrainHeightAt(t.x,t.z));
+  t.speed*=clamp(1-grade*.62,.78,1.08);
   t.x+=sin(t.body)*t.speed*dt;t.z-=cos(t.body)*t.speed*dt
 }
 function simulate(dt){
@@ -3009,12 +3070,12 @@ function currentCamera(){
     if(!me.alive){d=13.3;yaw=me.gun+(3.6-me.dead)*.12}
     const ray=rayObstacles(me.x,me.z,-sin(yaw),cos(yaw),d+.5,.25,5.1);
     d=clamp(ray-.5,5.1,d);
-    let y=me.alive?3.06+d*.306:9;
+    let y=terrainHeightAt(me.x,me.z)+(me.alive?3.06+d*.306:9);
     let p=-Math.atan2(y-1.38,d+17)+look*.66;
     if(d<10)p-=.022*(10-d);
     return makeCamera([me.x-sin(yaw)*d,y+bob*.045*sin(worldTime*10),me.z+cos(yaw)*d],yaw,p,false,tangent)
   }
-  return makeCamera([me.x,3.18+bob*.066*sin(worldTime*12.8),me.z],yaw,pitch,false,tangent)
+  return makeCamera([me.x,terrainHeightAt(me.x,me.z)+3.18+bob*.066*sin(worldTime*12.8),me.z],yaw,pitch,false,tangent)
 }
 function shotModel(x,y,z,angle,dy){
   const c=cos(angle),s=sin(angle),p=Math.atan(dy),cp=cos(p),sp=sin(p);
@@ -3050,16 +3111,16 @@ function renderWorld(stamp){
   if(scene.breakableShadows&&scene.breakableShadows.count)batches.push(batch(scene.breakableShadows,ID,4));
   batches.push(batch(scene.ambient,ID,4));
   if(!editorPreview){
-  for(let t of tanks)if(t.alive)batches.push(batch(scene.tankAO,model(t.x,0,t.z,t.body,t.stats?.scale||1),4));
+  for(let t of tanks)if(t.alive)batches.push(batch(scene.tankAO,model(t.x,terrainHeightAt(t.x,t.z),t.z,t.body,t.stats?.scale||1),4));
   for(let t of tanks){
     if(!t.alive)continue;
     const mesh=scene.tanks[t===me?2:t.team];
     let hide=t===me&&mode===2;
     let c=t.flash>0?[1.82,1.41,1.31]:t.inv>0&&started?[1.03,1.13,1.17]:WHITE;
     const recoil=t.recoil*.47;
-    batches.push(batch(mesh.body,model(t.x,0,t.z,t.body,t.stats?.scale||1),0,c,true,hide));
-    batches.push(batch(mesh.turret,model(t.x,0,t.z,t.gun,t.stats?.scale||1),0,c,true,hide));
-    batches.push(batch(mesh.barrel,model(t.x-sin(t.gun)*recoil,0,t.z+cos(t.gun)*recoil,t.gun,t.stats?.scale||1),0,c,true,hide))
+    batches.push(batch(mesh.body,model(t.x,terrainHeightAt(t.x,t.z),t.z,t.body,t.stats?.scale||1),0,c,true,hide));
+    batches.push(batch(mesh.turret,model(t.x,terrainHeightAt(t.x,t.z),t.z,t.gun,t.stats?.scale||1),0,c,true,hide));
+    batches.push(batch(mesh.barrel,model(t.x-sin(t.gun)*recoil,terrainHeightAt(t.x,t.z),t.z+cos(t.gun)*recoil,t.gun,t.stats?.scale||1),0,c,true,hide))
   }
   for(let b of shots){
     batches.push(batch(scene.shot,shotModel(b.x,b.y,b.z,b.angle,b.dy),3))
@@ -3113,7 +3174,7 @@ function drawMarker(t){
   if(!t.alive||t===me)return;
   let d=hypot(t.x-me.x,t.z-me.z);
   if(!camera.ortho&&(d>71||!clearLine({x:camera.e[0],z:camera.e[2]},t,0,3.12)))return;
-  const p=project(t.x,3.68,t.z);
+  const p=project(t.x,terrainHeightAt(t.x,t.z)+3.68,t.z);
   if(!p||p.x<15||p.x>W-15||p.y<0||p.y>H+10)return;
   let s=uiScale;
   let x=p.x,y=p.y;
