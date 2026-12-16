@@ -1964,10 +1964,23 @@ function brkRay(x,z,dx,dz,limit,y,dy=0){
   }
   return hit?{q:Math.max(0,best),o:hit}:null
 }
-const PARTICLE_LIMIT=180;
+const PARTICLE_LIMIT=engine.software?34:88;
 function addParticle(p,priority=0){
-  if(particles.length>=PARTICLE_LIMIT){let replace=-1;for(let i=0;i<particles.length;i++){const q=particles[i];if(q.dust){replace=i;break}if(priority>0&&q.smoke&&replace<0)replace=i;}if(replace<0)return false;particles.splice(replace,1);}
-  particles.push(p);return true;
+  p.priority=priority;
+  if(particles.length>=PARTICLE_LIMIT){
+    let replace=-1;
+    for(let i=0;i<particles.length;i++)if(particles[i].dust){replace=i;break}
+    if(replace<0&&priority>0){
+      for(let i=0;i<particles.length;i++){
+        const q=particles[i];
+        if(q.smoke&&(q.priority||0)<=priority){replace=i;break}
+      }
+    }
+    if(replace<0)return false;
+    particles[replace]=p;
+    return true
+  }
+  particles.push(p);return true
 }
 function shards(o,imp=1){
   const wood=o.kind==="tree";
@@ -2258,7 +2271,7 @@ function respawnTank(t){
   if(t===me){look=0;shake=hurt=0;pointer.valid=false;announce("Защита после возрождения",1.7);soundFx("start",.55)}
 }
 function burst(x,y,z,scale,large=false){
-  let count=large?32:13;
+  let count=large?22:9;
   for(let i=0;i<count;i++){
     const a=rand()*TAU,s=range(1,6)*scale,smoke=i%3===0;
     addParticle({x:x+range(-.22,.22),y:y+range(0,.5),z:z+range(-.22,.22),
@@ -2273,12 +2286,12 @@ function dust(t){
 }
 function ammoDetonation(t){
   const p={x:t.x-sin(t.gun)*.72,y:3.08,z:t.z+cos(t.gun)*.72};
-  if(particles.length<DAMAGE_FX_LIMIT)burst(t.x,1.9,t.z,1.7,true);
-  for(let i=0;i<18&&particles.length<240;i++){
+  burst(t.x,1.9,t.z,1.7,true);
+  for(let i=0;i<12;i++){
     const a=rand()*TAU,v=range(2.4,6.2);
     addParticle({x:p.x+range(-.35,.35),y:p.y+range(-.2,.25),z:p.z+range(-.35,.35),
       vx:cos(a)*v,vy:range(2.2,5.8),vz:sin(a)*v,age:0,life:range(.32,.68),size:range(.2,.38),
-      c:pick([0xffd34f,0xff8a24,0xffe6a1]),smoke:false,rot:rand()*TAU});
+      c:pick([0xffd34f,0xff8a24,0xffe6a1]),smoke:false,rot:rand()*TAU},2);
   }
 }
 const DAMAGE_FX_LIMIT=PARTICLE_LIMIT;
@@ -2287,28 +2300,28 @@ function emitDamageEffects(t,dt){
   if(!t.damageFx)t.damageFx={engine:0,track:0,turret:0};
   const emit=(kind,interval)=>{
     t.damageFx[kind]+=dt;
-    while(t.damageFx[kind]>=interval){
-      t.damageFx[kind]-=interval;
-      if(particles.length>=DAMAGE_FX_LIMIT)break;
-      const side=rand()<.5?-1:1,body=t.body||0;
-      if(kind==="engine"){
-        addParticle({x:t.x-sin(body)*1.78+range(-.2,.2),y:2.05,z:t.z+cos(body)*1.78+range(-.2,.2),
-          vx:range(-.22,.22),vy:range(.72,1.35),vz:range(-.22,.22),age:0,life:range(1.05,1.55),
-          size:range(.3,.48),c:pick([0x454d50,0x596064,0x343b40]),smoke:true,rot:rand()*TAU});
-      }else if(kind==="track"){
-        addParticle({x:t.x+cos(body)*side*1.94,y:.34,z:t.z+sin(body)*side*1.94,
-          vx:range(-.7,.7),vy:range(1.2,2.7),vz:range(-.7,.7),age:0,life:range(.16,.31),
-          size:range(.1,.19),c:pick([0xff9b32,0xffd05a,0xb9c5ca]),smoke:false,rot:rand()*TAU});
-      }else{
-        addParticle({x:t.x+range(-.55,.55),y:2.72,z:t.z+range(-.55,.55),
-          vx:range(-.45,.45),vy:range(.9,2),vz:range(-.45,.45),age:0,life:range(.2,.38),
-          size:range(.11,.2),c:pick([0xffa43b,0xffd05a,0x9caab0]),smoke:false,rot:rand()*TAU});
-      }
+    if(t.damageFx[kind]<interval)return;
+    // Один эмиттер создаёт не более одной частицы за шаг симуляции:
+    // длинный кадр не должен запускать пачку догоняющих эмиссий.
+    t.damageFx[kind]%=interval;
+    const side=rand()<.5?-1:1,body=t.body||0;
+    if(kind==="engine"){
+      addParticle({x:t.x-sin(body)*1.78+range(-.2,.2),y:2.05,z:t.z+cos(body)*1.78+range(-.2,.2),
+        vx:range(-.22,.22),vy:range(.72,1.35),vz:range(-.22,.22),age:0,life:range(1.05,1.55),
+        size:range(.3,.48),c:pick([0x454d50,0x596064,0x343b40]),smoke:true,rot:rand()*TAU},1);
+    }else if(kind==="track"){
+      addParticle({x:t.x+cos(body)*side*1.94,y:.34,z:t.z+sin(body)*side*1.94,
+        vx:range(-.7,.7),vy:range(1.2,2.7),vz:range(-.7,.7),age:0,life:range(.16,.31),
+        size:range(.1,.19),c:pick([0xff9b32,0xffd05a,0xb9c5ca]),smoke:false,rot:rand()*TAU},1);
+    }else{
+      addParticle({x:t.x+range(-.55,.55),y:2.72,z:t.z+range(-.55,.55),
+        vx:range(-.45,.45),vy:range(.9,2),vz:range(-.45,.45),age:0,life:range(.2,.38),
+        size:range(.11,.2),c:pick([0xffa43b,0xffd05a,0x9caab0]),smoke:false,rot:rand()*TAU},1);
     }
   };
-  if(t.engineDisabled>0)emit("engine",.42);
-  if(t.trackDisabled>0)emit("track",.24);
-  if(t.turretDisabled>0)emit("turret",.31);
+  if(t.engineDisabled>0)emit("engine",.62);
+  if(t.trackDisabled>0)emit("track",.4);
+  if(t.turretDisabled>0)emit("turret",.48);
 }
 function hitTank(t,by,amount,shotX=0,shotZ=0,impact={}){
   if(!t.alive||t.inv>0)return null;
@@ -2926,8 +2939,11 @@ function simulate(dt){
     pushOut(t);
     t.vx=(t.x-ox)/dt;t.vz=(t.z-oz)/dt;
     t.dust-=dt;
-    if(t.dust<0&&abs(t.speed)>2.8){dust(t);t.dust=.13}
-    if(t.hp<30&&rand()<dt*2.2)addParticle({x:t.x,y:3.1,z:t.z,vx:range(-.4,.4),vz:range(-.4,.4),vy:range(.9,1.7),age:0,life:1.4,size:.46,c:0x515860,smoke:true,rot:rand()*TAU})
+    if(t.dust<0&&abs(t.speed)>2.8){dust(t);t.dust=.24}
+    if(t.hp<30){
+      t.criticalFx=(t.criticalFx||0)+dt;
+      if(t.criticalFx>=.9){t.criticalFx%=.9;addParticle({x:t.x,y:3.1,z:t.z,vx:range(-.4,.4),vz:range(-.4,.4),vy:range(.9,1.7),age:0,life:1.4,size:.46,c:0x515860,smoke:true,rot:rand()*TAU},.5)}
+    }else t.criticalFx=0
   }
   for(let i=0;i<tanks.length;i++){
     let a=tanks[i];if(!a.alive)continue;
@@ -3034,6 +3050,8 @@ function renderWorld(stamp){
     batches.push(batch(scene.shot,shotModel(b.x,b.y,b.z,b.angle,b.dy),3))
   }
   for(let p of particles){
+    const screen=project(p.x,p.y,p.z);
+    if(!screen||screen.x<-24||screen.x>W+24||screen.y<-24||screen.y>H+24)continue;
     let f=p.age/p.life,s=p.size*(p.smoke?(1-f)*(.8+f*2.4):1-f*.9);
     batches.push(batch(scene.particle,model(p.x,p.y,p.z,p.rot+p.age*3,s),p.smoke?2:3,rgb(p.c)))
   }
