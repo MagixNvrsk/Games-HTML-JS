@@ -1043,8 +1043,6 @@ const brk=[];
 let breakableBatchDirty=true;
 const THEMES=window.TANK_ARENA_THEMES;
 if(!Array.isArray(THEMES)||THEMES.length<7)throw new Error("Не загружены семь тем биомов из js/themes.js");
-const BIOME_THEME_INDEX={village:0,mixed:3,forest:4,city:5,industrial:6,desert:2,snow:1};
-function themeIndexForMapType(type){return BIOME_THEME_INDEX[type]??0}
 let themeIndex=0,T=THEMES[0],levelIndex=0,currentLevel=null;
 function validateLevel(level){
   if(!level||typeof level.id!=="string"||typeof level.name!=="string")throw new Error("Уровень должен иметь id и name");
@@ -3230,6 +3228,7 @@ function changeMode(next){
 
 
 function generateRandomArena(half){
+  const themeIndexForMapType=type=>({village:0,mixed:3,forest:4,city:5,industrial:6,desert:2,snow:1})[type]??0;
   const seedValue=(Math.random()*4294967296)>>>0;let s=seedValue;
   const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296};
   const between=(a,b)=>a+(b-a)*rnd(),choose=a=>a[Math.floor(rnd()*a.length)];
