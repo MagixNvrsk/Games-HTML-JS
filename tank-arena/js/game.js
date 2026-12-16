@@ -680,7 +680,7 @@ function crate(x,z,size=1.85,base=0){
 function fence(x1,z1,x2,z2,n){
   const mesh=new Mesh();let last=null,minX=Math.min(x1,x2),maxX=Math.max(x1,x2),minZ=Math.min(z1,z2),maxZ=Math.max(z1,z2);
   for(let i=0;i<=n;i++){
-    const x=lerp(x1,z1,i/n),z=lerp(z1,z2,i/n),h=range(1.11,1.36),c=pick([0x996638,0x956039,0x82542e]);
+    const x=lerp(x1,x2,i/n),z=lerp(z1,z2,i/n),h=range(1.11,1.36),c=pick([0x996638,0x956039,0x82542e]);
     mesh.box(x,h/2,z,.22,h,.22,c);mesh.box(x,h+.022,z,.235,.045,.235,0xd1a16a);
     if(last)for(let y of [.43,.91])mesh.beam([last[0],y,last[1]],[x,y,z],.13,.16,0xb47b46);
     last=[x,z]
