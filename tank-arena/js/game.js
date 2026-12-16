@@ -2194,11 +2194,12 @@ function drawEffects(){
 let oldHP=-1,oldTimer="",oldSpeed=-1,oldReload="",oldKills=-1;
 function updateHUD(force=false){
   if(!me)return;
-  let h=clamp(Math.ceil(me.hp),0,100);
+  const maxHp=me.stats?.hp||100,segment=maxHp/10;
+  let h=clamp(Math.ceil(me.hp),0,maxHp);
   if(force||h!==oldHP){
-    oldHP=h;$("hpValue").textContent=h;
-    $("status").classList.toggle("low",h<=30&&h>0);
-    hpSegments.forEach((bar,i)=>bar.style.width=clamp(h-i*10,0,10)*10+"%")
+    oldHP=h;$("hpValue").textContent=h;$("hpMax").textContent="/ "+maxHp;
+    $("status").classList.toggle("low",h<=maxHp*.3&&h>0);
+    hpSegments.forEach((bar,i)=>bar.style.width=clamp(h-i*segment,0,segment)/segment*100+"%")
   }
   let speed=me.alive?Math.round(abs(me.speed)*3.6):0;
   if(force||speed!==oldSpeed){oldSpeed=speed;$("speed").textContent=speed}
