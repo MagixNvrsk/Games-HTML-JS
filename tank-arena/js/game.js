@@ -2386,35 +2386,46 @@ function botPositionPenalty(t,x,z){
   }
   return penalty
 }
+let supportAssignments=new Map(),supportAssignmentsAt=-Infinity;
+function refreshSupportAssignments(){
+  const injuredByTeam=[[],[]],next=new Map();
+  for(const ally of tanks){
+    if(!ally.alive)continue;
+    const maxHp=ally.stats?.hp||100;
+    if(ally.hp/maxHp<.42||ally.engineDisabled>0||ally.trackDisabled>0||ally.criticalUntil>0)
+      injuredByTeam[ally.team].push(ally)
+  }
+  for(let team=0;team<2;team++){
+    const injured=injuredByTeam[team];
+    injured.sort((a,b)=>(a.hp/(a.stats?.hp||100))-(b.hp/(b.stats?.hp||100))||a.id-b.id);
+    const claimed=new Set();
+    for(const ally of injured){
+      let enemy=null,threat=Infinity;
+      for(const e of tanks)if(e.alive&&e.team!==team){
+        const d=hypot(e.x-ally.x,e.z-ally.z);
+        if(d<threat){threat=d;enemy=e}
+      }
+      if(ally!==me&&enemy&&threat<43)next.set(ally,{role:"retreat",ally,enemy});
+      if(!enemy||threat>43)continue;
+      let protector=null,distance=Infinity;
+      for(const candidate of tanks){
+        if(!candidate.alive||candidate.team!==team||candidate===ally||candidate===me||claimed.has(candidate))continue;
+        if(candidate.hp/(candidate.stats?.hp||100)<.42||candidate.engineDisabled>0||candidate.trackDisabled>0)continue;
+        const d=hypot(candidate.x-ally.x,candidate.z-ally.z);
+        if(d<distance||(d===distance&&candidate.id<(protector?.id??Infinity))){distance=d;protector=candidate}
+      }
+      if(protector)claimed.add(protector);
+      if(protector)next.set(protector,{role:"protect",ally,enemy})
+    }
+  }
+  supportAssignments=next;
+  supportAssignmentsAt=worldTime
+}
 function botSupportAssignment(t){
-  const injured=tanks.filter(a=>a.alive&&a.team===t.team&&
-    (a.hp/(a.stats?.hp||100)<.42||a.engineDisabled>0||a.trackDisabled>0||a.criticalUntil>0));
-  injured.sort((a,b)=>(a.hp/(a.stats?.hp||100))-(b.hp/(b.stats?.hp||100))||a.id-b.id);
-  if(injured.includes(t)){
-    let enemy=null,best=Infinity;
-    for(const e of tanks)if(e.alive&&e.team!==t.team){
-      const d=hypot(e.x-t.x,e.z-t.z);if(d<best){best=d;enemy=e}
-    }
-    return enemy&&best<43?{role:"retreat",ally:t,enemy}:null
-  }
-  const claimed=new Set();
-  for(const ally of injured){
-    let enemy=null,threat=Infinity;
-    for(const e of tanks)if(e.alive&&e.team!==t.team){
-      const d=hypot(e.x-ally.x,e.z-ally.z);if(d<threat){threat=d;enemy=e}
-    }
-    if(!enemy||threat>43)continue;
-    let protector=null,distance=Infinity;
-    for(const candidate of tanks){
-      if(!candidate.alive||candidate.team!==ally.team||candidate===ally||candidate===me||claimed.has(candidate))continue;
-      if(candidate.hp/(candidate.stats?.hp||100)<.42||candidate.engineDisabled>0||candidate.trackDisabled>0)continue;
-      const d=hypot(candidate.x-ally.x,candidate.z-ally.z);
-      if(d<distance||(d===distance&&candidate.id<(protector?.id??Infinity))){distance=d;protector=candidate}
-    }
-    if(protector)claimed.add(protector);
-    if(protector===t)return {role:"protect",ally,enemy}
-  }
-  return null
+  // Одна общая оценка на всю команду, а не полный перебор союзников/врагов
+  // отдельно для каждого бота в каждом кадре после первого повреждения.
+  if(worldTime-supportAssignmentsAt>=.42)refreshSupportAssignments();
+  return supportAssignments.get(t)||null
 }
 function botRetreatPoint(t,enemy){
   const covered=botCoverPoint(t,enemy);
