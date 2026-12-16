@@ -1855,22 +1855,27 @@ function raycastShot(b,limit){
     const q=cylinderHit(o.x,o.z,radius,o.yMin||0,height);
     consider(q,o,true)
   }
-  /* Корпус танка — ориентированный 3D-прямоугольник, а не бесконечная
-     горизонтальная окружность: учитываются ширина, длина и высота модели. */
+  /* Раздельные 3D-объёмы корпуса и башни: попадание по высоте
+     больше не регистрируется в несуществующей верхней части корпуса. */
   for(const t of tanks){
     if(!t.alive||t.team===b.owner.team)continue;
     const c=cos(t.body),sn=sin(t.body),rx=b.x-t.x,rz=b.z-t.z,scale=t.stats?.scale||1;
     const ox=rx*c+rz*sn,oz=-rx*sn+rz*c;
     const vx=dx*c+dz*sn,vz=-dx*sn+dz*c;
-    const halfW=2.12*scale,halfL=2.62*scale;
-    let xn=-Infinity,xf=Infinity,zn=-Infinity,zf=Infinity;
-    if(abs(vx)<1e-9){if(abs(ox)>halfW)continue}
-    else{const a=(-halfW-ox)/vx,d=(halfW-ox)/vx;xn=Math.min(a,d);xf=Math.max(a,d)}
-    if(abs(vz)<1e-9){if(abs(oz)>halfL)continue}
-    else{const a=(-halfL-oz)/vz,d=(halfL-oz)/vz;zn=Math.min(a,d);zf=Math.max(a,d)}
-    const yr=verticalRange(-.07,3.70*scale);if(!yr)continue;
-    const enter=Math.max(xn,zn,yr[0],0),leave=Math.min(xf,zf,yr[1],limit);
-    if(enter<=leave&&enter<best){best=enter;result={q:enter,obj:t,breakable:false,type:"tank"}}
+    function orientedBox(halfW,halfL,yMin,yMax){
+      let xn=-Infinity,xf=Infinity,zn=-Infinity,zf=Infinity;
+      if(abs(vx)<1e-9){if(abs(ox)>halfW)return null}
+      else{const a=(-halfW-ox)/vx,d=(halfW-ox)/vx;xn=Math.min(a,d);xf=Math.max(a,d)}
+      if(abs(vz)<1e-9){if(abs(oz)>halfL)return null}
+      else{const a=(-halfL-oz)/vz,d=(halfL-oz)/vz;zn=Math.min(a,d);zf=Math.max(a,d)}
+      const yr=verticalRange(yMin,yMax);if(!yr)return null;
+      const enter=Math.max(xn,zn,yr[0],0),leave=Math.min(xf,zf,yr[1],limit);
+      return enter<=leave?enter:null
+    }
+    const hullHit=orientedBox(2.12*scale,2.62*scale,-.07,1.88*scale);
+    const turretHit=orientedBox(1.48*scale,1.62*scale,1.62*scale,3.7*scale);
+    const enter=hullHit===null?turretHit:turretHit===null?hullHit:Math.min(hullHit,turretHit);
+    if(enter!==null&&enter<best){best=enter;result={q:enter,obj:t,breakable:false,type:"tank"}}
   }
   /* Земля тоже является поверхностью столкновения для нисходящего выстрела. */
   if(dy< -1e-9){
