@@ -10,13 +10,16 @@ test("terrain height field is deterministic and bounded for configured features"
   assert.match(source, /function terrainHeightAt\(x,z\)/);
   assert.match(source, /function terrainSlopeAt\(x,z\)/);
   assert.match(source, /function terrainNormalAt\(x,z\)/);
+  const rawStart = source.indexOf("function terrainRawHeightAt(x,z){");
   const heightStart = source.indexOf("function terrainHeightAt(x,z){");
   const heightEnd = source.indexOf("\nfunction terrainSlopeAt", heightStart);
-  assert.ok(heightStart >= 0 && heightEnd > heightStart);
+  assert.ok(rawStart >= 0 && heightStart > rawStart && heightEnd > heightStart);
   const features = [{x:0,z:0,r:20,h:.7}];
-  const heightAt = new Function("terrainFeatures", "sin", "cos", "lerp",
-    source.slice(heightStart, heightEnd) + ";return terrainHeightAt;")(
-      features, Math.sin, Math.cos, (a,b,t)=>a+(b-a)*t);
+  const lerp = (a,b,t)=>a+(b-a)*t;
+  const heightFns = new Function("terrainFeatures", "terrainPads", "sin", "cos", "lerp",
+    source.slice(rawStart, heightEnd) + ";return {terrainHeightAt,terrainRawHeightAt};")(
+      features, [], Math.sin, Math.cos, lerp);
+  const heightAt = heightFns.terrainHeightAt;
   const center = heightAt(0,0);
   assert.ok(center > heightAt(35,0), "hill center is higher than its surrounding plain");
   assert.equal(heightAt(7,-4), heightAt(7,-4), "same coordinates return identical height");
@@ -58,4 +61,18 @@ test("generated props and their vertical collision ranges follow terrain elevati
   assert.match(source, /ground\+h\/2,z/);
   assert.match(source, /y:base\+15\.94/);
   assert.match(source, /y0=terrainBaseAt\(x0,z0\)\+\(Number\(entry\.elevation\)\|\|0\)/);
+});
+
+test("building and tower construction pads flatten the shared terrain surface", () => {
+  assert.match(source, /terrainPads=\[\]/);
+  assert.match(source, /terrainPads\.push\(\{x,z,w:w\*\.5\+1\.6,d:d\*\.5\+1\.6,fade:4,y:terrainRawHeightAt\(x,z\)\}\)/);
+  assert.match(source, /terrainPads\.push\(\{x,z,w:3\.6,d:3\.6,fade:4,y:terrainRawHeightAt\(x,z\)\}\)/);
+  assert.match(source, /const dx=Math\.max\(Math\.abs\(x-pad\.x\)-pad\.w,0\),dz=Math\.max\(Math\.abs\(z-pad\.z\)-pad\.d,0\),dist=Math\.hypot\(dx,dz\)/);
+  const padFns = new Function("terrainFeatures", "terrainPads", "sin", "cos", "lerp",
+    source.slice(source.indexOf("function terrainRawHeightAt(x,z){"), source.indexOf("\nfunction terrainSlopeAt")) +
+    ";return terrainHeightAt;")(
+      [{x:3,z:-2,r:22,h:.65}], [{x:0,z:0,w:8,d:6,fade:4,y:.24}],
+      Math.sin, Math.cos, (a,b,t)=>a+(b-a)*t);
+  assert.equal(padFns(0,0), .24, "construction pad center is level");
+  assert.equal(padFns(7,4), .24, "full pad footprint remains level through its corners");
 });
