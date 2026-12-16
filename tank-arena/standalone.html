@@ -598,7 +598,7 @@ const hud=$("hud"),ctx=hud.getContext("2d"),mini=$("minimap"),miniCtx=mini.getCo
 const CONFIG=window.TANK_ARENA_CONFIG;
 if(!CONFIG)throw new Error("Не загружен js/config.js");
 let HALF=CONFIG.worldHalfSize;
-let terrainFeatures=[];
+let terrainFeatures=[],terrainPads=[];
 const {scoreLimit:GOAL,roundDurationSeconds:ROUND,reloadSeconds:RELOAD,randomSeed}=CONFIG;
 /* Классы техники отличаются живучестью, скоростью, перезарядкой и баллистикой. */
 const TANK_CLASSES={
@@ -1166,15 +1166,24 @@ function makeSky(){
   }
   scene.dome=dome.done();scene.clouds=clouds.done();scene.mountains=sky.done()
 }
-function configureTerrain(seedValue,half){
+function configureTerrain(seedValue,half,level){
   let state=(Number(seedValue)||randomSeed)>>>0;
   const next=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
-  terrainFeatures=[];
+  terrainFeatures=[];terrainPads=[];
   for(let i=0;i<7;i++){
     let x=(next()-.5)*half*1.35,z=(next()-.5)*half*1.35;
     // Keep the team spawn areas nearly flat.
     if(Math.hypot(x+half*.72,z-half*.72)<half*.2||Math.hypot(x-half*.72,z+half*.72)<half*.2)continue;
     terrainFeatures.push({x,z,r:half*(.17+next()*.09),h:.28+next()*.46});
+  }
+  // Flat construction pads are part of the shared height field, not overlays.
+  for(const b of level?.buildings||[]){
+    const x=Number(b[0]),z=Number(b[1]),w=Math.max(2,Number(b[2])||8),d=Math.max(2,Number(b[3])||8);
+    if(Number.isFinite(x)&&Number.isFinite(z))terrainPads.push({x,z,w:w*.5+1.6,d:d*.5+1.6,fade:4,y:terrainRawHeightAt(x,z)});
+  }
+  for(const t of level?.towers||[]){
+    const x=Number(t[0]),z=Number(t[1]);
+    if(Number.isFinite(x)&&Number.isFinite(z))terrainPads.push({x,z,w:3.6,d:3.6,fade:4,y:terrainRawHeightAt(x,z)});
   }
 }
 function shiftMeshY(mesh,offset,start=0){
@@ -1182,11 +1191,21 @@ function shiftMeshY(mesh,offset,start=0){
   for(let i=start+1;i<mesh.a.length;i+=9)mesh.a[i]+=offset
 }
 function terrainBaseAt(x,z){return terrainHeightAt(x,z)}
-function terrainHeightAt(x,z){
+function terrainRawHeightAt(x,z){
   let y=.105*sin(x*.031+z*.019)+.085*cos(z*.027-x*.023);
   for(const hill of terrainFeatures){
     const dx=x-hill.x,dz=z-hill.z,d2=(dx*dx+dz*dz)/(hill.r*hill.r);
     if(d2<5.5)y+=hill.h*Math.exp(-d2*1.18);
+  }
+  return y
+}
+function terrainHeightAt(x,z){
+  let y=terrainRawHeightAt(x,z);
+  for(const pad of terrainPads){
+    const dx=Math.max(Math.abs(x-pad.x)-pad.w,0),dz=Math.max(Math.abs(z-pad.z)-pad.d,0),dist=Math.hypot(dx,dz);
+    if(dist>=pad.fade)continue;
+    const t=1-dist/pad.fade,weight=t*t*(3-2*t);
+    y=lerp(y,pad.y,weight)
   }
   return y
 }
@@ -1633,7 +1652,7 @@ function makeWorld(){
   const level=validateLevel(currentLevel);
   roads=Array.isArray(level.roads)&&level.roads.length?level.roads.map(r=>({w:Number(r.width)*60/HALF,p:r.points.map(v=>[Number(v[0])*60/HALF,Number(v[1])*60/HALF])})):DEFAULT_ROADS;
   terrainPatches=Array.isArray(level.terrainPatches)?level.terrainPatches:[];
-  configureTerrain(level.seed??randomSeed,HALF);makeSky();makeGround();
+  configureTerrain(level.seed??randomSeed,HALF,level);makeSky();makeGround();
   for(const a of level.towers||[])tower(...a);
   for(const a of level.buildings||[])building(...a);
   for(const a of level.trees||[])tree(...a);
