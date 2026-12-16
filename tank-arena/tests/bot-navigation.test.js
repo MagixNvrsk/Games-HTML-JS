@@ -188,11 +188,11 @@ test("flank reservations are included in ally position deconfliction",()=>{
 test("critical ally retreats when under immediate enemy pressure",()=>{
   const start=source.indexOf("function botSupportAssignment(");
   const end=source.indexOf("function botRetreatPoint(",start);
-  const fn=new Function("tanks","me","hypot",source.slice(start,end)+"return botSupportAssignment;")(
-    [],{},Math.hypot
-  );
   const wounded={id:2,team:0,alive:true,hp:25,stats:{hp:100},x:0,z:0};
   const enemy={id:4,team:1,alive:true,hp:100,x:12,z:0};
+  const fn=new Function("tanks","me","hypot",source.slice(start,end)+"return botSupportAssignment;")(
+    [wounded,enemy],{},Math.hypot
+  );
   const assignment=fn(wounded);
   assert.equal(assignment.role,"retreat");
   assert.equal(assignment.enemy,enemy);
