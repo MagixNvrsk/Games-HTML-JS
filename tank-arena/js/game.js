@@ -1587,7 +1587,7 @@ for(let i=0;i<10;i++){
 function actor(id,name,team,x,z,body,gun){
   const spawnScale=HALF/60;x*=spawnScale;z*=spawnScale;
   const tankClass=TANK_ROSTER[id]||"medium",stats=TANK_CLASSES[tankClass];
-  const flankSlot=id===0?-1:(id-(team?4:1))%3;const flankSide=id===0?0:(flankSlot===0?-1:flankSlot===1?1:0);
+  const flankSlot=id===0?-1:id-(team?4:1);const flankSide=id===0?0:(flankSlot===0?-1:flankSlot===1?1:0);
   return {id,name,team,x,z,body,gun,tankClass,stats,flankSide,flankPoint:null,flankTarget:null,flankTime:0,alive:true,hp:stats.hp,speed:0,vx:0,vz:0,cd:id?range(2.5,4.4)*stats.reload:0,
     recoil:0,flash:0,inv:0,dead:0,kills:0,deaths:0,damage:0,lastHit:-100,
     engineDisabled:0,trackDisabled:0,turretDisabled:0,criticalUntil:0,target:null,think:0,pathTime:0,
@@ -2052,7 +2052,7 @@ function botPositionPenalty(t,x,z){
   let penalty=0;
   for(const ally of tanks){
     if(ally===t||!ally.alive||ally.team!==t.team)continue;
-    for(const point of [ally.coverPoint,ally.repositionPoint]){
+    for(const point of [ally.coverPoint,ally.repositionPoint,ally.flankPoint]){
       if(point&&hypot(x-point.x,z-point.z)<6.5){penalty=Math.max(penalty,34);break}
     }
   }
