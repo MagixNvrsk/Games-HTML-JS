@@ -248,7 +248,7 @@ $('wizard').onclick=()=>{
  }
  // Гарантируем присутствие каждого штатного типа модели, даже если плотная планировка отклонила первые кандидаты.
  const objectTypes={towers:'tower',buildings:'building',trees:'tree',rocks:'rock',crates:'crate',fences:'fence',barrels:'barrel',sandbags:'sandbags',barriers:'barrier',containers:'container',bunkers:'bunker',wrecks:'wreck'};
- const targetCounts={towers:2,buildings:10,trees:Math.max(8,Math.round(S*.12)),rocks:Math.max(6,Math.round(S*.08)),crates:Math.max(5,Math.round(S*.07)),fences:Math.max(4,Math.round(S*.05)),barrels:Math.max(4,Math.round(S*.05)),sandbags:Math.max(3,Math.round(S*.03)),barriers:Math.max(3,Math.round(S*.025)),containers:2,bunkers:2,wrecks:2};
+ const targetCounts={towers:2,buildings:10,trees:Math.max(8,Math.round(S*.12)),rocks:Math.max(6,Math.round(S*.08)),crates:Math.max(14,Math.round(S*.10)),fences:Math.max(4,Math.round(S*.05)),barrels:Math.max(12,Math.round(S*.10)),sandbags:Math.max(10,Math.round(S*.07)),barriers:Math.max(3,Math.round(S*.025)),containers:2,bunkers:2,wrecks:2};
  for(const key of keys){
   const type=objectTypes[key],target=targetCounts[key]||1;
   if(type==='tower')continue;
