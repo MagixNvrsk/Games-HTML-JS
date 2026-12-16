@@ -1615,9 +1615,13 @@ function shoot(t,botTarget=null){
        от дула к точке на этом луче, чтобы параллакс третьего лица не уводил снаряд. */
     if(mode!==0&&camera&&!camera.ortho){
       angle=Math.atan2(camera.f[0],-camera.f[2]);
-      const aimX=camera.e[0]+camera.f[0]*110;
-      const aimY=camera.e[1]+camera.f[1]*110;
-      const aimZ=camera.e[2]+camera.f[2]*110;
+      /* Если прицел опущен, берём точку пересечения луча камеры с
+         плоскостью центра цели. Это не даёт лучу продолжаться под землёй. */
+      const aimDistance=camera.f[1]<-.0001
+        ?clamp((1.6-camera.e[1])/camera.f[1],1,110):110;
+      const aimX=camera.e[0]+camera.f[0]*aimDistance;
+      const aimY=camera.e[1]+camera.f[1]*aimDistance;
+      const aimZ=camera.e[2]+camera.f[2]*aimDistance;
       const mx=t.x+sin(angle)*5.15,mz=t.z-cos(angle)*5.15;
       const horizontal=hypot(aimX-mx,aimZ-mz);
       if(horizontal>.001)dy=(aimY-2.48)/horizontal
