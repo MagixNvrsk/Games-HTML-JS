@@ -59,7 +59,7 @@ test("cover candidates are distance-filtered before expensive obstacle and line-
   const coverStart=source.indexOf("function botCoverPoint("),coverEnd=source.indexOf("function botRetreatPoint(",coverStart);
   const cover=source.slice(coverStart,coverEnd);
   assert.match(cover,/hypot\(o\.x-t\.x,o\.z-t\.z\)>38\+/);
-  assert.ok(cover.indexOf("if(travel>34||targetDistance<8||targetDistance>48)continue;")<cover.indexOf("if(blocked(x,z,2.12)||clearLine"));
+  assert.ok(cover.indexOf("if(travel>34||targetDistance<8||targetDistance>48)continue;")<cover.indexOf("if(blocked(x,z,2.12,localSolids)||clearLine"));
 });
 
 test("support cover and retreat points are cached instead of recalculated every frame", () => {
