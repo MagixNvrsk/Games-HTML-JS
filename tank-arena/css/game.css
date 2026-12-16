@@ -29,7 +29,7 @@ button svg{pointer-events:none}
 #hud{z-index:2;pointer-events:none}
 #screenShade{z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 43%,transparent 48%,rgba(13,33,41,.055) 74%,rgba(6,17,25,.22) 110%),linear-gradient(180deg,rgba(19,48,72,.11),transparent 19%,transparent 70%,rgba(3,12,20,.12))}
 #ui{position:absolute;inset:0;pointer-events:none;z-index:3}
-#ui button,#ui a,#ui .interactive{pointer-events:auto}
+#ui button,#ui a,#ui select,#ui .interactive{pointer-events:auto}
 .defs{position:absolute;width:0;height:0;overflow:hidden}
 .icon{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;flex-shrink:0}
 .fill-icon{fill:currentColor;stroke:none}
