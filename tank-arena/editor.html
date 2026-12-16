@@ -211,10 +211,11 @@ $('wizard').onclick=()=>{
  }
  // Гарантируем присутствие каждого штатного типа модели, даже если плотная планировка отклонила первые кандидаты.
  const objectTypes={towers:'tower',buildings:'building',trees:'tree',rocks:'rock',crates:'crate',fences:'fence',barrels:'barrel',sandbags:'sandbags',barriers:'barrier',containers:'container',bunkers:'bunker',wrecks:'wreck'};
+ const targetCounts={towers:2,buildings:10,trees:Math.max(8,Math.round(S*.12)),rocks:Math.max(6,Math.round(S*.08)),crates:Math.max(5,Math.round(S*.07)),fences:Math.max(4,Math.round(S*.05)),barrels:Math.max(4,Math.round(S*.05)),sandbags:Math.max(3,Math.round(S*.03)),barriers:Math.max(3,Math.round(S*.025)),containers:2,bunkers:2,wrecks:2};
  for(const key of keys){
-  const type=objectTypes[key];
-  if(type==='tower'||objects.some(o=>o.type===type))continue;
-  for(let attempt=0;attempt<700&&!objects.some(o=>o.type===type);attempt++){
+  const type=objectTypes[key],target=targetCounts[key]||1;
+  if(type==='tower')continue;
+  for(let attempt=0;attempt<1400&&objects.filter(o=>o.type===type).length<target;attempt++){
    const x=(rnd()*2-1)*S*.91,z=(rnd()*2-1)*S*.91;
    const extra=type==='building'?{w:9,d:8,h:4.5}:type==='tree'?{r:4.5}:type==='rock'?{r:3}:type==='crate'?{r:1.8}:type==='fence'?{len:8,a:rnd()*Math.PI}:type==='barrel'?{r:1.5}:type==='sandbags'?{r:3}:type==='barrier'?{r:3.5}:type==='container'?{r:6}:type==='bunker'?{r:5}:type==='wreck'?{r:3.5}:{};
    putSmall(type,x,z,extra);
