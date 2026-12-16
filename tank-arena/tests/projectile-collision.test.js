@@ -89,7 +89,7 @@ test("shot spawned before a crate hits it on the next movement step", () => {
 
 function simulateTankShot(targetZ) {
   const owner = { x: 0, z: 0, team: 0, damage: 0, kills: 0 };
-  const target = { x: 0, z: targetZ, team: 1, alive: true, hp: 100, inv: 0 };
+  const target = { x: 0, z: targetZ, body: 0, team: 1, alive: true, hp: 100, inv: 0 };
   const shots = [{
     x: 0, z: -5.12, y: 2.48, dx: 0, dz: -1, dy: 0,
     vel: 65, owner, damage: 36, travel: 0
