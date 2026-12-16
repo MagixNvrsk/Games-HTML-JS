@@ -249,10 +249,14 @@ function webRenderer(gl){
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   let lastMesh=null,lastShadow=-1;
   function bind(m,shadow){
-    if(lastMesh===m)return;lastMesh=m;
-    if(!m.buffer){
-      m.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.bufferData(gl.ARRAY_BUFFER,m.data,gl.STATIC_DRAW)
-    }else gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);
+    if(lastMesh===m&&m._uploadedVersion===m._version)return;
+    lastMesh=m;
+    const fresh=!m.buffer;
+    if(fresh)m.buffer=gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);
+    if(fresh||m._uploadedVersion!==m._version){
+      gl.bufferData(gl.ARRAY_BUFFER,m.data,gl.STATIC_DRAW);m._uploadedVersion=m._version
+    }
     gl.vertexAttribPointer(0,3,gl.FLOAT,false,36,0);
     if(!shadow){gl.vertexAttribPointer(1,3,gl.FLOAT,false,36,12);gl.vertexAttribPointer(2,3,gl.FLOAT,false,36,24)}
   }
@@ -1844,8 +1848,10 @@ function renderWorld(stamp){
       data.set(o.mesh.data,offset);offset+=o.mesh.data.length;
       if(o.shadow){shadowData.set(o.shadow.data,shadowOffset);shadowOffset+=o.shadow.data.length}
     }
-    scene.breakables={data,count:total/9,buffer:null};
-    scene.breakableShadows={data:shadowData,count:shadowTotal/9,buffer:null};
+    if(!scene.breakables)scene.breakables={buffer:null,_version:0};
+    scene.breakables.data=data;scene.breakables.count=total/9;scene.breakables._version++;
+    if(!scene.breakableShadows)scene.breakableShadows={buffer:null,_version:0};
+    scene.breakableShadows.data=shadowData;scene.breakableShadows.count=shadowTotal/9;scene.breakableShadows._version++;
     breakableBatchDirty=false
   }
   if(scene.breakables&&scene.breakables.count)batches.push(batch(scene.breakables,ID,0,WHITE,false));
