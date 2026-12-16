@@ -592,6 +592,7 @@ window.TANK_ARENA_THEMES.push(
 
 
 
+
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
@@ -602,7 +603,7 @@ const hud=$("hud"),ctx=hud.getContext("2d"),mini=$("minimap"),miniCtx=mini.getCo
 const CONFIG=window.TANK_ARENA_CONFIG;
 if(!CONFIG)throw new Error("Не загружен js/config.js");
 let HALF=CONFIG.worldHalfSize;
-let terrainFeatures=[],terrainPads=[];
+let terrainFeatures=[],terrainPads=[],waterBodies=[],bridges=[];
 const {scoreLimit:GOAL,roundDurationSeconds:ROUND,reloadSeconds:RELOAD,randomSeed}=CONFIG;
 /* Классы техники отличаются живучестью, скоростью, перезарядкой и баллистикой. */
 const TANK_CLASSES={
@@ -1055,7 +1056,7 @@ if(!Array.isArray(THEMES)||THEMES.length<7)throw new Error("Не загруже�
 let themeIndex=0,T=THEMES[0],levelIndex=0,currentLevel=null;
 function validateLevel(level){
   if(!level||typeof level.id!=="string"||typeof level.name!=="string")throw new Error("Уровень должен иметь id и name");
-  for(const key of ["towers","buildings","trees","rocks","crates","fences","barrels","sandbags","barriers","containers","bunkers","wrecks","customModels","roads","terrainPatches"]){if(level[key]!==undefined&&!Array.isArray(level[key]))throw new Error("Некорректный массив "+key+" в "+level.id);}
+  for(const key of ["towers","buildings","trees","rocks","crates","fences","barrels","sandbags","barriers","containers","bunkers","wrecks","customModels","roads","terrainPatches","waterBodies","bridges"]){if(level[key]!==undefined&&!Array.isArray(level[key]))throw new Error("Некорректный массив "+key+" в "+level.id);}
   if(level.themeIndex!==undefined&&(!Number.isInteger(level.themeIndex)||level.themeIndex<0||level.themeIndex>=THEMES.length))throw new Error("Некорректный themeIndex в "+level.id);
   if(level.worldBounds){const b=level.worldBounds;if(!Number.isFinite(b.min)||!Number.isFinite(b.max)||b.max<=b.min)throw new Error("Некорректные worldBounds в "+level.id);}
   return level;
@@ -1174,6 +1175,17 @@ function configureTerrain(seedValue,half,level){
   let state=(Number(seedValue)||randomSeed)>>>0;
   const next=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
   terrainFeatures=[];terrainPads=[];
+  for(const body of waterBodies){
+    const r=Math.max(5,Number(body.r)||8),depth=clamp(Number(body.depth)||.9,.45,1.35);
+    terrainFeatures.push({x:Number(body.x),z:Number(body.z),r:r*1.35,h:-depth});
+    body.r=r;body.depth=depth;body.surfaceY=terrainRawHeightAt(body.x,body.z)+depth*.46
+  }
+  for(const bridge of bridges){
+    const body=waterBodies[bridge.waterIndex||0];if(!body)continue;
+    bridge.length=Math.max(Number(bridge.length)||0,body.r*2.7);
+    bridge.width=clamp(Number(bridge.width)||4.6,3.4,6.2);
+    bridge.rotation=Number(bridge.rotation)||0;bridge.deckY=body.surfaceY+.48
+  }
   for(let i=0;i<7;i++){
     let x=(next()-.5)*half*1.35,z=(next()-.5)*half*1.35;
     // Keep the team spawn areas nearly flat.
@@ -1204,6 +1216,20 @@ function shiftMeshY(mesh,offset,start=0){
   for(let i=start+1;i<mesh.a.length;i+=9)mesh.a[i]+=offset
 }
 function terrainBaseAt(x,z){return terrainHeightAt(x,z)}
+function bridgeContains(x,z,bridge){
+  const dx=x-bridge.x,dz=z-bridge.z,c=Math.cos(bridge.rotation),s=Math.sin(bridge.rotation),along=dx*c+dz*s,across=-dx*s+dz*c;
+  return Math.abs(along)<=bridge.length*.5&&Math.abs(across)<=bridge.width*.5+.35
+}
+function isBridgeAt(x,z){return bridges.some(bridge=>bridgeContains(x,z,bridge))}
+function isWaterAt(x,z){
+  if(isBridgeAt(x,z))return false;
+  return waterBodies.some(body=>Math.hypot(x-body.x,z-body.z)<body.r*.82)
+}
+function waterEdgeClear(a,b){
+  const d=hypot(b.x-a.x,b.z-a.z),steps=Math.max(1,Math.ceil(d/1.25));
+  for(let i=0;i<=steps;i++){const t=i/steps;if(isWaterAt(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t))return false}
+  return true
+}
 function terrainRawHeightAt(x,z){
   let y=.105*sin(x*.031+z*.019)+.085*cos(z*.027-x*.023);
   for(const hill of terrainFeatures){
@@ -1219,6 +1245,13 @@ function terrainHeightAt(x,z){
     if(dist>=pad.fade)continue;
     const t=1-dist/pad.fade,weight=t*t*(3-2*t);
     y=lerp(y,pad.y,weight)
+  }
+  for(const bridge of bridges){
+    const dx=x-bridge.x,dz=z-bridge.z,c=Math.cos(bridge.rotation),s=Math.sin(bridge.rotation),along=Math.abs(dx*c+dz*s),across=Math.abs(-dx*s+dz*c);
+    if(along>bridge.length*.5||across>bridge.width*.5+.25)continue;
+    const flat=bridge.waterIndex===undefined?waterBodies[0]:waterBodies[bridge.waterIndex],r=flat?.r||bridge.length*.37;
+    const ramp=clamp((bridge.length*.5-along)/(Math.max(.1,bridge.length*.5-r*.82)),0,1),t=ramp*ramp*(3-2*ramp);
+    y=lerp(y,bridge.deckY,t)
   }
   return y
 }
@@ -1300,6 +1333,30 @@ function makeGround(){
       }
     }
   }
+  const waterMesh=new Mesh(),bridgeMesh=new Mesh();
+  for(const body of waterBodies){
+    const radius=body.r*.82,ring=[];
+    for(let i=0;i<40;i++){const a=i*TAU/40;ring.push([body.x+cos(a)*radius,body.surfaceY,body.z+sin(a)*radius])}
+    const center=[body.x,body.surfaceY,body.z];
+    for(let i=0;i<ring.length;i++)waterMesh.tri(center,ring[i],ring[(i+1)%ring.length],0x287f91,UP);
+    const inner=ring.map(p=>[body.x+(p[0]-body.x)*.84,body.surfaceY+.012,body.z+(p[2]-body.z)*.84]);
+    for(let i=0;i<ring.length;i++)waterMesh.tri(ring[i],ring[(i+1)%ring.length],inner[(i+1)%ring.length],0x3999a5,UP)
+  }
+  for(const bridge of bridges){
+    const body=waterBodies[bridge.waterIndex||0];if(!body)continue;
+    const c=Math.cos(bridge.rotation),s=Math.sin(bridge.rotation),half=body.r*.82,y=bridge.deckY+.13,w=bridge.width*.5;
+    const point=(along,across)=>[bridge.x+c*along-s*across,y,bridge.z+s*along+c*across];
+    bridgeMesh.face([point(-half,-w),point(half,-w),point(half,w),point(-half,w)],0x987044,UP);
+    for(let along=-half+.35;along<half;along+=.86){
+      const a=point(along,-w),b=point(along,w);bridgeMesh.beam(a,b,.12,.16,rand()>.5?0x725336:0x80603d)
+    }
+    for(const side of [-1,1]){
+      const a=point(-half,side*(w-.12)),b=point(half,side*(w-.12));
+      a[1]=bridge.deckY+.48;b[1]=bridge.deckY+.48;
+      bridgeMesh.beam(a,b,.2,.24,0x594a39)
+    }
+  }
+  scene.water=waterMesh.done();scene.bridges=bridgeMesh.done();
   let ring=[];
   for(let level=0;level<4;level++){
     let r=[];
@@ -1665,6 +1722,8 @@ function makeWorld(){
   const level=validateLevel(currentLevel);
   roads=Array.isArray(level.roads)&&level.roads.length?level.roads.map(r=>({w:Number(r.width)*60/HALF,p:r.points.map(v=>[Number(v[0])*60/HALF,Number(v[1])*60/HALF])})):DEFAULT_ROADS;
   terrainPatches=Array.isArray(level.terrainPatches)?level.terrainPatches:[];
+  waterBodies=Array.isArray(level.waterBodies)?level.waterBodies.map(v=>({...v})):[];
+  bridges=Array.isArray(level.bridges)?level.bridges.map(v=>({...v})):[];
   configureTerrain(level.seed??randomSeed,HALF,level);makeSky();makeGround();
   for(const a of level.towers||[])tower(...a);
   for(const a of level.buildings||[])building(...a);
@@ -1689,7 +1748,7 @@ function makeWorld(){
   const areaScale=(HALF/60)**2;
    for(let i=0;i<Math.round(T.tries*areaScale);i++){
     let x=range(-HALF+1,HALF-1),z=range(-HALF+1,HALF-1);
-    if((abs(x)<26&&z>1&&z<46)||(abs(x)<10&&z>-28)||byRoad(x,z,2.7))continue;
+    if((abs(x)<26&&z>1&&z<46)||(abs(x)<10&&z>-28)||byRoad(x,z,2.7)||isWaterAt(x,z))continue;
     if(solids.some(o=>hypot(x-o.x,z-o.z)<(o.box?Math.max(o.w,o.d):o.r)+2.35))continue;
     if(rand()<T.treeRate)tree(x,z,range(T.treeH[0],T.treeH[1]));else rocks(x,z,range(T.rockR[0],T.rockR[1]))
   }
@@ -1704,18 +1763,18 @@ function makeWorld(){
   }
   for(let i=0;i<Math.round(T.extraCrates*areaScale);i++){
     const x=range(-HALF+8,HALF-8),z=range(-HALF+8,HALF-8);
-    if(byRoad(x,z,3.4))continue;
+    if(byRoad(x,z,3.4)||isWaterAt(x,z))continue;
     if(solids.some(o=>hypot(x-o.x,z-o.z)<(o.box?Math.max(o.w,o.d):o.r)+2.6))continue;
     crate(x,z,range(1.5,2.2))
   }
   for(let i=0;i<Math.round(T.tuftCount*areaScale);i++){
     let x=range(-HALF+1,HALF-1),z=range(-HALF+1,HALF-1);
-    if(byRoad(x,z,-.1))continue;
+    if(byRoad(x,z,-.1)||isWaterAt(x,z))continue;
     addTuft(x,z,range(.18,.57),rand()<.062)
   }
   for(let i=0;i<Math.round(590*areaScale);i++){
     let x=range(-18,18),z=range(15,41);
-    if(byRoad(x,z,-.23))continue;
+    if(byRoad(x,z,-.23)||isWaterAt(x,z))continue;
     addTuft(x,z,range(.14,.49),rand()<.12)
   }
   for(let i=0;i<Math.round(390*areaScale);i++){
@@ -2009,6 +2068,7 @@ function terrainEdgeCost(a,b){
 function blocked(x,z,pad){
   if(abs(x)>HALF-pad||abs(z)>HALF-pad)return true;
   if(terrainSlopeAt(x,z)>.24)return true;
+  if(isWaterAt(x,z))return true;
   for(let o of solids){
     if(o.box){
       let dx=Math.max(abs(x-o.x)-o.w,0),dz=Math.max(abs(z-o.z)-o.d,0);
@@ -2182,7 +2242,7 @@ function buildNav(){
       if((a===0&&b===0)||i+a<0||i+a>=GRID||j+b<0||j+b>=GRID)continue;
       const q=nodes[(j+b)*GRID+i+a];
       /* Ребро проверяет профиль склона между узлами, а не только их центры. */
-      if(q.free&&clearLine(n,q,1.84,0)){
+      if(q.free&&clearLine(n,q,1.84,0)&&waterEdgeClear(n,q)){
         const cost=typeof terrainEdgeCost==="function"?terrainEdgeCost(n,q):Math.hypot(q.x-n.x,q.z-n.z);
         if(Number.isFinite(cost)){n.links.push(q.idx);n.linkCosts.push(cost)}
       }
@@ -3138,6 +3198,7 @@ function simulate(dt){
     let ox=t.x,oz=t.z;
     if(t===me)stepPlayer(dt);else stepBot(t,dt);
     pushOut(t);
+    if(isWaterAt(t.x,t.z)){t.x=ox;t.z=oz;t.speed=0}
     t.vx=(t.x-ox)/dt;t.vz=(t.z-oz)/dt;
     t.dust-=dt;
     if(t.dust<0&&abs(t.speed)>2.8){dust(t);t.dust=.24}
@@ -3214,7 +3275,7 @@ function renderWorld(stamp){
     const center=model(camera.e[0],camera.e[1],camera.e[2]);
     sky.push(batch(scene.dome,center,1),batch(scene.clouds,model(camera.e[0]+sin(realTime*.012)*4,camera.e[1],camera.e[2]),1),batch(scene.mountains,center,1))
   }
-  batches.push(batch(scene.ground),batch(scene.hills),batch(scene.props,ID,0,WHITE,true));
+  batches.push(batch(scene.ground),batch(scene.water),batch(scene.bridges),batch(scene.hills),batch(scene.props,ID,0,WHITE,true));
   if(breakableBatchDirty){
     let total=0,shadowTotal=0;
     for(const o of brk)if(o.alive&&o.mesh){total+=o.mesh.data.length;if(o.shadow)shadowTotal+=o.shadow.data.length}
@@ -3480,7 +3541,7 @@ function generateRandomArena(half){
   const between=(a,b)=>a+(b-a)*rnd(),choose=a=>a[Math.floor(rnd()*a.length)];
   const mapType=choose(["village","village","mixed","forest","city","industrial","desert","snow"]),density=choose([.78,1,1.18]),roadCount=1+Math.floor(rnd()*3);
   const profile={village:{houses:11,roadWidth:6.2,tree:1.25,industrial:.65},city:{houses:20,roadWidth:7.2,tree:.55,industrial:.8},industrial:{houses:5,roadWidth:7.8,tree:.45,industrial:1.8},forest:{houses:4,roadWidth:5.2,tree:2.1,industrial:.35},mixed:{houses:12,roadWidth:6.6,tree:1,industrial:1},desert:{houses:6,roadWidth:5.8,tree:.18,industrial:.45},snow:{houses:7,roadWidth:5.8,tree:1.65,industrial:.4}}[mapType];
-  const level={id:"generated-"+seedValue.toString(36),name:"Случайная арена",seed:seedValue,themeIndex:themeIndexForMapType(mapType),worldBounds:{min:-half,max:half},roads:[],terrainPatches:[],towers:[],buildings:[],trees:[],rocks:[],crates:[],fences:[],barrels:[],sandbags:[],barriers:[],containers:[],bunkers:[],wrecks:[],customModels:[]};
+  const level={id:"generated-"+seedValue.toString(36),name:"Случайная арена",seed:seedValue,themeIndex:themeIndexForMapType(mapType),worldBounds:{min:-half,max:half},roads:[],terrainPatches:[],waterBodies:[],bridges:[],towers:[],buildings:[],trees:[],rocks:[],crates:[],fences:[],barrels:[],sandbags:[],barriers:[],containers:[],bunkers:[],wrecks:[],customModels:[]};
   const objects=[],roadHalf=Math.max(3.8,half*.038),spawnR=Math.max(15,half*.16),baseA={x:-half*.72,z:half*.72},baseB={x:half*.72,z:-half*.72};
   const axes=Array.from({length:roadCount},(_,i)=>roadCount===1?0:(i/(roadCount-1)*1.18-.59)*half);
   // Защищаем не только базы, но и все реальные точки возрождения обеих команд.
@@ -3547,6 +3608,14 @@ function generateRandomArena(half){
     }
     return best
   };
+  /* Небольшой водоём с мостом добавляет тактический обходной маршрут. */
+  const pondSites=[{x:-half*.38,z:-half*.38},{x:half*.38,z:half*.38}];
+  for(const preferred of pondSites){
+    const site=safeSite(preferred,12);if(!site)continue;
+    const r=between(8.5,11.5),rotation=rnd()<.5?0:Math.PI/2;
+    level.waterBodies.push({x:site.x,z:site.z,r,depth:between(.78,1.05)});
+    level.bridges.push({x:site.x,z:site.z,length:r*2.7,width:4.8,rotation,waterIndex:0});break
+  }
   const industryPreferred={x:-half*.69,z:-half*.69},fortPreferred={x:half*.69,z:half*.69};
   for(const h of houses){
     const hw=h.w/2+2.4,hd=h.d/2+2.4,segments=[[h.x,h.z-hd,hw*2,0],[h.x-hw,h.z,hd*2,Math.PI/2],[h.x+hw,h.z,hd*2,Math.PI/2],[h.x-hw*.53,h.z+hd,hw*.94,0],[h.x+hw*.53,h.z+hd,hw*.94,0]];
