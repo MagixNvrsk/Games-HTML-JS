@@ -91,3 +91,18 @@ test("bot navigation has stuck recovery and class-specific combat spacing", () =
   assert.match(source, /t\.tankClass==="heavy"/);
   assert.match(source, /t\.tankClass==="sniper"/);
 });
+
+
+test("vertical aiming can raise the camera well above the horizon and lower it", () => {
+  const start = source.indexOf("function turnLook(");
+  const end = source.indexOf("function aimPointer(", start);
+  assert.ok(start >= 0 && end > start, "production look controller exists");
+  const controller = new Function(
+    "me", "wrap", "clamp",
+    "let look=0;" + source.slice(start, end) + ";return { turnLook, getLook: () => look };"
+  )({ alive: true, gun: 0 }, a => Math.atan2(Math.sin(a), Math.cos(a)), (v, lo, hi) => Math.max(lo, Math.min(hi, v)));
+  controller.turnLook(0, -1000, 1);
+  assert.equal(controller.getLook(), 0.48);
+  controller.turnLook(0, 1000, 1);
+  assert.equal(controller.getLook(), -0.42);
+});
