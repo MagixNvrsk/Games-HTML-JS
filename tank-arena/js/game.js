@@ -1677,8 +1677,8 @@ function hitTank(t,by,amount,shotX=0,shotZ=0,impact={}){
   const result=resolveTankImpact(t,amount,shotX,shotZ,impact,impact.penetration||118,rand());
   t.lastHit=worldTime;t.flash=.14;
   let dealt=Math.min(t.hp,result.damage||0);t.hp-=dealt;by.damage+=dealt;
-  if(result.module==="engine")t.engineDisabled=Math.max(t.engineDisabled,4.6);
-  if(result.module==="track")t.trackDisabled=Math.max(t.trackDisabled,3.8);
+  if(result.module==="engine"){t.engineDisabled=Math.max(t.engineDisabled,4.6);t.speed=0}
+  if(result.module==="track"){t.trackDisabled=Math.max(t.trackDisabled,3.8);t.speed=0}
   if(result.module==="turret")t.turretDisabled=Math.max(t.turretDisabled,5.2);
   if(result.module==="crew"){t.criticalUntil=Math.max(t.criticalUntil,2.1);t.cd=Math.max(t.cd,1.35)}
   if(result.module==="ammo"){t.ammoDetonated=true;t.hp=0;dealt=Math.max(dealt,t.hp+dealt)}
