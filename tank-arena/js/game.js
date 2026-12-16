@@ -2030,10 +2030,18 @@ function botEscapeAngle(t,targetAngle){
   return bestAngle
 }
 function botTargetScore(t,other,d,visible){
-  let focus=0;
-  for(const ally of tanks)if(ally!==t&&ally!==other&&ally.alive&&ally.team===t.team&&ally.target===other)focus++;
-  const threat=other.target===t?-5:0,wounded=1-(other.hp/(other.stats?.hp||100));
-  return d+(visible?0:26)+(other.inv>0?16:0)+(other===me?4:0)+focus*22+threat-wounded*5
+  let focus=0,threat=other.target===t?-5:0;
+  for(const ally of tanks){
+    if(ally===t||ally===other||!ally.alive||ally.team!==t.team)continue;
+    if(ally.target===other)focus++;
+    if(other.target===ally&&(ally.hp/(ally.stats?.hp||100)<.62||ally.engineDisabled>0||ally.trackDisabled>0))
+      threat=Math.min(threat,-4)
+  }
+  const health=other.hp/(other.stats?.hp||100),wounded=1-health;
+  /* Союзники не должны без причины дублировать одну цель, но почти уничтоженную
+     цель выгодно добить согласованным огнём вместо переключения всей команды. */
+  const focusPenalty=focus*(health<=.28?9:22);
+  return d+(visible?0:26)+(other.inv>0?16:0)+(other===me?4:0)+focusPenalty+threat-wounded*5
 }
 function botWeakAimPoint(t,other){
   const c=cos(other.body||0),s=sin(other.body||0);
