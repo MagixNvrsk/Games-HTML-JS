@@ -7,7 +7,7 @@
 <div class="layout">
 <aside class="side"><section class="group"><h3>Параметры арены</h3><label>Размер карты</label><select id="size"><option value="60">120 × 120 — стандарт</option><option value="80">160 × 160 — большая</option><option value="100" selected>200 × 200 — огромная</option><option value="140">280 × 280 — гигантская</option></select><label>Название уровня</label><input id="name" value="Новая арена" maxlength="32"><label>ID уровня</label><input id="levelId" value="custom-arena"></section>
 <section class="group"><h3>Инструменты</h3><div class="tools" id="tools"><button data-tool="select" class="active">↖ Выбор</button><button data-tool="building">▰ Здание</button><button data-tool="tree">♣ Дерево</button><button data-tool="rock">◆ Камень</button><button data-tool="crate">▦ Ящик</button><button data-tool="crate-stack">▤ Ящик сверху</button><button data-tool="tower">⚑ Башня</button><button data-tool="fence">╱ Забор</button><div class="small" style="grid-column:1/-1;color:#ffdc62;margin-top:5px">УКРЫТИЯ И ПРЕПЯТСТВИЯ</div><button data-tool="barrier">▰ Блок</button><button data-tool="sandbags">▤ Мешки</button><button data-tool="bunker">▣ ДОТ</button><div class="small" style="grid-column:1/-1;color:#ffdc62;margin-top:5px">ПРОМЫШЛЕННЫЕ И ВОЕННЫЕ</div><button data-tool="barrel">◉ Бочка</button><button data-tool="container">▥ Контейнер</button><button data-tool="wreck">▱ Обломки</button><button data-tool="custom">⬡ Своя модель</button><button data-tool="erase">⌫ Ластик</button></div><p class="hint">Щёлкните по полю, чтобы добавить объект. В режиме «Выбор» перетаскивайте объекты мышью. Колесо — масштаб, средняя кнопка — перемещение.</p></section>
-<section class="group"><h3>Параметры выбранного объекта</h3><div id="objectProps" class="small">Выберите объект на карте.</div><div class="actions" style="margin-top:8px"><button id="importModel">＋ Импорт 3D-модели JSON</button><input id="modelFile" type="file" accept=".json,application/json" hidden></div><p class="hint">Формат модели: JSON с массивом boxes. Каждый элемент — блок с координатами x/y/z, размерами w/h/d и цветом color. Поворот, масштаб и высота задаются после размещения.</p></section><section class="group"><h3>Действия</h3><div class="actions"><button id="wizard">✦ Мастер автопостроения</button><button id="undo">↶ Отменить</button><button id="clear">Очистить</button><button id="validate">Проверить карту</button></div></section></aside>
+<section class="group"><h3>Параметры выбранного объекта</h3><div id="objectProps" class="small">Выберите объект на карте.</div><div class="actions" style="margin-top:8px"><button id="importModel">＋ Импорт 3D-модели JSON</button><input id="modelFile" type="file" accept=".json,application/json" hidden></div><p class="hint">Формат модели: JSON с массивом boxes. Каждый элемент — блок с координатами x/y/z, размерами w/h/d и цветом color. Поворот, масштаб и высота задаются после размещения.</p></section><section class="group"><h3>Мастер автопостроения</h3><label>Тип карты</label><select id="mapType"><option value="village" selected>Деревня</option><option value="city">Город</option><option value="industrial">Промышленная зона</option><option value="forest">Лесная местность</option><option value="mixed">Смешанная</option></select><label>Плотность объектов</label><select id="density"><option value="0.65">Редкая</option><option value="1" selected>Средняя</option><option value="1.4">Плотная</option></select><label>Количество дорог</label><select id="roadCount"><option value="1">1 — минимум</option><option value="2" selected>2 — умеренно</option><option value="3">3 — обычно</option><option value="4">4 — много</option><option value="5">5 — разветвлённая сеть</option></select><div class="actions" style="margin-top:9px"><button id="wizard">✦ Построить карту</button><button id="undo">↶ Отменить</button><button id="clear">Очистить</button><button id="validate">Проверить карту</button></div><p class="hint">Тип задаёт характер застройки и окружения. Плотность влияет на количество объектов, а дороги — на число основных маршрутов.</p></section></aside>
 <main class="stage" id="stage"><canvas id="map" width="1000" height="760"></canvas><div class="preview-help" id="previewHelp">Свободный обзор: <b>WASD</b> — движение, <b>Q / E</b> — ниже / выше, <b>← →</b> — поворот, <b>↑ ↓</b> — наклон. Перетаскивайте мышью для обзора. Нажмите «В редактор» для возврата.</div><div class="status" id="coords">Карта: 200 × 200 · масштаб 100%</div></main>
 <aside class="side right"><section><h3>Помощник редактора</h3><div class="assistant" id="assistant"><b>Привет, командир!</b><br>Я помогу собрать арену. Начните с мастер-построения или расставьте объекты вручную. Оставляйте свободные зоны вокруг точек появления.</div><div style="display:flex;gap:7px;margin-top:8px"><button id="hintBtn" style="flex:1">Совет</button><button id="balanceBtn" style="flex:1">Баланс</button></div></section><section><h3>Валидатор уровня</h3><div id="report" class="result">Проверка ещё не запускалась.</div><h3 style="margin-top:16px">Состав карты</h3><div id="counts" class="result"></div></section></aside>
 </div></div>
@@ -88,25 +88,51 @@ $('wizard').onclick=()=>{
  snap();objects=[];roadPlan=[];terrainPatches=[];seed=7919;
  const S=size,roadHalf=Math.max(3.8,S*.038),spawnR=Math.max(15,S*.16);
  const baseA={x:-S*.72,z:S*.72},baseB={x:S*.72,z:-S*.72};
- const roadAxes=[-S*.38,0,S*.38],cellCenters=[-S*.69,-S*.19,S*.19,S*.69];
+ const mapType=$('mapType').value,density=Number($('density').value)||1,roadCount=Math.max(1,Math.min(5,Number($('roadCount').value)||2));
+ const profile={village:{houses:11,roadWidth:6.2,tree:1.25,industrial:.65},city:{houses:20,roadWidth:7.2,tree:.55,industrial:.8},industrial:{houses:5,roadWidth:7.8,tree:.45,industrial:1.8},forest:{houses:4,roadWidth:5.2,tree:2.1,industrial:.35},mixed:{houses:12,roadWidth:6.6,tree:1,industrial:1}}[mapType];
+ const roadAxes=Array.from({length:roadCount},(_,i)=>roadCount===1?0:(i/(roadCount-1)*1.18-.59)*S);
  const nearBase=(x,z)=>Math.hypot(x-baseA.x,z-baseA.z)<spawnR||Math.hypot(x-baseB.x,z-baseB.z)<spawnR;
  const reservedRoad=(x,z,pad=0)=>roadAxes.some(v=>Math.abs(x-v)<roadHalf+pad)||roadAxes.some(v=>Math.abs(z-v)<roadHalf+pad);
- const radius=o=>o.type==='building'?Math.hypot((o.w||9)/2,(o.d||8)/2):o.type==='fence'?(o.len||9)/2:o.type==='custom'?(modelLibrary[o.modelIndex]?.radius||4)*(o.scale||1):o.r||3;
+ const radius=o=>o.type==='building'?Math.max(o.w||9,o.d||8)*.48:o.type==='fence'?(o.len||9)/2:o.type==='custom'?(modelLibrary[o.modelIndex]?.radius||4)*(o.scale||1):o.r||3;
  const occupied=(x,z,r,gap=2)=>objects.some(o=>Math.hypot(o.x-x,o.z-z)<r+radius(o)+gap);
  const put=(type,x,z,extra={})=>{
   if(Math.abs(x)>S-5||Math.abs(z)>S-5||nearBase(x,z))return null;
-  const baseR=type==='building'?6.4:type==='container'?7:type==='bunker'?5.5:type==='barrier'?3.8:type==='sandbags'?3.2:type==='barrel'?1.7:type==='crate'?2.1:type==='tree'?4.8:type==='rock'?3.2:type==='wreck'?4.2:type==='tower'?2:4;
+  const baseR=type==='building'?4.35:type==='container'?7:type==='bunker'?5.5:type==='barrier'?3.8:type==='sandbags'?3.2:type==='barrel'?1.7:type==='crate'?2.1:type==='tree'?4.8:type==='rock'?3.2:type==='wreck'?4.2:type==='tower'?2:4;
   if(type!=='barrel'&&type!=='crate'&&reservedRoad(x,z,baseR+1))return null;
   if(occupied(x,z,baseR,type==='building'?3:2))return null;
   add(type,x,z);const o=objects[objects.length-1];Object.assign(o,extra);return o;
  };
- // ЭТАП 1. Сначала формируем кварталы и ставим крупную застройку.
+ // ЭТАП 1. Деревенская застройка: нерегулярные группы, короткие ряды и отдельные дворы.
  let houseCount=0,houseObjects=[];
- for(let iz=0;iz<4;iz++)for(let ix=0;ix<4;ix++){
-  const cx=cellCenters[ix]*1,cz=cellCenters[iz]*1;
-  if(nearBase(cx,cz)||(ix===0&&iz===0)||(ix===3&&iz===3))continue;
-  const variation=(ix*3+iz*5)%4,dx=0,dz=0;
-  const o=put('building',cx+dx,cz+dz,{w:variation===0?10:8.5,d:variation===1?10:8.5,h:4.5});
+ const clusterCount=Math.max(2,Math.round(profile.houses*density/2.5));
+ for(let c=0;c<clusterCount;c++){
+  let anchor=null;
+  for(let tries=0;tries<100&&!anchor;tries++){
+   const x=(rnd()*2-1)*S*.76,z=(rnd()*2-1)*S*.76;
+   if(nearBase(x,z)||reservedRoad(x,z,10))continue;
+   if(houseObjects.some(h=>Math.hypot(h.x-x,h.z-z)<S*.20))continue;
+   anchor={x,z};
+  }
+  if(!anchor)continue;
+  const members=mapType==='village'?2+Math.floor(rnd()*3):mapType==='city'?3+Math.floor(rnd()*3):mapType==='industrial'?1+Math.floor(rnd()*2):mapType==='forest'?1+Math.floor(rnd()*2):2+Math.floor(rnd()*3);
+  const angle=rnd()*Math.PI*2,ux=Math.cos(angle),uz=Math.sin(angle),vx=-uz,vz=ux;
+  for(let j=0;j<members&&houseCount<Math.round(profile.houses*density);j++){
+   // Ряды могут быть плотными, но каждый следующий дом слегка смещается и меняет габариты.
+   const row=Math.floor(j/2),side=j%2===0?-1:1,step=9.4+rnd()*2.8;
+   const along=(row-(Math.ceil(members/2)-1)/2)*step+(rnd()-.5)*3.2;
+   const across=side*(4.4+rnd()*1.7)+(rnd()-.5)*2.2;
+   const x=anchor.x+ux*along+vx*across,z=anchor.z+uz*along+vz*across;
+   if(nearBase(x,z)||reservedRoad(x,z,5))continue;
+   const w=7.5+rnd()*4.2,d=7+rnd()*4.5;
+   const o=put('building',x,z,{w,d,h:3.6+rnd()*2.3,rotation:rnd()*Math.PI*.25});
+   if(o){houseCount++;houseObjects.push(o)}
+  }
+ }
+ // Если случайное размещение дало слишком мало домов, добираем их по свободным пятнам с неравномерными интервалами.
+ for(let attempt=0;attempt<500&&houseCount<Math.round(profile.houses*density);attempt++){
+  const x=(rnd()*2-1)*S*.84,z=(rnd()*2-1)*S*.84;
+  if(nearBase(x,z)||reservedRoad(x,z,5))continue;
+  const o=put('building',x,z,{w:7.5+rnd()*4,d:7+rnd()*4,h:3.8+rnd()*2});
   if(o){houseCount++;houseObjects.push(o)}
  }
  // Промышленные и военные сооружения также считаются крупными объектами.
@@ -122,11 +148,11 @@ $('wizard').onclick=()=>{
  // ЭТАП 2. После зданий и крупных сооружений прокладываем дороги.
  // Квартальная сетка заранее оставляет коридоры свободными, но дорожное покрытие создаётся только теперь.
  const addRoad=(horizontal,axis,width)=>{
-  const amp=Math.max(2.8,Math.min(7.5,S*.055)),phase=(horizontal?1:2)+Math.round((axis/S+1)*7);
+  const amp=Math.max(4.2,Math.min(mapType==='village'?12:mapType==='forest'?15:9,S*(mapType==='village'?.085:.065))),phase=(horizontal?1:2)+Math.round((axis/S+1)*7)+rnd()*4;
   const pts=[];
   for(let k=0;k<=8;k++){
    const t=k/8,v=-S+2+t*(S*2-4);
-   const bend=Math.sin(t*Math.PI*2+phase*.71)*amp+Math.sin(t*Math.PI*4+phase)*amp*.24;
+   const bend=Math.sin(t*Math.PI*2+phase*.71)*amp+Math.sin(t*Math.PI*4+phase)*amp*.32+Math.sin(t*Math.PI*3.1+phase*1.7)*amp*.18;
    const cross=axis+bend;
    pts.push(horizontal?[v,cross]:[cross,v]);
   }
@@ -138,8 +164,8 @@ $('wizard').onclick=()=>{
   });
   if(!blocked)roadPlan.push({width,points:pts});
  };
- for(const z of roadAxes)addRoad(true,z,z===0?6.8:6.4);
- for(const x of roadAxes)addRoad(false,x,x===0?6.8:6.4);
+ for(const z of roadAxes)addRoad(true,z,profile.roadWidth);
+ for(const x of roadAxes)addRoad(false,x,profile.roadWidth);
  // ЭТАП 3. Меняем сам грунт: промплощадка и отдельная каменистая зона.
  const rect=(cx,cz,rx,rz)=>[[cx-rx,cz-rz],[cx+rx,cz-rz],[cx+rx,cz+rz],[cx-rx,cz+rz]];
  terrainPatches.push({type:'dirt',color:0x9b805d,points:rect(industry.x,industry.z,Math.min(18,S*.18),Math.min(18,S*.18))});
@@ -182,14 +208,14 @@ $('wizard').onclick=()=>{
  };
  // ЭТАП 4. Озеленение, камни, ограждения и все остальные модели.
  // Лесные группы располагаются по краям и в свободных дворах.
- for(let i=0;i<Math.max(20,Math.round(S*.38));i++){
+ for(let i=0;i<Math.max(12,Math.round(S*.38*profile.tree*density));i++){
   const side=i%4,t=-S*.88+rnd()*S*1.76;
   const x=side===0?-S*.88:side===1?S*.88:t,z=side===2?-S*.88:side===3?S*.88:t;
   if(onRoad(x,z,2)||occupied(x,z,4,2))continue;
   putSmall('tree',x,z,{r:4.5+rnd()*1.8});
  }
  // Каменистая зона — группами, а не равномерной россыпью.
- for(let i=0;i<Math.round(S*.22);i++){
+ for(let i=0;i<Math.round(S*.22*density);i++){
   const x=S*.75+(rnd()-.5)*S*.22,z=S*.75+(rnd()-.5)*S*.2;
   if(onRoad(x,z,2)||occupied(x,z,2.8,1.5))continue;
   putSmall('rock',x,z,{r:2.2+rnd()*1.7});
@@ -204,7 +230,7 @@ $('wizard').onclick=()=>{
  // Ограждения жилых участков созданы отдельным этапом вокруг каждого дома.
  // Бочки и ящики — единственные объекты, которым разрешено находиться на дороге.
  // Часть ставится на обочинах, часть — в промзоне и на отдельных дорожных участках.
- for(let i=0;i<Math.round(S*.12);i++){
+ for(let i=0;i<Math.round(S*.12*density*profile.industrial);i++){
   const x=industry.x+(rnd()-.5)*28,z=industry.z+(rnd()-.5)*24;
   if(occupied(x,z,1.5,1))continue;
   putSmall(i%3===0?'barrel':'crate',x,z,{r:i%3===0?1.5:1.8});
@@ -248,7 +274,7 @@ $('wizard').onclick=()=>{
  }
  // Гарантируем присутствие каждого штатного типа модели, даже если плотная планировка отклонила первые кандидаты.
  const objectTypes={towers:'tower',buildings:'building',trees:'tree',rocks:'rock',crates:'crate',fences:'fence',barrels:'barrel',sandbags:'sandbags',barriers:'barrier',containers:'container',bunkers:'bunker',wrecks:'wreck'};
- const targetCounts={towers:2,buildings:10,trees:Math.max(8,Math.round(S*.12)),rocks:Math.max(6,Math.round(S*.08)),crates:Math.max(14,Math.round(S*.10)),fences:Math.max(4,Math.round(S*.05)),barrels:Math.max(12,Math.round(S*.10)),sandbags:Math.max(10,Math.round(S*.07)),barriers:Math.max(3,Math.round(S*.025)),containers:2,bunkers:2,wrecks:2};
+ const targetCounts={towers:2,buildings:Math.round(profile.houses*density),trees:Math.max(4,Math.round(S*.12*profile.tree*density)),rocks:Math.max(4,Math.round(S*.08*density)),crates:Math.max(8,Math.round(S*.10*density*profile.industrial)),fences:Math.max(4,Math.round(houseCount*2.2)),barrels:Math.max(7,Math.round(S*.10*density*profile.industrial)),sandbags:Math.max(6,Math.round(S*.07*density)),barriers:Math.max(3,Math.round(S*.025*density)),containers:Math.max(1,Math.round(2*profile.industrial)),bunkers:2,wrecks:Math.max(1,Math.round(2*profile.industrial))};
  for(const key of keys){
   const type=objectTypes[key],target=targetCounts[key]||1;
   if(type==='tower')continue;
@@ -262,7 +288,7 @@ $('wizard').onclick=()=>{
  add('tower',baseA.x,baseA.z);add('tower',baseB.x,baseB.z);
  selected=-1;draw();
  const used=[...new Set(objects.map(o=>o.type))];
- say('<b>Арена построена по этапам.</b><br>Крупные здания и сооружения установлены первыми; затем проложены дороги; после этого размещены декор и укрытия. На дорогах разрешены только бочки и ящики. Добавлены грунтовые зоны: промышленная площадка, каменистый участок и грязевой участок. Использовано типов объектов: '+used.length+' из '+(keys.length+1)+' (включая пользовательские модели). Домов: '+houseCount+'.');
+ say('<b>Карта построена.</b><br>Профиль: '+({village:'деревня',city:'город',industrial:'промышленная зона',forest:'лесная местность',mixed:'смешанная карта'}[mapType])+'. Плотность: '+density+'; основных направлений дорог: '+roadCount+'. Дома сгруппированы нерегулярно: есть короткие ряды, плотные дворы и отдельные строения. Использовано типов объектов: '+used.length+' из '+(keys.length+1)+'. Домов: '+houseCount+'.');
 };
 function validate(){let errors=[],warnings=[];if(!$('levelId').value.trim())errors.push('Не задан ID уровня.');if(!/^[a-z0-9-]+$/.test($('levelId').value))errors.push('ID: используйте латинские буквы, цифры и дефис.');if(objects.length<6)warnings.push('На карте мало объектов — бой может получиться слишком открытым.');if(objects.filter(o=>o.type==='tower').length<2)errors.push('Нужно минимум две башни (по одной на команду).');
 objects.forEach((o,i)=>{if(Math.abs(o.x)>size-2||Math.abs(o.z)>size-2)errors.push('Объект '+(i+1)+' выходит за границы карты.');if(Math.hypot(o.x+size*.72,o.z-size*.72)<9||Math.hypot(o.x-size*.72,o.z+size*.72)<9)warnings.push('Объект '+(i+1)+' близко к точке появления.')});
