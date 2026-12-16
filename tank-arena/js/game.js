@@ -1374,6 +1374,11 @@ function brkRay(x,z,dx,dz,limit,y,dy=0){
   }
   return hit?{q:Math.max(0,best),o:hit}:null
 }
+const PARTICLE_LIMIT=180;
+function addParticle(p,priority=0){
+  if(particles.length>=PARTICLE_LIMIT){let replace=-1;for(let i=0;i<particles.length;i++){const q=particles[i];if(q.dust){replace=i;break}if(priority>0&&q.smoke&&replace<0)replace=i;}if(replace<0)return false;particles.splice(replace,1);}
+  particles.push(p);return true;
+}
 function shards(o,imp=1){
   const wood=o.kind==="tree";
   const cols=wood?[0x8a5f34,0x7a522e,0x946a3d,T.leaves[0],T.leaves[1],T.leaves[2]]:
@@ -1381,13 +1386,13 @@ function shards(o,imp=1){
   const n=Math.round(7*imp*(wood?1.4:1));
   for(let i=0;i<n;i++){
     const a=rand()*TAU,v=range(1.6,4.6)*imp;
-    particles.push({x:o.x+cos(a)*.3,y:(o.yMin||0)+range(.4,1.4),z:o.z+sin(a)*.3,
+    addParticle({x:o.x+cos(a)*.3,y:(o.yMin||0)+range(.4,1.4),z:o.z+sin(a)*.3,
       vx:cos(a)*v,vy:range(1.4,3.4),vz:sin(a)*v,age:0,life:range(.4,.8),size:range(.12,.3),
       c:pick(cols),smoke:false,rot:rand()*TAU})
   }
   for(let i=0;i<Math.round(4*imp);i++){
     if(wood&&i%4!==0)continue;
-    particles.push({x:o.x+range(-.4,.4),y:(o.yMin||0)+1+range(0,1),z:o.z+range(-.4,.4),vx:range(-.5,.5),vy:range(.8,1.8),vz:range(-.5,.5),age:0,life:range(.7,1.2),size:range(.5,.9),c:0x9a8a70,smoke:true,rot:rand()*TAU})
+    addParticle({x:o.x+range(-.4,.4),y:(o.yMin||0)+1+range(0,1),z:o.z+range(-.4,.4),vx:range(-.5,.5),vy:range(.8,1.8),vz:range(-.5,.5),age:0,life:range(.7,1.2),size:range(.5,.9),c:0x9a8a70,smoke:true,rot:rand()*TAU})
   }
 }
 function destroyBrk(o){
@@ -1666,14 +1671,14 @@ function burst(x,y,z,scale,large=false){
   let count=large?32:13;
   for(let i=0;i<count;i++){
     const a=rand()*TAU,s=range(1,6)*scale,smoke=i%3===0;
-    particles.push({x:x+range(-.22,.22),y:y+range(0,.5),z:z+range(-.22,.22),
+    addParticle({x:x+range(-.22,.22),y:y+range(0,.5),z:z+range(-.22,.22),
       vx:cos(a)*s,vy:range(1.4,8.2)*scale,vz:sin(a)*s,age:0,life:smoke?range(.6,1.57):range(.23,.72),
-      size:range(.13,.51)*scale*(smoke?1.65:1),c:smoke?pick([0x4b5152,0x656862,0x393f44]):pick([0xffb82d,0xff6f19,0xffe361,0xff9c23]),smoke,rot:rand()*TAU})
+      size:range(.13,.51)*scale*(smoke?1.65:1),c:smoke?pick([0x4b5152,0x656862,0x393f44]):pick([0xffb82d,0xff6f19,0xffe361,0xff9c23]),smoke,rot:rand()*TAU},large?2:1)
   }
 }
 function dust(t){
   let a=t.body,xx=cos(a)*range(-1.3,1.3),zz=sin(a)*range(-1.3,1.3);
-  particles.push({x:t.x-sin(a)*2+xx,y:.3,z:t.z+cos(a)*2+zz,vx:range(-.6,.6),vy:range(.45,1.12),vz:range(-.6,.6),age:0,
+  addParticle({x:t.x-sin(a)*2+xx,y:.3,z:t.z+cos(a)*2+zz,vx:range(-.6,.6),vy:range(.45,1.12),vz:range(-.6,.6),age:0,
     life:range(.33,.63),size:range(.2,.44),c:pick(T.dust),smoke:true,dust:true,rot:rand()*TAU})
 }
 function ammoDetonation(t){
@@ -1681,12 +1686,12 @@ function ammoDetonation(t){
   if(particles.length<DAMAGE_FX_LIMIT)burst(t.x,1.9,t.z,1.7,true);
   for(let i=0;i<18&&particles.length<240;i++){
     const a=rand()*TAU,v=range(2.4,6.2);
-    particles.push({x:p.x+range(-.35,.35),y:p.y+range(-.2,.25),z:p.z+range(-.35,.35),
+    addParticle({x:p.x+range(-.35,.35),y:p.y+range(-.2,.25),z:p.z+range(-.35,.35),
       vx:cos(a)*v,vy:range(2.2,5.8),vz:sin(a)*v,age:0,life:range(.32,.68),size:range(.2,.38),
       c:pick([0xffd34f,0xff8a24,0xffe6a1]),smoke:false,rot:rand()*TAU});
   }
 }
-const DAMAGE_FX_LIMIT=240;
+const DAMAGE_FX_LIMIT=PARTICLE_LIMIT;
 function emitDamageEffects(t,dt){
   if(!t.alive)return;
   if(!t.damageFx)t.damageFx={engine:0,track:0,turret:0};
@@ -1697,15 +1702,15 @@ function emitDamageEffects(t,dt){
       if(particles.length>=DAMAGE_FX_LIMIT)break;
       const side=rand()<.5?-1:1,body=t.body||0;
       if(kind==="engine"){
-        particles.push({x:t.x-sin(body)*1.78+range(-.2,.2),y:2.05,z:t.z+cos(body)*1.78+range(-.2,.2),
+        addParticle({x:t.x-sin(body)*1.78+range(-.2,.2),y:2.05,z:t.z+cos(body)*1.78+range(-.2,.2),
           vx:range(-.22,.22),vy:range(.72,1.35),vz:range(-.22,.22),age:0,life:range(1.05,1.55),
           size:range(.3,.48),c:pick([0x454d50,0x596064,0x343b40]),smoke:true,rot:rand()*TAU});
       }else if(kind==="track"){
-        particles.push({x:t.x+cos(body)*side*1.94,y:.34,z:t.z+sin(body)*side*1.94,
+        addParticle({x:t.x+cos(body)*side*1.94,y:.34,z:t.z+sin(body)*side*1.94,
           vx:range(-.7,.7),vy:range(1.2,2.7),vz:range(-.7,.7),age:0,life:range(.16,.31),
           size:range(.1,.19),c:pick([0xff9b32,0xffd05a,0xb9c5ca]),smoke:false,rot:rand()*TAU});
       }else{
-        particles.push({x:t.x+range(-.55,.55),y:2.72,z:t.z+range(-.55,.55),
+        addParticle({x:t.x+range(-.55,.55),y:2.72,z:t.z+range(-.55,.55),
           vx:range(-.45,.45),vy:range(.9,2),vz:range(-.45,.45),age:0,life:range(.2,.38),
           size:range(.11,.2),c:pick([0xffa43b,0xffd05a,0x9caab0]),smoke:false,rot:rand()*TAU});
       }
@@ -1837,7 +1842,7 @@ function shoot(t,botTarget=null){
   /* Экранная вспышка относится только к выстрелу игрока.
      Выстрелы ботов создают частицы у своего дула, но не засвечивают FPS-камеру. */
   if(t===me)flash=.114;
-  for(let i=0;i<8;i++)particles.push({x:sx,y:sy,z:sz,vx:dx*4+range(-2,2),vz:dz*4+range(-2,2),vy:range(-1.1,1.1),age:0,life:range(.12,.23),
+  for(let i=0;i<8;i++)addParticle({x:sx,y:sy,z:sz,vx:dx*4+range(-2,2),vz:dz*4+range(-2,2),vy:range(-1.1,1.1),age:0,life:range(.12,.23),
     size:range(.22,.58),smoke:false,c:pick([0xffce4b,0xff8c22,0xffffc5]),rot:rand()*TAU})
   return true
 }
@@ -2332,7 +2337,7 @@ function simulate(dt){
     t.vx=(t.x-ox)/dt;t.vz=(t.z-oz)/dt;
     t.dust-=dt;
     if(t.dust<0&&abs(t.speed)>2.8){dust(t);t.dust=.13}
-    if(t.hp<30&&rand()<dt*2.2)particles.push({x:t.x,y:3.1,z:t.z,vx:range(-.4,.4),vz:range(-.4,.4),vy:range(.9,1.7),age:0,life:1.4,size:.46,c:0x515860,smoke:true,rot:rand()*TAU})
+    if(t.hp<30&&rand()<dt*2.2)addParticle({x:t.x,y:3.1,z:t.z,vx:range(-.4,.4),vz:range(-.4,.4),vy:range(.9,1.7),age:0,life:1.4,size:.46,c:0x515860,smoke:true,rot:rand()*TAU})
   }
   for(let i=0;i<tanks.length;i++){
     let a=tanks[i];if(!a.alive)continue;
@@ -2349,7 +2354,7 @@ function simulate(dt){
   fireQueue=Math.max(0,fireQueue-dt);
   for(let i=particles.length-1;i>=0;i--){
     let p=particles[i];p.age+=dt;
-    if(p.age>=p.life){particles.splice(i,1);continue}
+    if(p.age>=p.life){particles[i]=particles[particles.length-1];particles.pop();continue}
     p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;
     if(!p.smoke)p.vy-=dt*10.8;
     else{p.vx*=1-dt*1.9;p.vz*=1-dt*1.9}
