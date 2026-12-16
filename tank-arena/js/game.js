@@ -18,7 +18,7 @@ const TANK_CLASSES={
   sniper:{label:"Снайпер",hp:88,scale:.94,speed:.91,reverse:.88,reload:1.34,shellSpeed:82,damage:50,botSpeed:4.75,armor:.96}
 };
 const TANK_ROSTER=["medium","light","heavy","sniper","heavy","sniper","light","medium"];
-const ARMOR_ZONES={front:145,side:78,rear:48,turret:128,roof:34,track:62,engine:52,ammo:86};
+const ARMOR_ZONES={front:112,side:54,rear:43,turret:178,roof:34,track:30,engine:48,ammo:82};
 const SHELL_PENETRATION={light:92,medium:118,heavy:142,sniper:172};
 function resolveTankImpact(target,amount,shotX,shotZ,impact={},penetration=118,roll=.5){
   const scale=target.stats?.scale||1,c=cos(target.body),s=sin(target.body);
@@ -46,14 +46,17 @@ function resolveTankImpact(target,amount,shotX,shotZ,impact={},penetration=118,r
   else if(zone==="roof")ny=1;
   else if(zone==="turret"){
     if(vertical)ny=1;
-    else if(localZ>.62)nz=1;
-    else if(localZ<-.62)nz=-1;
+    else if(localZ<-.35*scale)nz=-1;
+    else if(localZ>.62*scale)nz=1;
     else nx=localX>=0?1:-1
   }
   const incidence=ny?abs((impact.dy??0)/len):abs((dx*nx+dz*nz)/len);
-  const effectiveArmor=armor/Math.max(.24,incidence);
+  /* Борт и гусеницы не получают искусственный штраф за угол:
+     попадание в боковую проекцию не должно превращаться в непробитие. */
+  const sideHit=zone==="side"||zone==="track";
+  const effectiveArmor=sideHit?armor:armor/Math.max(.24,incidence);
   const pen=penetration||118;
-  const ricochet=incidence<.34&&armor>=70;
+  const ricochet=!sideHit&&incidence<.34&&armor>=70;
   const normal={x:nx,y:ny,z:nz};
   if(ricochet)return {zone,armor,effectiveArmor,penetration:pen,kind:"ricochet",damage:0,critical:false,module:null,normal};
   if(pen<effectiveArmor)return {zone,armor,effectiveArmor,penetration:pen,kind:"non-penetration",damage:Math.max(1,amount*.12),critical:false,module:null,normal};
@@ -2029,7 +2032,7 @@ function botTargetScore(t,other,d,visible){
   let focus=0;
   for(const ally of tanks)if(ally!==t&&ally!==other&&ally.alive&&ally.team===t.team&&ally.target===other)focus++;
   const threat=other.target===t?-5:0,wounded=1-(other.hp/(other.stats?.hp||100));
-  return d+(visible?0:26)+(other.inv>0?16:0)+(other===me?4:0)+focus*10+threat-wounded*4
+  return d+(visible?0:26)+(other.inv>0?16:0)+(other===me?4:0)+focus*22+threat-wounded*5
 }
 function botWeakAimPoint(t,other){
   const c=cos(other.body||0),s=sin(other.body||0);
@@ -2043,6 +2046,16 @@ function botWeakAimPoint(t,other){
     aimX=side*1.18;aimZ=.22;
   }
   return {x:other.x+aimX*c-aimZ*s,z:other.z+aimX*s+aimZ*c};
+}
+function botPositionPenalty(t,x,z){
+  let penalty=0;
+  for(const ally of tanks){
+    if(ally===t||!ally.alive||ally.team!==t.team)continue;
+    for(const point of [ally.coverPoint,ally.repositionPoint]){
+      if(point&&hypot(x-point.x,z-point.z)<6.5){penalty=Math.max(penalty,34);break}
+    }
+  }
+  return penalty
 }
 function botCoverPoint(t,other){
   let best=null,bestScore=Infinity;
@@ -2058,7 +2071,7 @@ function botCoverPoint(t,other){
       if(blocked(x,z,2.12)||clearLine({x,z},other,0,1.9))continue;
       const travel=hypot(x-t.x,z-t.z),targetDistance=hypot(x-other.x,z-other.z);
       if(travel>34||targetDistance<8||targetDistance>48)continue;
-      const score=travel+targetDistance*.12;
+      const score=travel+targetDistance*.12+botPositionPenalty(t,x,z);
       if(score<bestScore){best={x,z};bestScore=score}
     }
   }
@@ -2074,7 +2087,7 @@ function botRepositionPoint(t,other){
     const targetDistance=hypot(x-other.x,z-other.z);
     if(targetDistance<8||targetDistance>42)continue;
     const exposed=clearLine({x,z},other,0,1.9);
-    const score=10.5+(exposed?15:0)+abs(targetDistance-22)*.16;
+    const score=10.5+(exposed?15:0)+abs(targetDistance-22)*.16+botPositionPenalty(t,x,z);
     if(score<bestScore){best={x,z};bestScore=score}
   }
   return best
