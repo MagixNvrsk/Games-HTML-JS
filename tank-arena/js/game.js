@@ -1374,6 +1374,7 @@ function brkRay(x,z,dx,dz,limit,y,dy=0){
   }
   return hit?{q:Math.max(0,best),o:hit}:null
 }
+// Единый жёсткий бюджет: каждая частица добавляет отдельный draw call в сцену.
 const PARTICLE_LIMIT=72;
 function addParticle(p,priority=0){
   p.priority=priority;
