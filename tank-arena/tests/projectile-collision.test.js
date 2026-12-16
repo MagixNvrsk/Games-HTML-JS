@@ -53,10 +53,11 @@ test("shell intersects a barrel; one hit is the configured destruction threshold
   assert.equal(hit?.o, o);
   assert.equal(o.hp, 1);
 });
-test("fence is transparent to shells", () => {
+test("unified 3D projectile ray collides with a destructible fence", () => {
   const o = makeFence();
-  assert.equal(api([o]).brkRay(0, 0, 0, -1, 8, 2.48, 0), null);
-  assert.equal(api([o]).rayObstacles(0, 0, 0, -1, 8, 0, 2.36), 8);
+  const hit = cast3D([o.solid], [o], [], 1.0);
+  assert.equal(hit?.obj, o);
+  assert.equal(hit?.breakable, true);
 });
 test("non-breakable wall still blocks shells", () => {
   const wall = { x: 0, z: -4, w: 1, d: 0.5, h: 8, box: true };
