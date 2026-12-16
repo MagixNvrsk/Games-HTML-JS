@@ -6,6 +6,9 @@ on:
       - refactor/tank-arena-modular
     paths:
       - "tank-arena/js/game.js"
+      - "tank-arena/index.html"
+      - "tank-arena/css/game.css"
+      - "tank-arena/standalone.html"
       - "tank-arena/tests/**"
       - ".github/workflows/tank-arena-regression.yml"
   pull_request:
@@ -13,6 +16,9 @@ on:
       - refactor/tank-arena-modular
     paths:
       - "tank-arena/js/game.js"
+      - "tank-arena/index.html"
+      - "tank-arena/css/game.css"
+      - "tank-arena/standalone.html"
       - "tank-arena/tests/**"
   workflow_dispatch:
 
