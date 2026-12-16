@@ -2149,7 +2149,8 @@ for(let i=0;i<10;i++){
 function actor(id,name,team,x,z,body,gun){
   const spawnScale=HALF/60;x*=spawnScale;z*=spawnScale;
   const tankClass=TANK_ROSTER[id]||"medium",stats=TANK_CLASSES[tankClass];
-  return {id,name,team,x,z,body,gun,tankClass,stats,alive:true,hp:stats.hp,speed:0,vx:0,vz:0,cd:id?range(2.5,4.4)*stats.reload:0,
+  const flankSlot=id===0?-1:(id-(team?4:1))%3;const flankSide=id===0?0:(flankSlot===0?-1:flankSlot===1?1:0);
+  return {id,name,team,x,z,body,gun,tankClass,stats,flankSide,flankPoint:null,flankTarget:null,flankTime:0,alive:true,hp:stats.hp,speed:0,vx:0,vz:0,cd:id?range(2.5,4.4)*stats.reload:0,
     recoil:0,flash:0,inv:0,dead:0,kills:0,deaths:0,damage:0,lastHit:-100,
     engineDisabled:0,trackDisabled:0,turretDisabled:0,criticalUntil:0,target:null,think:0,pathTime:0,
     waypoint:null,side:rand()>.5?1:-1,phase:range(0,TAU),wander:range(.6,2.1),stuck:0,aiX:x,aiZ:z,dust:0,damageFx:{engine:0,track:0,turret:0}}
@@ -2619,6 +2620,16 @@ function botPositionPenalty(t,x,z){
   }
   return penalty
 }
+function botFlankPoint(t,other){
+  if(!t.flankSide)return null;
+  const angle=(other.body||0)+t.flankSide*PI/2;
+  for(const distance of [19,15,23]){
+    const x=other.x+sin(angle)*distance,z=other.z-cos(angle)*distance;
+    if(blocked(x,z,2.2)||botPositionPenalty(t,x,z)>=30)continue;
+    return {x,z,side:t.flankSide}
+  }
+  return null
+}
 function botCoverPoint(t,other){
   let best=null,bestScore=Infinity;
   for(const o of solids){
@@ -2692,6 +2703,13 @@ function stepBot(t,dt){
     t.repositionPoint=null;t.repositionTarget=null;t.repositionUntil=0;
   }
   const groundClear=clearLine(t,other,1.91,0);
+  t.flankTime=(t.flankTime||0)-dt;
+  if(t.flankTarget!==other||t.flankTime<=0){
+    t.flankTarget=other;
+    t.flankPoint=botFlankPoint(t,other);
+    t.flankTime=1.15
+  }
+  const flankDistance=t.flankPoint?hypot(t.x-t.flankPoint.x,t.z-t.flankPoint.z):0;
   if(repositionActive){
     if(t.pathTime<=0||!t.waypoint||hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)<1.8){
       t.waypoint=route(t,t.repositionPoint);t.pathTime=range(.36,.64)
@@ -2721,6 +2739,14 @@ function stepBot(t,dt){
       else moveAngle=bestAngle
     }
     want=range(4.7,5.7);navigationActive=true
+  }else if(t.flankPoint&&d>23&&flankDistance>3.5){
+    if(t.pathTime<=0||!t.waypoint||hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)<1.8){
+      t.waypoint=route(t,t.flankPoint);t.pathTime=range(.42,.7)
+    }
+    if(t.waypoint&&hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)>1.8)
+      moveAngle=bearing(t.x,t.z,t.waypoint.x,t.waypoint.z);
+    else moveAngle=bearing(t.x,t.z,t.flankPoint.x,t.flankPoint.z);
+    want=4.9;navigationActive=true
   }else if(d>30){
     moveAngle=targetAngle;want=range(4.7,5.7)
   }else if(d<11){
