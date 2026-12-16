@@ -2027,7 +2027,7 @@ function generateRandomArena(half){
   const seedValue=(Math.random()*4294967296)>>>0;let s=seedValue;
   const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296};
   const between=(a,b)=>a+(b-a)*rnd(),choose=a=>a[Math.floor(rnd()*a.length)];
-  const mapType=choose(["village","village","mixed","forest","city","industrial"]),density=choose([.78,1,1.18]),roadCount=1+Math.floor(rnd()*4);
+  const mapType=choose(["village","village","mixed","forest","city","industrial"]),density=choose([.78,1,1.18]),roadCount=1+Math.floor(rnd()*3);
   const profile={village:{houses:11,roadWidth:6.2,tree:1.25,industrial:.65},city:{houses:20,roadWidth:7.2,tree:.55,industrial:.8},industrial:{houses:5,roadWidth:7.8,tree:.45,industrial:1.8},forest:{houses:4,roadWidth:5.2,tree:2.1,industrial:.35},mixed:{houses:12,roadWidth:6.6,tree:1,industrial:1}}[mapType];
   const level={id:"generated-"+seedValue.toString(36),name:"Случайная арена",seed:seedValue,themeIndex:Math.floor(rnd()*THEMES.length),worldBounds:{min:-half,max:half},roads:[],terrainPatches:[],towers:[],buildings:[],trees:[],rocks:[],crates:[],fences:[],barrels:[],sandbags:[],barriers:[],containers:[],bunkers:[],wrecks:[],customModels:[]};
   const objects=[],roadHalf=Math.max(3.8,half*.038),spawnR=Math.max(15,half*.16),baseA={x:-half*.72,z:half*.72},baseB={x:half*.72,z:-half*.72};
@@ -2044,7 +2044,7 @@ function generateRandomArena(half){
   }
   for(let i=rows.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]]}
   const addHouse=(x,z,w,d,a,id)=>{
-    if(houses.length>=target||Math.abs(x)>half-12||Math.abs(z)>half-12||nearBase(x,z)||reservedRoad(x,z,4))return;
+    if(houses.length>=target||Math.abs(x)>half-12||Math.abs(z)>half-12||nearBase(x,z)||reservedRoad(x,z,0))return;
     for(const h of houses){const dist=Math.hypot(x-h.x,z-h.z),same=h.row===id;if(dist<(same?(w+h.w)*.5+3.2:Math.max(w,d,h.w,h.d)*1.05+8))return}
     if(objects.some(o=>Math.hypot(o.x-x,o.z-z)<Math.max(w,d)*.62+radius(o)+4))return;
     houses.push({x,z,w,d,row:id});addObject("building",x,z,Math.max(w,d)*.42,{w,d,h:between(3.7,5.8),angle:a})
