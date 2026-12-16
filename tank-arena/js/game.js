@@ -2044,7 +2044,7 @@ function generateRandomArena(half){
   }
   for(let i=rows.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]]}
   const addHouse=(x,z,w,d,a,id)=>{
-    if(houses.length>=target||Math.abs(x)>half-12||Math.abs(z)>half-12||nearBase(x,z)||reservedRoad(x,z,0))return;
+    if(houses.length>=target||Math.abs(x)>half-12||Math.abs(z)>half-12||nearBase(x,z)||reservedRoad(x,z,9))return;
     for(const h of houses){const dist=Math.hypot(x-h.x,z-h.z),same=h.row===id;if(dist<(same?(w+h.w)*.5+3.2:Math.max(w,d,h.w,h.d)*1.05+8))return}
     if(objects.some(o=>Math.hypot(o.x-x,o.z-z)<Math.max(w,d)*.62+radius(o)+4))return;
     const height=between(3.7,5.8);houses.push({x,z,w,d,row:id,h:height});level.buildings.push([x,z,w,d,height,0x596a72]);addObject("building",x,z,Math.max(w,d)*.42,{w,d,h:height,angle:a})
@@ -2071,7 +2071,7 @@ function generateRandomArena(half){
     }return best
   };
   const addRoad=(vertical,axis)=>{
-    const amp=Math.max(4.2,Math.min(mapType==="village"?12:15,half*(mapType==="village"?.085:.065))),phase=rnd()*TAU,points=[];
+    const amp=Math.max(3.5,Math.min(mapType==="village"?7:8,half*.045)),phase=rnd()*TAU,points=[];
     for(let k=0;k<=10;k++){const t=k/10,v=-half+2+t*(half*2-4),bend=Math.sin(t*TAU+phase)*amp+Math.sin(t*TAU*2+phase*.7)*amp*.25+Math.sin(t*TAU*3.1+phase*1.3)*amp*.14,q=axis+bend;points.push(vertical?[q,v]:[v,q])}
     const blocked=objects.some(o=>o.type==="building"&&points.some((p,i)=>i>0&&(()=>{const a=points[i-1],dx=p[0]-a[0],dz=p[1]-a[1],f=clamp(((o.x-a[0])*dx+(o.z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(o.x-a[0]-f*dx,o.z-a[1]-f*dz)<radius(o)+profile.roadWidth*.5+2})()));
     if(!blocked)level.roads.push({width:profile.roadWidth,points})
