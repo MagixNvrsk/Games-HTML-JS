@@ -91,3 +91,20 @@ test("projectile impact position, elevation and penetration reach the damage res
   assert.match(source,/hitTank\(collision\.obj,b\.owner,b\.damage,b\.dx,b\.dz,\{x:b\.x,y:b\.y,z:b\.z,dy:b\.dy,penetration:b\.penetration\}\)/);
   assert.match(source,/shots\.push\(\{x:sx,z:sz,y:shotY,dx,dz,dy,vel,owner:t,damage,penetration,travel:0,angle\}\)/);
 });
+
+test("ricochet result includes the armor surface normal for physical reflection", () => {
+  const result=resolve(tank(),36,.98,.2,impact(0,1.5,-2.62),180,.9);
+  assert.equal(result.kind,"ricochet");
+  assert.ok(result.normal);
+  assert.ok(Math.abs(Math.hypot(result.normal.x,result.normal.y,result.normal.z)-1)<1e-9);
+});
+
+test("production projectile step reflects one ricochet and reduces its energy", () => {
+  const stepStart=source.indexOf("function stepShots(");
+  const stepEnd=source.indexOf("function stepPlayer(",stepStart);
+  const step=source.slice(stepStart,stepEnd);
+  assert.match(step,/impactResult\?\.kind==="ricochet"/);
+  assert.match(step,/b\.dx=rx\/horizontal;b\.dz=rz\/horizontal;b\.dy=ry\/horizontal/);
+  assert.match(step,/b\.vel\*=\.72;b\.damage\*=\.45;b\.penetration\*=\.55/);
+  assert.match(step,/b\.ricochets=1/);
+});
