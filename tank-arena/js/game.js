@@ -394,8 +394,6 @@ const brk=[];
 const THEMES=window.TANK_ARENA_THEMES;
 if(!Array.isArray(THEMES)||THEMES.length!==4)throw new Error("Не загружены четыре темы биомов из js/themes.js");
 let themeIndex=0,T=THEMES[0],levelIndex=0,currentLevel=null;
-const LEVEL_IDS=(window.TANK_ARENA_LEVEL_FILES||[]).map(item=>item.id);
-function levelAt(index){const id=LEVEL_IDS[index];const level=window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[id];if(!level)throw new Error("Не загружены данные уровня: "+id);return level;}
 function validateLevel(level){
   if(!level||typeof level.id!=="string"||typeof level.name!=="string")throw new Error("Уровень должен иметь id и name");
   for(const key of ["towers","buildings","trees","rocks","crates","fences","barrels","sandbags","barriers","containers","bunkers","wrecks","customModels","roads","terrainPatches"]){if(level[key]!==undefined&&!Array.isArray(level[key]))throw new Error("Некорректный массив "+key+" в "+level.id);}
@@ -2024,24 +2022,114 @@ function changeMode(next){
   syncUI();soundFx("click")
 }
 
+
+function generateRandomArena(half){
+  const seedValue=(Math.random()*4294967296)>>>0;let s=seedValue;
+  const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296};
+  const between=(a,b)=>a+(b-a)*rnd(),choose=a=>a[Math.floor(rnd()*a.length)];
+  const mapType=choose(["village","village","mixed","forest","city","industrial"]),density=choose([.78,1,1.18]),roadCount=1+Math.floor(rnd()*4);
+  const profile={village:{houses:11,roadWidth:6.2,tree:1.25,industrial:.65},city:{houses:20,roadWidth:7.2,tree:.55,industrial:.8},industrial:{houses:5,roadWidth:7.8,tree:.45,industrial:1.8},forest:{houses:4,roadWidth:5.2,tree:2.1,industrial:.35},mixed:{houses:12,roadWidth:6.6,tree:1,industrial:1}}[mapType];
+  const level={id:"generated-"+seedValue.toString(36),name:"Случайная арена",seed:seedValue,themeIndex:Math.floor(rnd()*THEMES.length),worldBounds:{min:-half,max:half},roads:[],terrainPatches:[],towers:[],buildings:[],trees:[],rocks:[],crates:[],fences:[],barrels:[],sandbags:[],barriers:[],containers:[],bunkers:[],wrecks:[],customModels:[]};
+  const objects=[],roadHalf=Math.max(3.8,half*.038),spawnR=Math.max(15,half*.16),baseA={x:-half*.72,z:half*.72},baseB={x:half*.72,z:-half*.72};
+  const axes=Array.from({length:roadCount},(_,i)=>roadCount===1?0:(i/(roadCount-1)*1.18-.59)*half);
+  const nearBase=(x,z)=>Math.hypot(x-baseA.x,z-baseA.z)<spawnR||Math.hypot(x-baseB.x,z-baseB.z)<spawnR;
+  const reservedRoad=(x,z,pad=0)=>axes.some(v=>Math.abs(x-v)<roadHalf+pad);
+  const radius=o=>o.type==="building"?Math.max(o.w,o.d)*.42:o.r||3;
+  const occupied=(x,z,r,gap=2)=>objects.some(o=>Math.hypot(o.x-x,o.z-z)<r+radius(o)+gap);
+  const addObject=(type,x,z,r,extra={})=>objects.push({type,x,z,r,...extra});
+  const houses=[],target=Math.max(3,Math.round(profile.houses*density)),rows=[];
+  for(const axis of axes)for(const side of [-1,1]){
+    rows.push({x:axis+side*(roadHalf+13+between(0,5)),z:0,angle:Math.PI/2+between(-.07,.07),vertical:true});
+    rows.push({x:0,z:axis+side*(roadHalf+13+between(0,5)),angle:between(-.07,.07),vertical:false})
+  }
+  for(let i=rows.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]]}
+  const addHouse=(x,z,w,d,a,id)=>{
+    if(houses.length>=target||Math.abs(x)>half-12||Math.abs(z)>half-12||nearBase(x,z)||reservedRoad(x,z,4))return;
+    for(const h of houses){const dist=Math.hypot(x-h.x,z-h.z),same=h.row===id;if(dist<(same?(w+h.w)*.5+3.2:Math.max(w,d,h.w,h.d)*1.05+8))return}
+    if(objects.some(o=>Math.hypot(o.x-x,o.z-z)<Math.max(w,d)*.62+radius(o)+4))return;
+    houses.push({x,z,w,d,row:id});addObject("building",x,z,Math.max(w,d)*.42,{w,d,h:between(3.7,5.8),angle:a})
+  };
+  let rowId=0;
+  for(const row of rows){
+    if(houses.length>=target)break;
+    const groups=1+(rnd()<.38?1:0),start=-half*.58+rnd()*half*.48;
+    for(let group=0;group<groups&&houses.length<target;group++){
+      const count=mapType==="village"?2+Math.floor(rnd()*2):1+Math.floor(rnd()*3),center=start+group*(43+between(0,9))+between(-2,2);
+      for(let j=0;j<count&&houses.length<target;j++){
+        const w=between(7.8,9.9),d=between(7.2,9.2),along=(j-(count-1)/2)*between(13.2,14.5)+between(-.9,.9),across=between(-1.4,1.4);
+        addHouse(row.vertical?row.x+across:center+along,row.vertical?center+along:row.z+across,w,d,row.angle+between(-.05,.05),rowId)
+      }
+    }
+    rowId++
+  }
+  for(let n=0;n<700&&houses.length<target;n++)addHouse(between(-half*.78,half*.78),between(-half*.78,half*.78),between(7.8,9.9),between(7.2,9.2),between(-.12,.12),"detached-"+n);
+  const roadDistance=(x,z)=>{
+    let best=Infinity;
+    for(const road of level.roads)for(let i=1;i<road.points.length;i++){
+      const a=road.points[i-1],b=road.points[i],dx=b[0]-a[0],dz=b[1]-a[1],f=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);
+      best=Math.min(best,Math.hypot(x-a[0]-f*dx,z-a[1]-f*dz)-road.width*.5)
+    }return best
+  };
+  const addRoad=(vertical,axis)=>{
+    const amp=Math.max(4.2,Math.min(mapType==="village"?12:15,half*(mapType==="village"?.085:.065))),phase=rnd()*TAU,points=[];
+    for(let k=0;k<=10;k++){const t=k/10,v=-half+2+t*(half*2-4),bend=Math.sin(t*TAU+phase)*amp+Math.sin(t*TAU*2+phase*.7)*amp*.25+Math.sin(t*TAU*3.1+phase*1.3)*amp*.14,q=axis+bend;points.push(vertical?[q,v]:[v,q])}
+    const blocked=objects.some(o=>o.type==="building"&&points.some((p,i)=>i>0&&(()=>{const a=points[i-1],dx=p[0]-a[0],dz=p[1]-a[1],f=clamp(((o.x-a[0])*dx+(o.z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(o.x-a[0]-f*dx,o.z-a[1]-f*dz)<radius(o)+profile.roadWidth*.5+2})()));
+    if(!blocked)level.roads.push({width:profile.roadWidth,points})
+  };
+  for(const axis of axes){addRoad(false,axis);addRoad(true,axis)}
+  const onRoad=(x,z,pad=0)=>roadDistance(x,z)<pad,rect=(x,z,rx,rz)=>[[x-rx,z-rz],[x+rx,z-rz],[x+rx,z+rz],[x-rx,z+rz]];
+  const industry={x:-half*.69,z:-half*.69},fort={x:half*.69,z:half*.69};
+  level.terrainPatches.push({type:"dirt",color:0x9b805d,points:rect(industry.x,industry.z,Math.min(18,half*.18),Math.min(18,half*.18))},{type:"rocky",color:0x777765,points:rect(fort.x,fort.z,Math.min(15,half*.15),Math.min(15,half*.15))},{type:"mud",color:0x80694f,points:rect(-half*.69,half*.19,Math.min(11,half*.11),Math.min(10,half*.1))});
+  for(const h of houses){
+    const hw=h.w/2+2.4,hd=h.d/2+2.4,segments=[[h.x,h.z-hd,hw*2,0],[h.x-hw,h.z,hd*2,Math.PI/2],[h.x+hw,h.z,hd*2,Math.PI/2],[h.x-hw*.53,h.z+hd,hw*.94,0],[h.x+hw*.53,h.z+hd,hw*.94,0]];
+    for(const [x,z,len,a] of segments){let clear=true;for(let q=0;q<=6;q++){const t=q/6,px=x+(a===0?(t-.5)*len:0),pz=z+(a!==0?(t-.5)*len:0);if(onRoad(px,pz,2.2)){clear=false;break}}if(clear)level.fences.push([x-len*.5*Math.cos(a),z-len*.5*Math.sin(a),x+len*.5*Math.cos(a),z+len*.5*Math.sin(a),5])}
+  }
+  const addSmall=(type,x,z,r)=>{
+    if(Math.abs(x)>half-4||Math.abs(z)>half-4||nearBase(x,z)||(type!=="crate"&&type!=="barrel"&&onRoad(x,z,1.4))||occupied(x,z,r,2))return false;
+    addObject(type,x,z,r);return true
+  };
+  level.containers.push([industry.x,industry.z,6]);addObject("container",industry.x,industry.z,6);
+  level.wrecks.push([industry.x+half*.15,industry.z+half*.15,3.8]);addObject("wreck",industry.x+half*.15,industry.z+half*.15,3.8);
+  level.bunkers.push([fort.x,fort.z,5]);addObject("bunker",fort.x,fort.z,5);
+  level.barriers.push([fort.x-half*.15,fort.z+half*.15,3.5]);addObject("barrier",fort.x-half*.15,fort.z+half*.15,3.5);
+  for(let i=0;i<Math.max(10,Math.round(half*.38*profile.tree*density));i++){
+    const side=i%4,t=between(-half*.88,half*.88),x=side===0?-half*.88:side===1?half*.88:t,z=side===2?-half*.88:side===3?half*.88:t;
+    if(addSmall("tree",x,z,5.1))level.trees.push([x,z,between(9,13)])
+  }
+  for(let i=0;i<Math.round(half*.2*density);i++){const x=half*.75+between(-half*.11,half*.11),z=half*.75+between(-half*.1,half*.1);if(addSmall("rock",x,z,3.1))level.rocks.push([x,z,between(2.3,3.8)])}
+  const tactical=[[-half*.54,half*.19],[half*.19,-half*.54],[-half*.54,-half*.19],[half*.19,half*.54],[-half*.69,half*.19],[half*.69,-half*.19]];
+  for(let i=0;i<tactical.length;i++){const [x,z]=tactical[i];if(addSmall(i%2?"bunker":"sandbags",x,z,i%2?5:3)){if(i%2)level.bunkers.push([x,z,5]);else level.sandbags.push([x,z,3,0])}}
+  for(let i=0;i<Math.round(half*.12*density*profile.industrial);i++){const x=industry.x+between(-14,14),z=industry.z+between(-12,12),type=i%3===0?"barrel":"crate";if(addSmall(type,x,z,type==="barrel"?1.5:1.8)){if(type==="barrel")level.barrels.push([x,z,1.5,0]);else level.crates.push([x,z,1.8,0])}}
+  for(let i=0;i<Math.max(4,Math.round(half/22));i++){
+    const road=level.roads[i%Math.max(1,level.roads.length)];if(!road)break;
+    const p=road.points[1],off=(rnd()<.5?-1:1)*(road.width*.5+.9),vertical=Math.abs(road.points[0][0]-p[0])<Math.abs(road.points[0][1]-p[1]),x=p[0]+(vertical?off:0),z=p[1]+(vertical?0:off),type=i%2?"crate":"barrel";
+    if(addSmall(type,x,z,1.6)){if(type==="crate")level.crates.push([x,z,1.8,0]);else level.barrels.push([x,z,1.5,0])}
+  }
+  const pileSites=[[industry.x-9,industry.z+9],[-half*.42,-half*.42],[half*.42,half*.12],[-half*.12,half*.48]];
+  for(let site=0;site<pileSites.length;site++){
+    const [px,pz]=pileSites[site];if(nearBase(px,pz)||onRoad(px,pz,9))continue;
+    for(let row=0;row<2;row++)for(let col=0;col<3;col++){const x=px+(col-1)*2.05+(row%2)*.55,z=pz+(row-.5)*2.05;level.crates.push([x,z,1.8,0],[x+.08,z-.06,1.8,1.8]);if((col+row+site)%3!==0)level.crates.push([x-.04,z+.05,1.8,3.6])}
+    for(let col=0;col<2;col++){const x=px+7+col*2.7,z=pz+(col%2)*1.2;level.barrels.push([x,z,1.5,0],[x+.08,z-.04,1.5,1.64]);if((site+col)%2===0)level.barrels.push([x-.05,z+.06,1.5,3.28])}
+    for(let row=0;row<2;row++)for(let col=0;col<3;col++){const x=px+(col-1)*3.5,z=pz+6+row*2.6;level.sandbags.push([x,z,2.25,0],[x+.12,z-.08,2.25,2]);if((site+row+col)%2===0)level.sandbags.push([x-.08,z+.05,2.25,4])}
+  }
+  level.towers.push([baseA.x,baseA.z,0],[baseB.x,baseB.z,1]);level.generation={mapType,density,roadCount,seed:seedValue};
+  return level
+}
+function rebuildGeneratedMap(){
+  HALF=clamp(Number($("worldSize").value)||80,60,140);
+  currentLevel=validateLevel(generateRandomArena(HALF));setLevelBounds(currentLevel);
+  themeIndex=currentLevel.themeIndex;T=THEMES[themeIndex];seed=currentLevel.seed;
+  solids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];
+  makeWorld();makeMapBase();buildNav();resetMatch();$("biomeName").textContent=T.name;$("newMap").blur();
+  if(state==="menu")announce("Новая случайная арена готова",1.5)
+}
+
 function applyTheme(i){
   themeIndex=(i+THEMES.length)%THEMES.length;
   T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
   try{localStorage.setItem("ta_theme",String(themeIndex))}catch(e){}
   solids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];
   makeWorld();makeMapBase();buildNav();resetMatch();
-  $("biomeName").textContent=T.name;
-}
-function applyMap(i){
-  if(!LEVEL_IDS.length)throw new Error("В реестре не зарегистрирован ни один уровень");
-  levelIndex=(i+LEVEL_IDS.length)%LEVEL_IDS.length;
-  currentLevel=validateLevel(levelAt(levelIndex));
-  setLevelBounds(currentLevel);
-  T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
-  try{localStorage.setItem("ta_level",currentLevel.id)}catch(e){}
-  solids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];
-  makeWorld();makeMapBase();buildNav();resetMatch();
-  $("mapName").textContent=currentLevel.name;
   $("biomeName").textContent=T.name;
 }
 function restoreMap(){
@@ -2109,7 +2197,7 @@ function closePanel(){
   if(state==="end")return;
   state=returnState;$("overlay").hidden=true;clearInput();syncUI();soundFx("click");
   if(state==="run")tryLock();
-  else if(state==="menu"&&padIdx>=0)focusPadTarget(cameraButtons[mode])
+  else if(state==="menu"&&padIdx>=0)focusPadTarget($("worldSize"))
 }
 function endMatch(){
   if(state==="end")return;
@@ -2199,7 +2287,7 @@ window.addEventListener("blur",()=>{clearInput();if(state==="run")showPanel("pau
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="run")showPanel("pause")});
 function padDead(v){return abs(v)>CONFIG.gamepadDeadzone?v:0}
 function padTargets(){
-  const selector=$("overlay").hidden?"#ui button, #ui a[href]":"#panel button";
+  const selector=$("overlay").hidden?"#ui button, #ui a[href], #ui select":"#panel button";
   return [...document.querySelectorAll(selector)]
     .filter(el=>!el.disabled&&!el.hidden&&el.getClientRects().length&&getComputedStyle(el).visibility!=="hidden");
 }
@@ -2230,7 +2318,7 @@ function pollPad(){
   if(gp&&padIdx<0){
     padIdx=gp.index;padName=/xbox|standard gamepad|360|one|series/i.test(gp.id)?"Xbox-геймпад":gp.id.slice(0,26);
     announce(padName+" подключён",2.2);syncUI();
-    if(state==="menu")focusPadTarget(cameraButtons[mode]);
+    if(state==="menu")focusPadTarget($("worldSize"));
     else if(state!=="run")focusPadTarget($("panelMain")||$("closePanel"))
   }else if(!gp&&padIdx>=0){
     padIdx=-1;padPrev=null;padFire=false;padMove.x=padMove.y=padLook.x=padLook.y=0;
@@ -2274,7 +2362,7 @@ function pollPad(){
   if(press(1)&&(state==="pause"||state==="map"||state==="help"))closePanel();
   if(press(3)&&(state==="run"||state==="menu")){
     changeMode((mode+1)%3);
-    if(state==="menu"&&padIdx>=0)focusPadTarget(cameraButtons[mode])
+    if(state==="menu"&&padIdx>=0)focusPadTarget($("worldSize"))
   }
   if(press(8)&&(state==="run"||state==="menu"))showPanel("map");
   padPrev=bt
@@ -2373,20 +2461,22 @@ function resize(){
 }
 window.addEventListener("resize",resize);
 window.addEventListener("orientationchange",()=>setTimeout(resize,180));
-if(!LEVEL_IDS.length)throw new Error("Реестр уровней пуст: проверьте levels/registry.js");
-try{const saved=localStorage.getItem("ta_level");const found=LEVEL_IDS.indexOf(saved);if(found>=0)levelIndex=found}catch(e){}
-let previewLevel=null;if(editorPreview){try{previewLevel=JSON.parse(localStorage.getItem("ta_editor_preview_level")||"null")}catch(e){console.error("Preview data parse failed",e)}if(!previewLevel)throw new Error("Нет данных карты предпросмотра. Вернитесь в редактор и запустите просмотр ещё раз.")}
-currentLevel=validateLevel(previewLevel||levelAt(levelIndex));setLevelBounds(currentLevel);themeIndex=currentLevel.themeIndex??0;
-if(!editorPreview)try{const savedTheme=Number(localStorage.getItem("ta_theme"));if(Number.isInteger(savedTheme)&&savedTheme>=0&&savedTheme<THEMES.length)themeIndex=savedTheme}catch(e){}
-T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
+let previewLevel=null;
+if(editorPreview){
+  try{previewLevel=JSON.parse(localStorage.getItem("ta_editor_preview_level")||"null")}catch(e){console.error("Preview data parse failed",e)}
+  if(!previewLevel)throw new Error("Нет данных карты предпросмотра. Вернитесь в редактор и запустите просмотр ещё раз.");
+  currentLevel=validateLevel(previewLevel);setLevelBounds(currentLevel);themeIndex=currentLevel.themeIndex??0;T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
+}else{
+  HALF=clamp(Number($("worldSize").value)||80,60,140);
+  currentLevel=validateLevel(generateRandomArena(HALF));setLevelBounds(currentLevel);themeIndex=currentLevel.themeIndex;T=THEMES[themeIndex];seed=currentLevel.seed;
+}
 makeWorld();makeModels();makeMapBase();buildNav();resize();resetMatch();
 if(editorPreview){tanks.length=0;state="menu";started=false;view.focus();window.focus();editorCamera.x=0;editorCamera.y=Math.max(22,HALF*.58);editorCamera.z=-HALF*1.32;editorCamera.yaw=Math.PI;editorCamera.pitch=-.36;editorCamera.speed=Math.max(2.5,HALF*.045);document.body.classList.add("editor-preview");$("ui").hidden=true;$("hud").hidden=true;$("screenShade").hidden=true;$("overlay").hidden=true;view.style.cursor="grab";view.addEventListener("pointerdown",e=>{view.focus();window.focus();editorCamera.drag={x:e.clientX,y:e.clientY};view.setPointerCapture(e.pointerId);e.preventDefault()});view.addEventListener("pointermove",e=>{if(!editorCamera.drag)return;const d=editorCamera.drag;editorCamera.yaw-=(e.clientX-d.x)*.0045;editorCamera.pitch=clamp(editorCamera.pitch-(e.clientY-d.y)*.0035,-1.35,.35);d.x=e.clientX;d.y=e.clientY});view.addEventListener("pointerup",()=>editorCamera.drag=null);view.addEventListener("pointercancel",()=>editorCamera.drag=null);view.addEventListener("wheel",e=>{e.preventDefault();editorCamera.speed=clamp(editorCamera.speed*(e.deltaY<0?1.12:.89),1,HALF*.16)},{passive:false})}
 syncUI();
-$("mapName").textContent=currentLevel.name;
 $("biomeName").textContent=T.name;
-$("mapPrev").onclick=()=>{applyMap(levelIndex-1);soundFx("click")};
-$("mapNext").onclick=()=>{applyMap(levelIndex+1);soundFx("click")};
 $("biomePrev").onclick=()=>{applyTheme(themeIndex-1);soundFx("click")};
+$("worldSize").onchange=()=>{soundFx("click")};
+$("newMap").onclick=()=>{rebuildGeneratedMap();soundFx("click")};
 $("biomeNext").onclick=()=>{applyTheme(themeIndex+1);soundFx("click")};
 let last=performance.now(),lastMap=-100,lastRender=-100,first=true;
 let runtimeFailed=false;
