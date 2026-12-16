@@ -2447,12 +2447,17 @@ function turnLook(dx,dy,sensitivity=1){
   look=clamp(look-dy*.00171*sx,-.198,.173)
 }
 function aimPointer(x,y){pointer.x=x;pointer.y=y;pointer.valid=true}
+function aimPointerEvent(e){
+  const r=view.getBoundingClientRect();
+  if(r.width<=0||r.height<=0)return;
+  aimPointer((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height)
+}
 view.addEventListener("pointerdown",e=>{
   if(e.pointerType==="touch")setTouch();
   if(state!=="run"||e.button!==0)return;
   e.preventDefault();
   if(e.pointerType==="mouse"){
-    if(mode===0)aimPointer(e.clientX,e.clientY);
+    if(mode===0)aimPointerEvent(e);
     mouseDown=true;fireQueue=.14;
     if(!locked&&mode!==0)tryLock()
   }else{
