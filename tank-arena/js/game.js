@@ -1623,10 +1623,20 @@ function shoot(t,botTarget=null){
       if(horizontal>.001)dy=(aimY-2.48)/horizontal
     }else{
       const lockedOn=getAimTarget();
+      const muzzleX=t.x+sin(angle)*5.15,muzzleZ=t.z-cos(angle)*5.15;
       if(lockedOn){
-        const d=hypot(lockedOn.x-t.x,lockedOn.z-t.z);
         angle=bearing(t.x,t.z,lockedOn.x,lockedOn.z);
-        dy=(1.64-2.48)/Math.max(5,d)
+        const mx=t.x+sin(angle)*5.15,mz=t.z-cos(angle)*5.15;
+        const d=hypot(lockedOn.x-mx,lockedOn.z-mz);
+        dy=(1.64-2.48)/Math.max(3,d)
+      }else if(pointer.valid&&camera&&camera.ortho){
+        const aimX=camera.e[0]+(pointer.x-W/2)/camera.scale;
+        const aimZ=camera.e[2]+(pointer.y-H/2)/camera.scale;
+        const d=hypot(aimX-muzzleX,aimZ-muzzleZ);
+        /* Наводим снаряд в нижнюю часть видимой цели/укрытия, а не над ней. */
+        dy=(1.2-2.48)/Math.max(3,d)
+      }else{
+        dy=-.035
       }
     }
     t.cd=RELOAD;shake=.105;flash=.114;soundFx("shoot",.87)
@@ -1667,7 +1677,7 @@ function raycastShot(b,limit){
     else{const a=(x-w-b.x)/dx,c=(x+w-b.x)/dx;xNear=Math.min(a,c);xFar=Math.max(a,c)}
     if(abs(dz)<1e-9){if(abs(b.z-z)>d)return null}
     else{const a=(z-d-b.z)/dz,c=(z+d-b.z)/dz;zNear=Math.min(a,c);zFar=Math.max(a,c)}
-    const yr=verticalRange(yMin,yMax);if(!yr)return null;
+    const yr=verticalRange(yMin-.15,yMax+.15);if(!yr)return null;
     const enter=Math.max(xNear,zNear,yr[0],0),leave=Math.min(xFar,zFar,yr[1],limit);
     return enter<=leave?enter:null
   }
@@ -1675,7 +1685,7 @@ function raycastShot(b,limit){
     const vx=x-b.x,vz=z-b.z,along=vx*dx+vz*dz,side=vx*dz-vz*dx;
     const disc=r*r-side*side;if(disc<0)return null;
     const root=sqrt(Math.max(0,disc)),near=along-root,far=along+root;
-    const yr=verticalRange(yMin,yMax);if(!yr)return null;
+    const yr=verticalRange(yMin-.15,yMax+.15);if(!yr)return null;
     const enter=Math.max(near,yr[0],0),leave=Math.min(far,yr[1],limit);
     return enter<=leave?enter:null
   }
@@ -1717,7 +1727,7 @@ function raycastShot(b,limit){
     else{const a=(-2.12-ox)/vx,d=(2.12-ox)/vx;xn=Math.min(a,d);xf=Math.max(a,d)}
     if(abs(vz)<1e-9){if(abs(oz)>2.62)continue}
     else{const a=(-2.62-oz)/vz,d=(2.62-oz)/vz;zn=Math.min(a,d);zf=Math.max(a,d)}
-    const yr=verticalRange(.08,3.55);if(!yr)continue;
+    const yr=verticalRange(-.07,3.70);if(!yr)continue;
     const enter=Math.max(xn,zn,yr[0],0),leave=Math.min(xf,zf,yr[1],limit);
     if(enter<=leave&&enter<best){best=enter;result={q:enter,obj:t,breakable:false,type:"tank"}}
   }
