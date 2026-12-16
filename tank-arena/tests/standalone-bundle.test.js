@@ -23,7 +23,7 @@ test("all standalone inline scripts are syntactically valid JavaScript", () => {
 
 test("standalone bundle contains the same tank class mechanics as the runtime", () => {
   assert.match(html, /const TANK_CLASSES=/);
-  assert.match(html, /function armorDamageMultiplier\(/);
+  assert.match(html, /function resolveTankImpact\(/);\n  assert.match(html, /const ARMOR_ZONES=/);\n  assert.match(html, /function hitTank\(/);
   assert.match(html, /localStorage\.setItem\("ta_tank_class",choice\)/);
   assert.match(html, /function raycastShot\(/);
 });
