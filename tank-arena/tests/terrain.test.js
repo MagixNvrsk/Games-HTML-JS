@@ -88,3 +88,18 @@ test("small vegetation and decorative stones conform to local terrain height", (
   assert.match(tuft, /flowerY\+h\+\.025/);
   assert.match(source, /const groundY=terrainBaseAt\(x,z\);\s*details\.tube\(\[x,groundY\+\.012,z\],\[x\+r\*\.09,groundY\+r\*\.58\+\.035,z\]/);
 });
+
+test("terrain generation includes deterministic shallow valleys away from team spawns", () => {
+  assert.match(source, /Broad shallow depressions add valleys between the positive hill forms/);
+  assert.match(source, /h:-\(\.22\+next\(\)\*\.18\)/);
+  const rawStart=source.indexOf("function terrainRawHeightAt(x,z){");
+  const rawEnd=source.indexOf("\nfunction terrainHeightAt",rawStart);
+  const rawFns=new Function("terrainFeatures","sin","cos",
+    source.slice(rawStart,rawEnd)+";return terrainRawHeightAt;")(
+      [{x:0,z:0,r:12,h:-.3}],Math.sin,Math.cos);
+  assert.ok(rawFns(0,0)<rawFns(24,0),"valley center is lower than surrounding ground");
+  for(const [x,z] of [[0,0],[12,0],[24,0],[-18,9]]){
+    assert.ok(Number.isFinite(rawFns(x,z)));
+    assert.ok(Math.abs(rawFns(x,z))<1.5,"depression remains within the bounded terrain range");
+  }
+});
