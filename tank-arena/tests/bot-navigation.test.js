@@ -131,3 +131,46 @@ test("production navigation rebuild clears stale nodes and safely handles maps w
   assert.match(routeCode, /let id=-1,dist=Infinity/);
   assert.match(routeCode, /if\(src<0\|\|end<0\)return null/);
 });
+
+test("bots receive deterministic left, right and support flank roles by team",()=>{
+  const start=source.indexOf("function actor(");
+  const end=source.indexOf("function resetMatch(",start);
+  const actorSource=source.slice(start,end);
+  assert.match(actorSource,/flankSlot=id===0\?-1:\(id-\(team\?4:1\)\)%3/);
+  assert.match(actorSource,/flankSide=id===0\?0:\(flankSlot===0\?-1:flankSlot===1\?1:0\)/);
+});
+test("flank point selector places assigned bots on opposite sides of the target",()=>{
+  const helperStart=source.indexOf("function botFlankPoint(");
+  const helperEnd=source.indexOf("function botCoverPoint(",helperStart);
+  const helper=source.slice(helperStart,helperEnd);
+  const fn=new Function("PI","sin","cos","blocked","botPositionPenalty",helper+";return botFlankPoint;")(
+    Math.PI,Math.sin,Math.cos,()=>false,()=>0
+  );
+  const target={x:0,z:0,body:0};
+  const left=fn({flankSide:-1},target),right=fn({flankSide:1},target);
+  assert.ok(left&&right);
+  assert.ok(left.x*right.x<0,"flankers must approach opposite sides");
+  assert.equal(fn({flankSide:0},target),null,"support role does not reserve a flank");
+});
+test("flank point selector avoids blocked or ally-reserved positions",()=>{
+  const helperStart=source.indexOf("function botFlankPoint(");
+  const helperEnd=source.indexOf("function botCoverPoint(",helperStart);
+  const helper=source.slice(helperStart,helperEnd);
+  let calls=0;
+  const fn=new Function("PI","sin","cos","blocked","botPositionPenalty",helper+";return botFlankPoint;")(
+    Math.PI,Math.sin,Math.cos,()=>{calls++;return true},()=>0
+  );
+  assert.equal(fn({flankSide:1},{x:0,z:0,body:0}),null);
+  const reserved=new Function("PI","sin","cos","blocked","botPositionPenalty",helper+";return botFlankPoint;")(
+    Math.PI,Math.sin,Math.cos,()=>false,()=>34
+  );
+  assert.equal(reserved({flankSide:-1},{x:0,z:0,body:0}),null);
+});
+test("bots navigate to flank waypoints without allowing class steering to overwrite them",()=>{
+  const start=source.indexOf("function stepBot("),end=source.indexOf("function simulate(",start);
+  const bot=source.slice(start,end);
+  assert.match(bot,/t\.flankPoint=botFlankPoint\(t,other\)/);
+  assert.match(bot,/t\.waypoint=route\(t,t\.flankPoint\)/);
+  assert.match(bot,/want=4\.9;navigationActive=true/);
+  assert.ok(bot.indexOf("want=4.9;navigationActive=true")<bot.indexOf("if\(!navigationActive\)"));
+});
