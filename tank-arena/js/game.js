@@ -2463,19 +2463,19 @@ view.addEventListener("pointerdown",e=>{
   }else{
     drags.set(e.pointerId,{x:e.clientX,y:e.clientY,dist:0,start:performance.now()});
     try{view.setPointerCapture(e.pointerId)}catch(err){}
-    if(mode===0)aimPointer(e.clientX,e.clientY)
+    if(mode===0)aimPointerEvent(e)
   }
 });
 view.addEventListener("pointermove",e=>{
   if(state!=="run"||e.pointerType==="mouse")return;
   let a=drags.get(e.pointerId);if(!a)return;
   let dx=e.clientX-a.x,dy=e.clientY-a.y;a.x=e.clientX;a.y=e.clientY;a.dist+=hypot(dx,dy);
-  if(mode===0)aimPointer(e.clientX,e.clientY);else turnLook(dx,dy,1.68)
+  if(mode===0)aimPointerEvent(e);else turnLook(dx,dy,1.68)
 });
 document.addEventListener("mousemove",e=>{
   if(state!=="run"||mobile)return;
   if(mode===0){
-    if(e.target===view)aimPointer(e.clientX,e.clientY);
+    if(e.target===view)aimPointerEvent(e);
     return
   }
   if(locked||mouseDown||e.target===view){
