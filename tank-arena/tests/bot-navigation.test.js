@@ -136,7 +136,7 @@ test("bots receive deterministic left, right and support flank roles by team",()
   const start=source.indexOf("function actor(");
   const end=source.indexOf("function resetMatch(",start);
   const actorSource=source.slice(start,end);
-  assert.match(actorSource,/flankSlot=id===0\?-1:\(id-\(team\?4:1\)\)%3/);
+  assert.match(actorSource,/flankSlot=id===0\?-1:id-\(team\?4:1\)/);
   assert.match(actorSource,/flankSide=id===0\?0:\(flankSlot===0\?-1:flankSlot===1\?1:0\)/);
 });
 test("flank point selector places assigned bots on opposite sides of the target",()=>{
@@ -173,4 +173,14 @@ test("bots navigate to flank waypoints without allowing class steering to overwr
   assert.match(bot,/t\.waypoint=route\(t,t\.flankPoint\)/);
   assert.match(bot,/want=4\.9;navigationActive=true/);
   assert.ok(bot.includes("if(!navigationActive)"));
+});
+
+test("flank reservations are included in ally position deconfliction",()=>{
+  const helperStart=source.indexOf("function botPositionPenalty(");
+  const helperEnd=source.indexOf("function botFlankPoint(",helperStart);
+  const helper=source.slice(helperStart,helperEnd);
+  const bot={team:0},ally={team:0,alive:true,flankPoint:{x:12,z:8}};
+  const penalty=new Function("tanks","hypot",helper+";return botPositionPenalty;")([bot,ally],Math.hypot);
+  assert.equal(penalty(bot,12.5,8),34);
+  assert.equal(penalty(bot,30,30),0);
 });
