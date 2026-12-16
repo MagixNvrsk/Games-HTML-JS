@@ -106,8 +106,8 @@ test("empty navigation graph returns no node instead of silently selecting block
   for(const node of nodes)node.free=false;
   const nearestSource=source.slice(navEnd,routeEnd);
   const nearestAndRoute=nearestSource.slice(0,nearestSource.indexOf("/* Звук"));
-  const fn=new Function("nodes","hypot","Int32Array",nearestAndRoute+";return {nearestNode,route};");
-  const api=fn(nodes,Math.hypot,Int32Array);
+  const fn=new Function("nodes","hypot","Int32Array","clearLine",nearestAndRoute+";return {nearestNode,route};");
+  const api=fn(nodes,Math.hypot,Int32Array,()=>true);
   assert.equal(api.nearestNode(0,0),-1);
   assert.equal(api.route({x:0,z:0},{x:10,z:10}),null);
 });
