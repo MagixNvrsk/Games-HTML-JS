@@ -92,6 +92,8 @@ test("team support assignment is computed once and reused after a penetration", 
   api.setTime(1.5);
   injured.hp=80;
   assert.equal(api.get(protector),null,"expired cache should reflect recovered allies");
+  injured.hp=20;api.setTime(.1);
+  assert.equal(api.get(protector)?.role,"protect","round timer reset must invalidate the previous match cache");
 });
 
 test("support assignment refresh interval is bounded and does not run every frame", () => {
