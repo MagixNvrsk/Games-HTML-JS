@@ -805,7 +805,7 @@ function addTuft(x,z,size,flowers=false){
   }
 }
 
-function editorProp(type,x,z,r=3){
+function editorProp(type,x,z,r=3,base=0){
  const m=props;
  const palette={
   barrel:{body:0x9b5635,light:0xc27a4d,dark:0x49332b,metal:0x343d40,seam:0x49332b,paint:0xc27a4d},
@@ -818,13 +818,13 @@ function editorProp(type,x,z,r=3){
  const {body:c,light, dark,metal}=palette;
  if(type==="barrel"){
   const rad=r*.63;
-  m.tube([x,.12,z],[x,1.52,z],rad,rad,12,c);
-  m.tube([x,.16,z],[x,.25,z],rad*1.035,rad*1.035,12,dark);
-  for(const y of [.42,1.19]){m.tube([x,y-.065,z],[x,y+.065,z],rad*1.045,rad*1.045,12,metal);m.tube([x,y-.018,z],[x,y+.018,z],rad*1.055,rad*1.055,12,light)}
-  m.tube([x,1.48,z],[x,1.58,z],rad*.98,rad*.98,12,light);
-  m.tube([x,1.585,z],[x,1.595,z],rad*.72,rad*.72,12,metal);
-  m.tube([x-rad*.25,1.60,z],[x-rad*.25,1.615,z],rad*.09,rad*.09,8,dark);
-  m.box(x,1.64,z,rad*.23,.035,rad*.12,light);
+  m.tube([x,base+.12,z],[x,base+1.52,z],rad,rad,12,c);
+  m.tube([x,base+.16,z],[x,base+.25,z],rad*1.035,rad*1.035,12,dark);
+  for(const y of [base+.42,base+1.19]){m.tube([x,y-.065,z],[x,y+.065,z],rad*1.045,rad*1.045,12,metal);m.tube([x,y-.018,z],[x,y+.018,z],rad*1.055,rad*1.055,12,light)}
+  m.tube([x,base+1.48,z],[x,base+1.58,z],rad*.98,rad*.98,12,light);
+  m.tube([x,base+1.585,z],[x,base+1.595,z],rad*.72,rad*.72,12,metal);
+  m.tube([x-rad*.25,base+1.60,z],[x-rad*.25,base+1.615,z],rad*.09,rad*.09,8,dark);
+  m.box(x,base+1.64,z,rad*.23,.035,rad*.12,light);
  }else if(type==="sandbag"){
   // Ряды мешков с округлым силуэтом, швами и перевязками.
   for(let row=0;row<3;row++)for(let i=-1;i<=1;i++){
