@@ -398,7 +398,7 @@ const LEVEL_IDS=(window.TANK_ARENA_LEVEL_FILES||[]).map(item=>item.id);
 function levelAt(index){const id=LEVEL_IDS[index];const level=window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[id];if(!level)throw new Error("Не загружены данные уровня: "+id);return level;}
 function validateLevel(level){
   if(!level||typeof level.id!=="string"||typeof level.name!=="string")throw new Error("Уровень должен иметь id и name");
-  for(const key of ["towers","buildings","trees","rocks","crates","fences","barrels","sandbags","barriers","containers","bunkers","wrecks","customModels"]){if(level[key]!==undefined&&!Array.isArray(level[key]))throw new Error("Некорректный массив "+key+" в "+level.id);}
+  for(const key of ["towers","buildings","trees","rocks","crates","fences","barrels","sandbags","barriers","containers","bunkers","wrecks","customModels","roads","terrainPatches"]){if(level[key]!==undefined&&!Array.isArray(level[key]))throw new Error("Некорректный массив "+key+" в "+level.id);}
   if(level.themeIndex!==undefined&&(!Number.isInteger(level.themeIndex)||level.themeIndex<0||level.themeIndex>=THEMES.length))throw new Error("Некорректный themeIndex в "+level.id);
   if(level.worldBounds){const b=level.worldBounds;if(!Number.isFinite(b.min)||!Number.isFinite(b.max)||b.max<=b.min)throw new Error("Некорректные worldBounds в "+level.id);}
   return level;
@@ -409,7 +409,7 @@ function setLevelBounds(level){
   HALF=clamp(HALF,CONFIG.worldHalfSize,140);
 }
 const ground=new Mesh(),props=new Mesh(),details=new Mesh(),ambient=new Mesh(),hills=new Mesh();
-const roads=[
+const DEFAULT_ROADS=[
   {w:9.8,p:[[-8,67],[-3,53],[0,42],[.3,34],[1.1,27],[.3,20],[-3.1,12],[-5.2,2],[-3.4,-8],[3.9,-20],[4.4,-31],[-1,-46],[-6,-67]]},
   {w:7.3,p:[[-66,28],[-47,25],[-31,21],[-18,18],[0,15],[15,15],[29,19],[45,23],[66,23]]},
   {w:7.9,p:[[-66,-25],[-46,-22],[-33,-17],[-16,-16],[-3,-19],[15,-22],[34,-19],[47,-15],[66,-19]]},
@@ -418,6 +418,7 @@ const roads=[
   {w:5.6,p:[[-35,46],[-20,42],[-4,46],[10,49],[24,45],[35,45]]},
   {w:5.8,p:[[-33,-47],[-17,-40],[-1,-45],[14,-43],[31,-47]]}
 ];
+let roads=DEFAULT_ROADS,terrainPatches=[];
 function pointSegment(x,z,a,b){
   let dx=b[0]-a[0],dz=b[1]-a[1],f=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);
   return hypot(x-a[0]-f*dx,z-a[1]-f*dz)
@@ -526,6 +527,17 @@ function makeGround(){
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){
     let a=rows[j][i],b=rows[j][i+1],c=rows[j+1][i+1],d=rows[j+1][i];
     ground.tri(a,b,c,grassCol(a[0],a[2]),UP);ground.tri(a,c,d,grassCol(c[0],c[2]),UP)
+  }
+  // Пользовательские грунтовые зоны уровня (грязь, каменистые площадки и т.п.).
+  for(const patch of terrainPatches){
+    if(!patch||!Array.isArray(patch.points)||patch.points.length<3)continue;
+    const pts=patch.points.map(v=>[Number(v[0]),.009,Number(v[1])]);
+    let color=Number(patch.color);
+    if(!Number.isFinite(color))color=patch.type==="rocky"?0x777765:patch.type==="mud"?0x80694f:0x9b805d;
+    for(let i=1;i<pts.length-1;i++){
+      const shade=tint(color,range(.94,1.06));
+      ground.tri(pts[0],pts[i],pts[i+1],shade,UP)
+    }
   }
   for(let ri=0;ri<roads.length;ri++){
     let road=roads[ri],roadScale=HALF/60,p=sampleRoad(road.p.map(v=>[v[0]*roadScale,v[1]*roadScale])),last=null;
@@ -894,8 +906,10 @@ function renderCustomModel(entry){
  for(let i=0;i<a.length;i++)props.a.push(a[i]);const radius=Math.max(1,Number(model.radius)||4)*sc;roundSolid(x0,z0,radius,sy);mapObjects.push({type:"custom-model",x:x0,z:z0,r:radius});
 }
 function makeWorld(){
-  makeSky();makeGround();
   const level=validateLevel(currentLevel);
+  roads=Array.isArray(level.roads)&&level.roads.length?level.roads.map(r=>({w:Number(r.width)*60/HALF,p:r.points.map(v=>[Number(v[0])*60/HALF,Number(v[1])*60/HALF])})):DEFAULT_ROADS;
+  terrainPatches=Array.isArray(level.terrainPatches)?level.terrainPatches:[];
+  makeSky();makeGround();
   for(const a of level.towers||[])tower(...a);
   for(const a of level.buildings||[])building(...a);
   for(const a of level.trees||[])tree(...a);
