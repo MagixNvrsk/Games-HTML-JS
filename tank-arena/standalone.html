@@ -1991,14 +1991,14 @@ function shards(o,imp=1){
   const wood=o.kind==="tree";
   const cols=wood?[0x8a5f34,0x7a522e,0x946a3d,T.leaves[0],T.leaves[1],T.leaves[2]]:
     o.kind==="fence"?[0x996638,0x956039,0x82542e,0xd1a16a]:o.kind==="sandbag"?[0xb6a477,0xd0bf91,0x766b50]:[0xb77938,0xa87339,0xd79f58,0x81512d];
-  const n=Math.round(7*imp*(wood?1.4:1));
+  const n=Math.round(5*imp*(wood?1.25:1));
   for(let i=0;i<n;i++){
     const a=rand()*TAU,v=range(1.6,4.6)*imp;
     addParticle({x:o.x+cos(a)*.3,y:(o.yMin||0)+range(.4,1.4),z:o.z+sin(a)*.3,
       vx:cos(a)*v,vy:range(1.4,3.4),vz:sin(a)*v,age:0,life:range(.4,.8),size:range(.12,.3),
       c:pick(cols),smoke:false,rot:rand()*TAU})
   }
-  for(let i=0;i<Math.round(4*imp);i++){
+  for(let i=0;i<Math.round(2*imp);i++){
     if(wood&&i%4!==0)continue;
     addParticle({x:o.x+range(-.4,.4),y:(o.yMin||0)+1+range(0,1),z:o.z+range(-.4,.4),vx:range(-.5,.5),vy:range(.8,1.8),vz:range(-.5,.5),age:0,life:range(.7,1.2),size:range(.5,.9),c:0x9a8a70,smoke:true,rot:rand()*TAU})
   }
@@ -2354,7 +2354,7 @@ function hitTank(t,by,amount,shotX=0,shotZ=0,impact={}){
   }
   if(t.hp<=0){
     t.hp=0;t.alive=false;t.dead=3.6;t.deaths++;t.speed=0;by.kills++;scores[by.team]++;scorePop(by.team);addFeed(by,t);
-    burst(t.x,1.6,t.z,1.55,true);
+    if(!t.ammoDetonated)burst(t.x,1.6,t.z,1.55,true);
     const distance=hypot(t.x-me.x,t.z-me.z);
     soundFx("explode",clamp(1-distance/73,.14,1));
     if(distance<15)shake=.38;
@@ -2450,7 +2450,7 @@ function shoot(t,botTarget=null){
   /* Экранная вспышка относится только к выстрелу игрока.
      Выстрелы ботов создают частицы у своего дула, но не засвечивают FPS-камеру. */
   if(t===me)flash=.114;
-  for(let i=0;i<8;i++)addParticle({x:sx,y:sy,z:sz,vx:dx*4+range(-2,2),vz:dz*4+range(-2,2),vy:range(-1.1,1.1),age:0,life:range(.12,.23),
+  for(let i=0;i<5;i++)addParticle({x:sx,y:sy,z:sz,vx:dx*4+range(-2,2),vz:dz*4+range(-2,2),vy:range(-1.1,1.1),age:0,life:range(.12,.23),
     size:range(.22,.58),smoke:false,c:pick([0xffce4b,0xff8c22,0xffffc5]),rot:rand()*TAU})
   return true
 }
