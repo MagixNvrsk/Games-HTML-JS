@@ -393,7 +393,7 @@ try{
   const replacement=document.createElement("canvas");replacement.id="world";replacement.setAttribute("aria-label","Танковая арена");view.replaceWith(replacement);view=replacement;
   engine=softwareRenderer()
 }
-const scene={},solids=[],mapObjects=[],flags=[];
+const scene={},solids=[],shotSolids=[],mapObjects=[],flags=[];
 const brk=[];
 let breakableBatchDirty=true;
 const THEMES=window.TANK_ARENA_THEMES;
@@ -622,6 +622,9 @@ function tree(x,z,h,solid=true){
     const so={x,z,r:Math.max(.28,trunk),h:h*.76,box:false,brk:o};solids.push(so);o.solid=so;
     mapObjects.push({type:"tree",x,z,r,brk:o})
   }else{
+    /* Декоративные деревья не мешают движению танка, но должны
+       останавливать снаряд, если их видимая крона пересекает траекторию. */
+    shotSolids.push({kind:"tree",x,z,r:r*1.05,h:h*1.03,yMin:0,box:false});
     ambient.blob(x,z,r*1.2,r*1.2,.43);
     mapObjects.push({type:"tree",x,z,r})
   }
@@ -644,6 +647,7 @@ function rock(x,z,r,h=r*.94,solid=true){
   for(let i=0;i<n;i++)props.tri(rings[2][i],rings[2][(i+1)%n],[x+skew,h*1.05,z],tint(base,range(1.03,1.18)),UP);
   ambient.blob(x,z,r*1.38,r*1.25,.45);
   if(solid)roundSolid(x,z,r*.88,h);
+  else shotSolids.push({x,z,r:r,h:h*1.05,box:false});
   if(r>.55)mapObjects.push({type:"rock",x,z,r})
 }
 function rocks(x,z,r){
@@ -1713,6 +1717,12 @@ function raycastShot(b,limit){
     }
     consider(q,o||so,o);
   }
+  /* Декоративные деревья и камни не входят в коллизии движения,
+     но их видимая геометрия также перекрывает траекторию снаряда. */
+  for(const so of shotSolids){
+    const q=cylinderHit(so.x,so.z,so.r,so.yMin||0,so.h);
+    consider(q,so,false)
+  }
   /* Верхние ящики в штабелях не имеют отдельной записи в solids. */
   for(const o of brk){
     if(!o.alive||o.solid)continue;
@@ -2294,7 +2304,7 @@ function rebuildGeneratedMap(){
   HALF=clamp(Number($("worldSize").value)||80,60,140);
   currentLevel=validateLevel(generateRandomArena(HALF));setLevelBounds(currentLevel);
   themeIndex=currentLevel.themeIndex;T=THEMES[themeIndex];seed=currentLevel.seed;
-  solids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];breakableBatchDirty=true;
+  solids.length=0;shotSolids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];breakableBatchDirty=true;
   makeWorld();makeMapBase();buildNav();resetMatch();$("biomeName").textContent=T.name;$("newMap").blur();
   if(state==="menu")announce("Новая случайная арена готова",1.5)
 }
@@ -2309,7 +2319,7 @@ function applyTheme(i){
 }
 function restoreMap(){
   if(brk.every(o=>o.alive))return;
-  solids.length=0;mapObjects.length=0;brk.length=0;nodes=[];breakableBatchDirty=true;
+  solids.length=0;shotSolids.length=0;mapObjects.length=0;brk.length=0;nodes=[];breakableBatchDirty=true;
   makeWorld();makeMapBase();buildNav();
 }
 function startMatch(){
