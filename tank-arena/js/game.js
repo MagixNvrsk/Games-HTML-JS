@@ -828,7 +828,7 @@ function editorProp(type,x,z,r=3,base=0){
  }else if(type==="sandbag"){
   // Ряды мешков с округлым силуэтом, швами и перевязками.
   for(let row=0;row<3;row++)for(let i=-1;i<=1;i++){
-   const bx=x+i*r*.62+(row%2)*r*.29,bz=z+(row-1)*r*.22,by=.34+row*.58;
+   const bx=x+i*r*.62+(row%2)*r*.29,bz=z+(row-1)*r*.22,by=base+.34+row*.58;
    const len=r*.68,dep=r*.49;
    m.box(bx,by,bz,len,.49,dep,c);
    m.tube([bx-len*.43,by-.04,bz],[bx+len*.43,by-.04,bz],.045,.045,8,palette.seam);
@@ -894,7 +894,7 @@ function editorProp(type,x,z,r=3,base=0){
   m.box(x-r*.48,.94,z+r*.24,.32,.13,.18,dark);
  }
  const dimensions={barrel:[r*1.5,r*1.5,1.64],sandbag:[r*2.2,r*1.75,2.0],barrier:[r*2.35,r*1.12,1.7],container:[r*2.5,r*1.1,2.9],bunker:[r*2.05,r*1.75,3.1],wreck:[r*2.1,r*1.1,1.45]}[type]||[r*1.7,r*1.5,1.7];
- if(type==="barrel"||type==="wreck")roundSolid(x,z,Math.max(dimensions[0],dimensions[1])*.48,dimensions[2]);else boxSolid(x,z,dimensions[0],dimensions[1],dimensions[2]);
+ if(type==="barrel"||type==="wreck")roundSolid(x,z,Math.max(dimensions[0],dimensions[1])*.48,base+dimensions[2]);else boxSolid(x,z,dimensions[0],dimensions[1],base+dimensions[2]);
  ambient.blob(x,z,dimensions[0]*.62,dimensions[1]*.62,.36);
  mapObjects.push({type:"editor-"+type,x,z,w:dimensions[0],d:dimensions[1]});
 }
