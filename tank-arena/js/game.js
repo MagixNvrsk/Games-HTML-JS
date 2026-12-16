@@ -587,6 +587,15 @@ function configureTerrain(seedValue,half,level){
     if(Math.hypot(x+half*.72,z-half*.72)<half*.2||Math.hypot(x-half*.72,z+half*.72)<half*.2)continue;
     terrainFeatures.push({x,z,r:half*(.17+next()*.09),h:.28+next()*.46});
   }
+  // Broad shallow depressions add valleys between the positive hill forms.
+  for(let i=0;i<3;i++){
+    let x=0,z=0,valid=false;
+    for(let attempt=0;attempt<8&&!valid;attempt++){
+      x=(next()-.5)*half*1.25;z=(next()-.5)*half*1.25;
+      valid=Math.hypot(x+half*.72,z-half*.72)>half*.23&&Math.hypot(x-half*.72,z+half*.72)>half*.23;
+    }
+    if(valid)terrainFeatures.push({x,z,r:half*(.13+next()*.055),h:-(.22+next()*.18)});
+  }
   // Flat construction pads are part of the shared height field, not overlays.
   for(const b of level?.buildings||[]){
     const x=Number(b[0]),z=Number(b[1]),w=Math.max(2,Number(b[2])||8),d=Math.max(2,Number(b[3])||8);
