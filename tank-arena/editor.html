@@ -16,11 +16,11 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('map'),ctx=canvas.getContext('2d');
 const keys=['towers','buildings','trees','rocks','crates','fences','barrels','sandbags','barriers','containers','bunkers','wrecks'];
-let size=100,tool='select',objects=[],history=[],selected=-1,drag=null,offset={x:0,y:0},zoom=1,dirty=false,seed=7919,preview=false,modelLibrary=[];
+let size=100,tool='select',objects=[],history=[],selected=-1,drag=null,offset={x:0,y:0},zoom=1,dirty=false,seed=7919,preview=false,modelLibrary=[],roadPlan=[],terrainPatches=[];
 const colors={towers:'#ffcf30',buildings:'#859aa8',trees:'#398b55',rocks:'#929ba4',crates:'#bd8b4e',fences:'#d1a16a',barrels:'#b45d36',sandbags:'#b7a477',barriers:'#9aa3aa',containers:'#527b91',bunkers:'#66756b',wrecks:'#8b6650'};
 const say=(html)=>$('assistant').innerHTML=html;
 const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-function snap(){history.push(JSON.stringify(objects));if(history.length>40)history.shift();dirty=true;$('dirty').textContent='Есть несохранённые изменения';}
+function snap(){history.push(JSON.stringify({objects,roads:roadPlan,terrainPatches}));if(history.length>40)history.shift();dirty=true;$('dirty').textContent='Есть несохранённые изменения';}
 function center(){return {x:canvas.width/2+offset.x,y:canvas.height/2+offset.y}}
 function scale(){return Math.min(canvas.width,canvas.height)*.82/(size*2)*zoom}
 function world(px,py){let c=center(),s=scale();return {x:(px-c.x)/s,z:(c.y-py)/s}}
@@ -37,6 +37,9 @@ function draw(){
  ctx.strokeStyle='#e4edf1';ctx.lineWidth=2;ctx.strokeRect(c.x-edge,c.y-edge,edge*2,edge*2);
  const spawn=(x,z,color)=>{let p=screen(x,z);ctx.fillStyle=color;ctx.beginPath();ctx.arc(p.x,p.y,8,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 11px Arial';ctx.textAlign='center';ctx.fillText('БАЗА',p.x,p.y-13);ctx.textAlign='left'};
  spawn(-size*.72,size*.72,'#2679d6');spawn(size*.72,-size*.72,'#e14a48');
+ // Подложка специальных грунтовых зон и дорог.
+ for(const patch of terrainPatches){ctx.beginPath();patch.points.forEach((v,i)=>{const p=screen(v[0],v[1]);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.closePath();ctx.fillStyle=patch.type==='rocky'?'#626b59':patch.type==='mud'?'#806b50':'#9a805c';ctx.globalAlpha=.72;ctx.fill();ctx.globalAlpha=1}
+ for(const road of roadPlan){ctx.beginPath();road.points.forEach((v,i)=>{const p=screen(v[0],v[1]);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.strokeStyle='#4b3b2d';ctx.lineWidth=Math.max(3,road.width*s);ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();ctx.strokeStyle='#9a805c';ctx.lineWidth=Math.max(2,(road.width-1.4)*s);ctx.stroke()}
  objects.forEach((o,i)=>drawMapObject(o,i,s));
  ctx.fillStyle='#dbe6ed';ctx.font='12px Arial';ctx.fillText('СИНИЙ СПАВН',c.x-edge+8,c.y-edge+18);ctx.fillText('КРАСНЫЙ СПАВН',c.x+edge-112,c.y+edge-9);
  $('coords').textContent='Карта: '+(size*2)+' × '+(size*2)+' · масштаб '+Math.round(zoom*100)+'% · объектов '+objects.length;
@@ -63,7 +66,7 @@ function drawMapObject(o,i,s){
  if(sel){ctx.strokeStyle='#ffcf30';ctx.setLineDash([5,3]);ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,Math.max(13,(o.r||Math.max(o.w||0,o.d||0)/2||3)*s+7),0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
  ctx.restore();
 }
-function makePreviewLevel(){const level={id:$('levelId').value.trim()||'editor-preview',name:$('name').value.trim()||'Предпросмотр',themeIndex:0,seed:7919,worldBounds:{min:-size,max:size},towers:[],buildings:[],trees:[],rocks:[],crates:[],fences:[],barrels:[],sandbags:[],barriers:[],containers:[],bunkers:[],wrecks:[],customModels:[]};objects.forEach(o=>{if(o.type==='custom'){level.customModels.push({model:modelLibrary[o.modelIndex],x:o.x,z:o.z,scale:o.scale||1,height:o.height||3,rotation:o.rotation||0,elevation:o.elevation||0});return}if(o.type==='tower')level.towers.push([o.x,o.z,level.towers.length%2]);if(o.type==='building')level.buildings.push([o.x,o.z,o.w,o.d,o.h,0x596a72]);if(o.type==='tree')level.trees.push([o.x,o.z,o.r*2.2]);if(o.type==='rock')level.rocks.push([o.x,o.z,o.r]);if(o.type==='crate')level.crates.push([o.x,o.z,o.r,o.base||0]);if(o.type==='fence'){const a=o.rotation!==undefined?o.rotation*Math.PI/180:(o.a||0);level.fences.push([o.x-o.len/2*Math.cos(a),o.z-o.len/2*Math.sin(a),o.x+o.len/2*Math.cos(a),o.z+o.len/2*Math.sin(a),5])}if(['barrel','sandbags','barrier','container','bunker','wreck'].includes(o.type))level[{barrel:'barrels',sandbags:'sandbags',barrier:'barriers',container:'containers',bunker:'bunkers',wreck:'wrecks'}[o.type]].push([o.x,o.z,o.r||3])});return level}
+function makePreviewLevel(){const level={id:$('levelId').value.trim()||'editor-preview',name:$('name').value.trim()||'Предпросмотр',themeIndex:0,seed:7919,worldBounds:{min:-size,max:size},roads:roadPlan.map(r=>({width:r.width,points:r.points})),terrainPatches:terrainPatches.map(p=>({type:p.type,points:p.points,color:p.color})),towers:[],buildings:[],trees:[],rocks:[],crates:[],fences:[],barrels:[],sandbags:[],barriers:[],containers:[],bunkers:[],wrecks:[],customModels:[]};objects.forEach(o=>{if(o.type==='custom'){level.customModels.push({model:modelLibrary[o.modelIndex],x:o.x,z:o.z,scale:o.scale||1,height:o.height||3,rotation:o.rotation||0,elevation:o.elevation||0});return}if(o.type==='tower')level.towers.push([o.x,o.z,level.towers.length%2]);if(o.type==='building')level.buildings.push([o.x,o.z,o.w,o.d,o.h,0x596a72]);if(o.type==='tree')level.trees.push([o.x,o.z,o.r*2.2]);if(o.type==='rock')level.rocks.push([o.x,o.z,o.r]);if(o.type==='crate')level.crates.push([o.x,o.z,o.r,o.base||0]);if(o.type==='fence'){const a=o.rotation!==undefined?o.rotation*Math.PI/180:(o.a||0);level.fences.push([o.x-o.len/2*Math.cos(a),o.z-o.len/2*Math.sin(a),o.x+o.len/2*Math.cos(a),o.z+o.len/2*Math.sin(a),5])}if(['barrel','sandbags','barrier','container','bunker','wreck'].includes(o.type))level[{barrel:'barrels',sandbags:'sandbags',barrier:'barriers',container:'containers',bunker:'bunkers',wreck:'wrecks'}[o.type]].push([o.x,o.z,o.r||3])});return level}
 function togglePreview(on){preview=on;if(on){const layer=$('webglPreview'),frame=layer.querySelector('iframe');try{localStorage.setItem('ta_editor_preview_level',JSON.stringify(makePreviewLevel()))}catch(err){say('<b>Не удалось подготовить предпросмотр.</b><br>'+err.message);preview=false;return}layer.style.display='block';frame.onload=()=>{try{frame.contentWindow.focus();const world=frame.contentDocument.getElementById('world');if(world){world.tabIndex=0;world.focus()}}catch(err){}};frame.src='index.html?editorPreview=1&build=20261215-object-library';$('preview').textContent='↩ В редактор';$('tools').querySelectorAll('button').forEach(b=>b.disabled=true);['wizard','undo','clear','validate','size','name','levelId','save'].forEach(id=>{const el=$(id);if(el)el.disabled=true});say('<b>Запущен настоящий WebGL-просмотр.</b><br>Используется игровой 3D-движок и та же геометрия, которая будет загружена в матч. Изменения редактора сохраняются при возврате.')}else{$('webglPreview').style.display='none';$('webglPreview').querySelector('iframe').src='about:blank';try{localStorage.removeItem('ta_editor_preview_level')}catch(err){}$('preview').textContent='▶ 3D-просмотр';$('tools').querySelectorAll('button').forEach(b=>b.disabled=false);['wizard','undo','clear','validate','size','name','levelId','save'].forEach(id=>{const el=$(id);if(el)el.disabled=false});say('<b>Вы вернулись в редактор.</b><br>Расстановка объектов не изменилась.');draw()}}
 $('preview').onclick=()=>togglePreview(!preview);$('closeWebglPreview').onclick=()=>togglePreview(false);window.addEventListener('keydown',e=>{if(preview&&e.key==='Escape'){e.preventDefault();togglePreview(false);return}if(preview&&['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){const frame=$('webglPreview').querySelector('iframe');try{frame.contentWindow.postMessage({type:'TA_EDITOR_PREVIEW_KEY',code:e.code,shiftKey:e.shiftKey},location.origin)}catch(err){}e.preventDefault()}});
 function updateCounts(){let c={};keys.forEach(k=>c[k]=objects.filter(o=>o.type===k).length);const names={towers:'Башни',buildings:'Здания',trees:'Деревья',rocks:'Камни',crates:'Ящики',fences:'Заборы',barrels:'Бочки',sandbags:'Мешки с песком',barriers:'Бетонные блоки',containers:'Контейнеры',bunkers:'ДОТы',wrecks:'Обломки техники'};$('counts').innerHTML=Object.entries(c).map(([k,v])=>'<div class="item">'+names[k]+': <b>'+v+'</b></div>').join('')}
@@ -77,97 +80,139 @@ else{snap();add(tool,p.x,p.z)}draw();canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width,y=(e.clientY-r.top)*canvas.height/r.height;if(drag.pan){offset.x=drag.ox+x-drag.x;offset.y=drag.oy+y-drag.y}else{let p=world(x,y),o=objects[drag.index];if(o){o.x=Math.round((p.x+drag.dx)*10)/10;o.z=Math.round((p.z+drag.dz)*10)/10}}draw()});
 canvas.addEventListener('pointerup',()=>{drag=null});canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.35,Math.min(3,zoom*(e.deltaY<0?1.12:.89)));draw()},{passive:false});
 $('tools').addEventListener('click',e=>{let b=e.target.closest('[data-tool]');if(!b)return;tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));say('<b>Инструмент выбран:</b> '+b.textContent+'. Щёлкните по карте, чтобы использовать его.')});
-$('size').onchange=e=>{size=+e.target.value;snap();objects=objects.filter(o=>Math.abs(o.x)<size-2&&Math.abs(o.z)<size-2);draw();say('<b>Размер изменён.</b> Границы арены обновлены. Валидатор проверит, что все объекты остались внутри.')};
+$('size').onchange=e=>{size=+e.target.value;snap();roadPlan=[];terrainPatches=[];objects=objects.filter(o=>Math.abs(o.x)<size-2&&Math.abs(o.z)<size-2);draw();say('<b>Размер изменён.</b> Границы арены обновлены. Валидатор проверит, что все объекты остались внутри.')};
 $('name').oninput=$('levelId').oninput=()=>{dirty=true;$('dirty').textContent='Есть несохранённые изменения'};
-$('undo').onclick=()=>{if(history.length){objects=JSON.parse(history.pop());selected=-1;dirty=true;draw()}};
-$('clear').onclick=()=>{if(confirm('Удалить все объекты?')){snap();objects=[];selected=-1;draw();say('Поле очищено. Добавьте объекты вручную или запустите мастер автопостроения.')}};
+$('undo').onclick=()=>{if(history.length){const prev=JSON.parse(history.pop());if(Array.isArray(prev)){objects=prev}else{objects=prev.objects||[];roadPlan=prev.roads||[];terrainPatches=prev.terrainPatches||[]}selected=-1;dirty=true;draw()}};
+$('clear').onclick=()=>{if(confirm('Удалить все объекты?')){snap();objects=[];roadPlan=[];terrainPatches=[];selected=-1;draw();say('Поле очищено. Добавьте объекты вручную или запустите мастер автопостроения.')}};
 $('wizard').onclick=()=>{
- snap();objects=[];seed=7919;
- const S=size,road=S*.5,roadHalf=Math.max(6,S*.055),spawnR=Math.max(19,S*.19);
+ snap();objects=[];roadPlan=[];terrainPatches=[];seed=7919;
+ const S=size,roadHalf=Math.max(3.8,S*.038),spawnR=Math.max(15,S*.16);
  const baseA={x:-S*.72,z:S*.72},baseB={x:S*.72,z:-S*.72};
- const grid=[-S,-road,0,road,S],centers=[];
- for(let i=0;i<grid.length-1;i++)centers.push((grid[i]+grid[i+1])/2);
- const radius=o=>o.type==='building'?Math.hypot((o.w||9)/2,(o.d||8)/2):o.type==='fence'?(o.len||9)/2:o.r||3;
+ const roadAxes=[-S*.5,0,S*.5],cellCenters=[-S*.75,-S*.25,S*.25,S*.75];
  const nearBase=(x,z)=>Math.hypot(x-baseA.x,z-baseA.z)<spawnR||Math.hypot(x-baseB.x,z-baseB.z)<spawnR;
- const onStreet=(x,z,pad=0)=>grid.some(v=>Math.abs(x-v)<roadHalf+pad)||grid.some(v=>Math.abs(z-v)<roadHalf+pad);
- const occupied=(x,z,r,gap=3)=>objects.some(o=>Math.hypot(o.x-x,o.z-z)<r+radius(o)+gap);
+ const reservedRoad=(x,z,pad=0)=>roadAxes.some(v=>Math.abs(x-v)<roadHalf+pad)||roadAxes.some(v=>Math.abs(z-v)<roadHalf+pad);
+ const radius=o=>o.type==='building'?Math.hypot((o.w||9)/2,(o.d||8)/2):o.type==='fence'?(o.len||9)/2:o.type==='custom'?(modelLibrary[o.modelIndex]?.radius||4)*(o.scale||1):o.r||3;
+ const occupied=(x,z,r,gap=2)=>objects.some(o=>Math.hypot(o.x-x,o.z-z)<r+radius(o)+gap);
  const put=(type,x,z,extra={})=>{
-  if(Math.abs(x)>S-5||Math.abs(z)>S-5)return null;
-  const baseR=type==='building'?6.2:type==='container'?7:type==='bunker'?5:type==='barrier'?3.5:type==='sandbags'?3:type==='barrel'?1.7:type==='crate'?2.1:type==='tree'?4.8:type==='rock'?3:type==='wreck'?4:type==='tower'?2:4;
-  if(type!=='tower'&&onStreet(x,z,type==='building'?5:1))return null;
-  if(occupied(x,z,baseR, type==='building'?4:2))return null;
+  if(Math.abs(x)>S-5||Math.abs(z)>S-5||nearBase(x,z)||reservedRoad(x,z,type==='building'?2.5:1))return null;
+  const baseR=type==='building'?6.4:type==='container'?7:type==='bunker'?5.5:type==='barrier'?3.8:type==='sandbags'?3.2:type==='barrel'?1.7:type==='crate'?2.1:type==='tree'?4.8:type==='rock'?3.2:type==='wreck'?4.2:type==='tower'?2:4;
+  if(occupied(x,z,baseR,type==='building'?3:2))return null;
   add(type,x,z);const o=objects[objects.length-1];Object.assign(o,extra);return o;
  };
- const house=(x,z,variant=0)=>{
-  if(nearBase(x,z)||onStreet(x,z,5)||Math.hypot(x,z)<S*.105)return null;
-  return put('building',x,z,{w:variant%3===0?10:8.5,d:variant%2===0?8:9,h:4.5});
- };
- // 1. Городская сетка: улицы проходят между кварталами, дома стоят фасадами вдоль них.
- let houseCount=0,blockIndex=0;
- for(let iz=0;iz<centers.length;iz++)for(let ix=0;ix<centers.length;ix++){
-  const cx=centers[ix],cz=centers[iz],spawnCell=nearBase(cx,cz);
-  if(spawnCell){blockIndex++;continue}
-  const pattern=(ix+iz)%3;
-  const candidates=pattern===0?[[cx-10,cz-10],[cx+10,cz+10],[cx-10,cz+10]]:
-   pattern===1?[[cx-10,cz+9],[cx+10,cz-9]]:
-   [[cx-11,cz],[cx+11,cz],[cx,cz+12]];
-  for(const [x,z] of candidates){if(house(x,z,blockIndex++))houseCount++}
-  // Небольшой двор квартала — зелень, но не сплошной лес.
-  const parkX=cx+(ix%2?13:-13),parkZ=cz+(iz%2?13:-13);
-  if(!nearBase(parkX,parkZ)&&!onStreet(parkX,parkZ,3)&&rnd()<.78)put('tree',parkX,parkZ);
+ // ЭТАП 1. Сначала формируем кварталы и ставим крупную застройку.
+ let houseCount=0;
+ for(let iz=0;iz<4;iz++)for(let ix=0;ix<4;ix++){
+  const cx=cellCenters[ix]*1,cz=cellCenters[iz]*1;
+  if(nearBase(cx,cz))continue;
+  const variation=(ix*3+iz*5)%4,dx=variation===0?-3.5:variation===1?3.5:0,dz=variation===2?-3.5:variation===3?3.5:0;
+  const o=put('building',cx+dx,cz+dz,{w:variation===0?10:8.5,d:variation===1?10:8.5,h:4.5});
+  if(o)houseCount++;
  }
- // 2. Главные улицы и переулки остаются свободными; деревья образуют озеленённые края и скверы.
- for(let i=0;i<Math.max(12,Math.round(S/4));i++){
-  const side=i%4, t=-S*.9+rnd()*S*1.8;
-  let x=side===0?-S*.91:side===1?S*.91:t;
-  let z=side===2?-S*.91:side===3?S*.91:t;
-  if(nearBase(x,z)||onStreet(x,z,2)||occupied(x,z,4,2))continue;
-  put('tree',x,z);
- }
- // 3. Камни — природные группы по внешнему периметру, не на дорогах и не во дворах.
- for(let i=0;i<Math.round(S/7);i++){
-  const edge=i%4,t=-S*.9+rnd()*S*1.8;
-  const x=edge===0?-S*.9:edge===1?S*.9:t;
-  const z=edge===2?-S*.9:edge===3?S*.9:t;
-  if(nearBase(x,z)||onStreet(x,z,4)||occupied(x,z,3,2))continue;
-  put('rock',x,z);
- }
- // 4. Промышленная зона у одного края: контейнеры, бочки, ящики и техника собраны в одном дворе.
- const yard={x:-S*.76,z:-S*.25};
- if(!nearBase(yard.x,yard.z)){
-  const yardItems=[['container',-12,-8,{r:6}],['container',2,-8,{r:6}],['wreck',-7,8,{r:3.5}],['barrel',8,8,{r:1.5}],['barrel',12,10,{r:1.5}],['crate',5,-17,{r:1.8}],['crate',10,-17,{r:1.8}]];
-  for(const [type,dx,dz,props] of yardItems)put(type,yard.x+dx,yard.z+dz,props);
- }
- // 5. Военные позиции ставятся у развилок и на подступах, но не поперёк улиц.
- const tactical=[
-  [S*.28,S*.12],[S*.28,-S*.12],[-S*.28,S*.12],[-S*.28,-S*.12],
-  [S*.78,S*.12],[-S*.78,-S*.12],[S*.12,S*.78],[-S*.12,-S*.78]
+ // Промышленные и военные сооружения также считаются крупными объектами.
+ const industry={x:-S*.75,z:-S*.75};
+ const large=[
+  ['container',industry.x-7,industry.z-7,{r:6}],
+  ['container',industry.x+8,industry.z-7,{r:6}],
+  ['bunker',industry.x+8,industry.z+8,{r:5}],
+  ['wreck',industry.x-8,industry.z+8,{r:3.8}],
+  ['barrier',industry.x+1,industry.z+15,{r:3.5}]
  ];
- for(let i=0;i<tactical.length;i++){
-  const [x,z]=tactical[i];if(nearBase(x,z)||Math.hypot(x,z)<S*.13)continue;
-  if(i%3===0)put('bunker',x,z,{r:5});
-  else if(i%3===1)put('sandbags',x,z,{r:3});
-  else put('barrier',x,z,{r:3.5});
+ for(const [type,x,z,props] of large)put(type,x,z,props);
+ // ЭТАП 2. После зданий и крупных сооружений прокладываем дороги.
+ // Квартальная сетка заранее оставляет коридоры свободными, но дорожное покрытие создаётся только теперь.
+ const addRoad=(horizontal,axis,width)=>{
+  const pts=horizontal?[[-S+2,axis],[ -S*.34,axis],[S*.34,axis],[S-2,axis]]:[[axis,-S+2],[axis,-S*.34],[axis,S*.34],[axis,S-2]];
+  const clearance=width*.5+1.2;
+  const blocked=objects.some(o=>{
+   if(!['building','container','bunker','barrier','wreck','custom'].includes(o.type))return false;
+   const rr=radius(o)+clearance;
+   return pts.some((p,i)=>i>0&&(()=>{const a=pts[i-1],dx=p[0]-a[0],dz=p[1]-a[1],f=Math.max(0,Math.min(1,((o.x-a[0])*dx+(o.z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(o.x-a[0]-f*dx,o.z-a[1]-f*dz)<rr})());
+  });
+  if(!blocked)roadPlan.push({width,points:pts});
+ };
+ for(const z of roadAxes)addRoad(true,z,z===0?8.5:7);
+ for(const x of roadAxes)addRoad(false,x,x===0?8.5:7);
+ // ЭТАП 3. Меняем сам грунт: промплощадка и отдельная каменистая зона.
+ const rect=(cx,cz,rx,rz)=>[[cx-rx,cz-rz],[cx+rx,cz-rz],[cx+rx,cz+rz],[cx-rx,cz+rz]];
+ terrainPatches.push({type:'dirt',color:0x9b805d,points:rect(industry.x,industry.z,22,20)});
+ terrainPatches.push({type:'rocky',color:0x777765,points:rect(S*.75,S*.75,S*.17,S*.15)});
+ terrainPatches.push({type:'mud',color:0x80694f,points:rect(-S*.75,S*.25,S*.13,S*.11)});
+ const roadDistance=(x,z)=>{
+  let best=Infinity;
+  for(const r of roadPlan)for(let i=1;i<r.points.length;i++){
+   const a=r.points[i-1],b=r.points[i],dx=b[0]-a[0],dz=b[1]-a[1],f=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));
+   best=Math.min(best,Math.hypot(x-a[0]-f*dx,z-a[1]-f*dz)-r.width*.5);
+  }
+  return best;
+ };
+ const onRoad=(x,z,pad=0)=>roadDistance(x,z)<pad;
+ const putSmall=(type,x,z,extra={})=>{
+  const allowRoad=type==='barrel'||type==='crate';
+  if(!allowRoad&&onRoad(x,z,1.4))return null;
+  if(Math.abs(x)>S-4||Math.abs(z)>S-4||nearBase(x,z))return null;
+  return put(type,x,z,extra);
+ };
+ // ЭТАП 4. Озеленение, камни, ограждения и все остальные модели.
+ // Лесные группы располагаются по краям и в свободных дворах.
+ for(let i=0;i<Math.max(20,Math.round(S*.38));i++){
+  const side=i%4,t=-S*.88+rnd()*S*1.76;
+  const x=side===0?-S*.88:side===1?S*.88:t,z=side===2?-S*.88:side===3?S*.88:t;
+  if(onRoad(x,z,2)||occupied(x,z,4,2))continue;
+  putSmall('tree',x,z,{r:4.5+rnd()*1.8});
  }
- // 6. Заборы обозначают границы отдельных дворов, а не перекрывают улицы.
- for(let iz=0;iz<centers.length;iz++)for(let ix=0;ix<centers.length;ix++){
-  const cx=centers[ix],cz=centers[iz];
-  if(nearBase(cx,cz)||Math.hypot(cx,cz)<S*.12)continue;
-  if(rnd()<.55){
-   const horizontal=rnd()<.5;
-   put('fence',cx+(horizontal?0:13),cz+(horizontal?13:0),{len:8,a:horizontal?0:Math.PI/2});
+ // Каменистая зона — группами, а не равномерной россыпью.
+ for(let i=0;i<Math.round(S*.22);i++){
+  const x=S*.75+(rnd()-.5)*S*.22,z=S*.75+(rnd()-.5)*S*.2;
+  if(onRoad(x,z,2)||occupied(x,z,2.8,1.5))continue;
+  putSmall('rock',x,z,{r:2.2+rnd()*1.7});
+ }
+ // Укрытия и мешки — рядом с крупными объектами, но вне проезжей части.
+ const tactical=[[-S*.25,-S*.25],[S*.25,-S*.25],[-S*.25,S*.25],[S*.25,S*.25],[-S*.75,S*.25],[S*.75,-S*.25]];
+ for(let i=0;i<tactical.length;i++){
+  const [x,z]=tactical[i];if(nearBase(x,z)||onRoad(x,z,2.5))continue;
+  if(i%2===0)putSmall('sandbags',x,z,{r:3});
+  else putSmall('bunker',x,z,{r:5});
+ }
+ // Заборы — короткие границы дворов; ни один не пересекает дорогу.
+ for(const z of cellCenters)for(const x of cellCenters){
+  if(nearBase(x,z)||onRoad(x,z,4)||rnd()>.72)continue;
+  const horizontal=rnd()<.5,fx=x+(horizontal?0:8),fz=z+(horizontal?8:0);
+  putSmall('fence',fx,fz,{len:7,a:horizontal?0:Math.PI/2});
+ }
+ // Бочки и ящики — единственные объекты, которым разрешено находиться на дороге.
+ // Часть ставится на обочинах, часть — в промзоне и на отдельных дорожных участках.
+ for(let i=0;i<Math.round(S*.12);i++){
+  const x=industry.x+(rnd()-.5)*28,z=industry.z+(rnd()-.5)*24;
+  if(occupied(x,z,1.5,1))continue;
+  putSmall(i%3===0?'barrel':'crate',x,z,{r:i%3===0?1.5:1.8});
+ }
+ for(let i=0;i<Math.max(4,Math.round(S/22));i++){
+  const road=roadPlan[i%Math.max(1,roadPlan.length)];
+  if(!road)break;
+  const p=road.points[1],offset=(rnd()<.5?-1:1)*(road.width*.5+.9);
+  const x=p[0]+(road.points[0][0]===road.points[1][0]?offset:0);
+  const z=p[1]+(road.points[0][1]===road.points[1][1]?offset:0);
+  if(!occupied(x,z,1.5,1))putSmall(i%2?'crate':'barrel',x,z,{r:i%2?1.8:1.5});
+ }
+ // Участки укрытий и завалы рядом с промышленной зоной.
+ for(let i=0;i<4;i++){
+  const x=industry.x+(i-1.5)*5,z=industry.z+S*.12;
+  if(!onRoad(x,z,1.5))putSmall(i%2?'barrier':'sandbags',x,z,{r:i%2?3.5:3});
+ }
+ // Если пользователь импортировал собственные JSON-модели, мастер тоже включает каждую из них.
+ for(let i=0;i<modelLibrary.length;i++){
+  let placed=false;
+  for(let attempt=0;attempt<30&&!placed;attempt++){
+   const x=(rnd()<.5?-1:1)*S*(.22+rnd()*.58),z=(rnd()-.5)*S*1.55;
+   if(onRoad(x,z,2)||occupied(x,z,(modelLibrary[i].radius||4),2)||nearBase(x,z))continue;
+   objects.push({type:'custom',x,z,modelIndex:i,scale:1,height:3,rotation:rnd()*360,elevation:0});placed=true;
   }
  }
- // 7. Ящики и бочки появляются у укрытий и промзоны, а не россыпью в центре.
- for(let i=0;i<Math.round(S/16);i++){
-  const x=(rnd()<.5?-1:1)*S*(.3+rnd()*.5),z=(rnd()-.5)*S*1.45;
-  if(nearBase(x,z)||onStreet(x,z,2)||Math.hypot(x,z)<S*.16||occupied(x,z,2,3))continue;
-  put('crate',x,z,{r:1.8});
- }
- // 8. Башни фиксируют командные базы.
+ // Башни — строго у баз, вне общей сетки препятствий.
  add('tower',baseA.x,baseA.z);add('tower',baseB.x,baseB.z);
  selected=-1;draw();
- say('<b>Арена построена по планировочной схеме.</b><br>Дома собраны в кварталы вдоль уличной сетки; центральные улицы и проезды к базам оставлены свободными. Деревья и камни формируют зелёные и природные края, контейнеры и обломки собраны в промышленном дворе, а ДОТы, мешки и блоки стоят на тактических позициях. Домов: '+houseCount+'. Запустите валидатор и проверьте 3D-просмотр.');
+ const used=[...new Set(objects.map(o=>o.type))];
+ say('<b>Арена построена по этапам.</b><br>Крупные здания и сооружения установлены первыми; затем проложены дороги; после этого размещены декор и укрытия. На дорогах разрешены только бочки и ящики. Добавлены грунтовые зоны: промышленная площадка, каменистый участок и грязевой участок. Использовано типов объектов: '+used.length+' из '+(keys.length+1)+' (включая пользовательские модели). Домов: '+houseCount+'.');
 };
 function validate(){let errors=[],warnings=[];if(!$('levelId').value.trim())errors.push('Не задан ID уровня.');if(!/^[a-z0-9-]+$/.test($('levelId').value))errors.push('ID: используйте латинские буквы, цифры и дефис.');if(objects.length<6)warnings.push('На карте мало объектов — бой может получиться слишком открытым.');if(objects.filter(o=>o.type==='tower').length<2)errors.push('Нужно минимум две башни (по одной на команду).');
 objects.forEach((o,i)=>{if(Math.abs(o.x)>size-2||Math.abs(o.z)>size-2)errors.push('Объект '+(i+1)+' выходит за границы карты.');if(Math.hypot(o.x+size*.72,o.z-size*.72)<9||Math.hypot(o.x-size*.72,o.z+size*.72)<9)warnings.push('Объект '+(i+1)+' близко к точке появления.')});
@@ -176,7 +221,7 @@ let html=(errors.length?errors.map(x=>'<div class="bad">✕ '+x+'</div>').join('
 $('validate').onclick=validate;
 $('hintBtn').onclick=()=>say('<b>Совет:</b><br>Старайтесь не перекрывать центральные маршруты сплошными стенами. Делайте несколько обходных путей и оставляйте место для манёвра танков.');
 $('balanceBtn').onclick=()=>say('<b>Баланс арены:</b><br>Расположите укрытия симметрично относительно центра, избегайте непроходимых кластеров и оставляйте свободные зоны около обеих точек появления. Проверьте, чтобы обе команды имели сопоставимые маршруты.');
-function exportLevel(){if(!validate())return;let level={id:$('levelId').value.trim(),name:$('name').value.trim()||'Новая арена',themeIndex:0,seed:7919,worldBounds:{min:-size,max:size},towers:[],buildings:[],trees:[],rocks:[],crates:[],fences:[],barrels:[],sandbags:[],barriers:[],containers:[],bunkers:[],wrecks:[],customModels:[]};
+function exportLevel(){if(!validate())return;let level={id:$('levelId').value.trim(),name:$('name').value.trim()||'Новая арена',themeIndex:0,seed:7919,worldBounds:{min:-size,max:size},roads:roadPlan.map(r=>({width:r.width,points:r.points})),terrainPatches:terrainPatches.map(p=>({type:p.type,points:p.points,color:p.color})),towers:[],buildings:[],trees:[],rocks:[],crates:[],fences:[],barrels:[],sandbags:[],barriers:[],containers:[],bunkers:[],wrecks:[],customModels:[]};
 objects.forEach(o=>{if(o.type==='custom'){level.customModels.push({model:modelLibrary[o.modelIndex],x:o.x,z:o.z,scale:o.scale||1,height:o.height||3,rotation:o.rotation||0,elevation:o.elevation||0});return}if(o.type==='tower')level.towers.push([o.x,o.z,level.towers.length%2]);if(o.type==='building')level.buildings.push([o.x,o.z,o.w,o.d,o.h,0x596a72]);if(o.type==='tree')level.trees.push([o.x,o.z,o.r*2.2]);if(o.type==='rock')level.rocks.push([o.x,o.z,o.r]);if(o.type==='crate')level.crates.push([o.x,o.z,o.r,o.base||0]);if(o.type==='fence'){const a=o.rotation!==undefined?o.rotation*Math.PI/180:(o.a||0);level.fences.push([o.x-o.len/2*Math.cos(a),o.z-o.len/2*Math.sin(a),o.x+o.len/2*Math.cos(a),o.z+o.len/2*Math.sin(a),5])}if(['barrel','sandbags','barrier','container','bunker','wreck'].includes(o.type))level[{barrel:'barrels',sandbags:'sandbags',barrier:'barriers',container:'containers',bunker:'bunkers',wreck:'wrecks'}[o.type]].push([o.x,o.z,o.r||3])});
 let js='/* Создано в TANK ARENA Level Editor */\nwindow.TANK_ARENA_LEVELS = window.TANK_ARENA_LEVELS || {};\nwindow.TANK_ARENA_LEVELS['+JSON.stringify(level.id)+'] = '+JSON.stringify(level,null,2)+';\n';let blob=new Blob([js],{type:'text/javascript'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=level.id+'.js';a.click();URL.revokeObjectURL(a.href);dirty=false;$('dirty').textContent='Экспортировано';say('<b>Уровень экспортирован.</b><br>Файл '+level.id+'.js готов. Чтобы добавить его в игру, поместите файл в папку levels и зарегистрируйте его в levels/registry.js.')}
 $('save').onclick=exportLevel;$('back').onclick=()=>location.href='index.html';
