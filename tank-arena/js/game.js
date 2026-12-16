@@ -391,6 +391,7 @@ try{
 }
 const scene={},solids=[],mapObjects=[],flags=[];
 const brk=[];
+let breakableBatchDirty=true;
 const THEMES=window.TANK_ARENA_THEMES;
 if(!Array.isArray(THEMES)||THEMES.length!==4)throw new Error("Не загружены четыре темы биомов из js/themes.js");
 let themeIndex=0,T=THEMES[0],levelIndex=0,currentLevel=null;
@@ -897,7 +898,7 @@ function editorProp(type,x,z,r=3,base=0){
  const dimensions={barrel:[r*1.5,r*1.5,1.64],sandbag:[r*2.2,r*1.75,2.0],barrier:[r*2.35,r*1.12,1.7],container:[r*2.5,r*1.1,2.9],bunker:[r*2.05,r*1.75,3.1],wreck:[r*2.1,r*1.1,1.45]}[type]||[r*1.7,r*1.5,1.7];
  if(type==="barrel"||type==="sandbag"){
   const radius=Math.max(dimensions[0],dimensions[1])*.48;
-  const o={kind:type,x,z,h:base+dimensions[2],yMin:base,hp:type==="barrel"?2:3,rShot:radius,alive:true,mesh:m.done(),shadow:null};
+  const o={kind:type,x,z,h:base+dimensions[2],yMin:base,hp:type==="barrel"?1:3,rShot:radius,alive:true,mesh:m.done(),shadow:null};
   brk.push(o);o.solid={x,z,r:radius,h:o.h,box:false,brk:o};solids.push(o.solid);
   mapObjects.push({type:"editor-"+type,x,z,w:dimensions[0],d:dimensions[1],brk:o})
  }else{
@@ -1273,17 +1274,31 @@ function pushOut(t){
   }
 }
 
-function brkRay(x,z,dx,dz,limit,y){
+function brkRay(x,z,dx,dz,limit,y,dy=0){
   let best=limit,hit=null;
   for(let o of brk){
     if(!o.alive)continue;
-    if(y>o.h+(o.kind==="tree"?.42:.75)||y<(o.yMin||0)-.42)continue;
-    const vx=o.x-x,vz=o.z-z,q=vx*dx+vz*dz,r=o.rShot;
-    if(q<-r||q>best+r)continue;
-    const l=vx*dz-vz*dx;
-    if(abs(l)>r)continue;
-    const hq=q-sqrt(Math.max(0,r*r-l*l));
-    if(hq<best){best=hq;hit=o}
+    let q=Infinity;
+    const so=o.solid;
+    if(so&&so.box){
+      const sx=so.x-x,sz=so.z-z,wx=so.w,wz=so.d;
+      const ix=abs(dx)<1e-8?Infinity:1/dx,iz=abs(dz)<1e-8?Infinity:1/dz;
+      const x1=(sx-wx)*ix,x2=(sx+wx)*ix,z1=(sz-wz)*iz,z2=(sz+wz)*iz;
+      const near=Math.max(Math.min(x1,x2),Math.min(z1,z2)),far=Math.min(Math.max(x1,x2),Math.max(z1,z2));
+      if(near<=far&&far>=0)q=Math.max(0,near);
+    }else{
+      const vx=o.x-x,vz=o.z-z,r=o.rShot;
+      const along=vx*dx+vz*dz;
+      if(along>=-r&&along<=best+r){
+        const side=vx*dz-vz*dx;
+        if(abs(side)<=r)q=Math.max(0,along-sqrt(Math.max(0,r*r-side*side)));
+      }
+    }
+    if(q>best+.001||q>limit+.001)continue;
+    const hitY=y+dy*q;
+    const topPad=o.kind==="barrel"?1.02:o.kind==="fence"?.82:.75;
+    if(hitY>o.h+topPad||hitY<(o.yMin||0)-.42)continue;
+    if(q<best+.001){best=Math.min(best,q);hit=o}
   }
   return hit?{q:Math.max(0,best),o:hit}:null
 }
@@ -1305,7 +1320,7 @@ function shards(o,imp=1){
 }
 function destroyBrk(o){
   if(!o.alive)return;
-  o.alive=false;
+  o.alive=false;breakableBatchDirty=true;
   const i=solids.indexOf(o.solid);
   if(i>=0)solids.splice(i,1);
   shards(o,1);
@@ -1318,7 +1333,9 @@ function damageBrk(o,by,imp=1){
   if(o.hp>0){shards(o,.45);soundFx("impact",.5);return}
   destroyBrk(o);
   if(by===me&&hypot(o.x-me.x,o.z-me.z)<38)shake=.16;
-  nodes=[];buildNav();makeMapBase();
+  /* Навигационная сетка может консервативно сохранять уже открывшийся проход;
+     не пересчитываем тысячи связей синхронно в кадре разрушения. */
+  makeMapBase();
 }
 function rayObstacles(x,z,dx,dz,limit,pad=0,height=1.7){
   let nearest=limit;
@@ -1610,7 +1627,7 @@ function stepShots(dt){
     let wall=dist<step-.00001;
     let brkHit=null;
     {
-      const q=brkRay(b.x,b.z,b.dx,b.dz,dist,b.y);
+      const q=brkRay(b.x,b.z,b.dx,b.dz,dist,b.y,b.dy);
       if(q){dist=q.q;wall=true;brkHit=q.o}
     }
     if(b.dy<0&&b.y+b.dy*step<.04){dist=Math.min(dist,(.04-b.y)/b.dy);wall=true}
@@ -1815,7 +1832,13 @@ function renderWorld(stamp){
     sky.push(batch(scene.dome,center,1),batch(scene.clouds,model(camera.e[0]+sin(realTime*.012)*4,camera.e[1],camera.e[2]),1),batch(scene.mountains,center,1))
   }
   batches.push(batch(scene.ground),batch(scene.hills),batch(scene.props,ID,0,WHITE,true));
-  for(let o of brk)if(o.alive&&o.mesh)batches.push(batch(o.mesh,ID,0,WHITE,true));
+  if(breakableBatchDirty){
+    let total=0;for(const o of brk)if(o.alive&&o.mesh)total+=o.mesh.data.length;
+    const data=new Float32Array(total);let offset=0;
+    for(const o of brk)if(o.alive&&o.mesh){data.set(o.mesh.data,offset);offset+=o.mesh.data.length}
+    scene.breakables={data,count:total/9,buffer:null};breakableBatchDirty=false
+  }
+  if(scene.breakables&&scene.breakables.count)batches.push(batch(scene.breakables,ID,0,WHITE,false));
   if(!camera.ortho||!engine.software)batches.push(batch(scene.details));
   for(let f of flags)batches.push(batch(scene.flag[f.team],model(f.x,f.y,f.z,sin(realTime*1.7+f.x)*.089),0,WHITE,false));
   for(let o of brk)if(o.alive&&o.shadow)batches.push(batch(o.shadow,ID,4));
@@ -2150,7 +2173,7 @@ function rebuildGeneratedMap(){
   HALF=clamp(Number($("worldSize").value)||80,60,140);
   currentLevel=validateLevel(generateRandomArena(HALF));setLevelBounds(currentLevel);
   themeIndex=currentLevel.themeIndex;T=THEMES[themeIndex];seed=currentLevel.seed;
-  solids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];
+  solids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];breakableBatchDirty=true;
   makeWorld();makeMapBase();buildNav();resetMatch();$("biomeName").textContent=T.name;$("newMap").blur();
   if(state==="menu")announce("Новая случайная арена готова",1.5)
 }
@@ -2159,13 +2182,13 @@ function applyTheme(i){
   themeIndex=(i+THEMES.length)%THEMES.length;
   T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
   try{localStorage.setItem("ta_theme",String(themeIndex))}catch(e){}
-  solids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];
+  solids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];breakableBatchDirty=true;
   makeWorld();makeMapBase();buildNav();resetMatch();
   $("biomeName").textContent=T.name;
 }
 function restoreMap(){
   if(brk.every(o=>o.alive))return;
-  solids.length=0;mapObjects.length=0;brk.length=0;nodes=[];
+  solids.length=0;mapObjects.length=0;brk.length=0;nodes=[];breakableBatchDirty=true;
   makeWorld();makeMapBase();buildNav();
 }
 function startMatch(){
