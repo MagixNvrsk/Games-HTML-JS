@@ -1667,7 +1667,7 @@ function shoot(t,botTarget=null){
         dy=-.035
       }
     }
-    t.cd=RELOAD;shake=.105;flash=.114;soundFx("shoot",.87)
+    t.cd=RELOAD;shake=.105;soundFx("shoot",.87)
   }else{
     const d=botTarget?hypot(botTarget.x-t.x,botTarget.z-t.z):27;
     /* Разброс соразмерен габариту танка: прежняя ошибка до 4.7 м
@@ -1686,7 +1686,10 @@ function shoot(t,botTarget=null){
      внутри среза, будет найдено единым 3D raycast на первом шаге полёта. */
   const sx=t.x+dx*5.15,sz=t.z+dz*5.15,shotY=2.48;
   shots.push({x:sx,z:sz,y:shotY,dx,dz,dy,vel,owner:t,damage,travel:0,angle});
-  t.recoil=1;flash=.16;
+  t.recoil=1;
+  /* Экранная вспышка относится только к выстрелу игрока.
+     Выстрелы ботов создают частицы у своего дула, но не засвечивают FPS-камеру. */
+  if(t===me)flash=.114;
   for(let i=0;i<8;i++)particles.push({x:sx,y:sy,z:sz,vx:dx*4+range(-2,2),vz:dz*4+range(-2,2),vy:range(-1.1,1.1),age:0,life:range(.12,.23),
     size:range(.22,.58),smoke:false,c:pick([0xffce4b,0xff8c22,0xffffc5]),rot:rand()*TAU})
   return true
