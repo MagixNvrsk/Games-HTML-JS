@@ -66,8 +66,8 @@ test("module effect emission respects the adaptive shared particle budget", () =
 
 test("all visual particle sources share an adaptive cap and bounded cleanup", () => {
   assert.match(source, /const PARTICLE_LIMIT=72;/);
-  assert.match(source, /function addParticle\\(p,priority=0\\)/);
-  assert.match(source, /particles\\[replace\\]=p/);
-  assert.doesNotMatch(source, /particles\\.splice\\(replace,1\\)/);
-  assert.match(source, /particles\\[i\\]=particles\\[particles\\.length-1\\];particles\\.pop\\(\\)/);
+  assert.ok(source.includes("function addParticle(p,priority=0)"));
+  assert.ok(source.includes("particles[replace]=p"));
+  assert.ok(!source.includes("particles.splice(replace,1)"));
+  assert.ok(source.includes("particles[i]=particles[particles.length-1];particles.pop()"));
 });
