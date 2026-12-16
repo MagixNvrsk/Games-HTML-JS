@@ -184,3 +184,75 @@ test("ground perimeter apron seals the map edge against the surrounding terrain 
     assert.equal(q[1],-.6)
   }
 });
+
+
+test("random arena water and bridge generation stays reproducible across seeds and map sizes", () => {
+  const start = source.indexOf("function generateRandomArena(half,seedOverride){");
+  const end = source.indexOf("\\nfunction rebuildGeneratedMap()", start);
+  assert.ok(start >= 0 && end > start, "seedable arena generator must be available");
+  const spawnPoints = [
+    [[0,45],[-29,46],[32,45],[-43,25],[33,24],[0,26]],
+    [[1,-49],[-31,-47],[31,-48],[-44,-21],[37,-10],[-3,-25]]
+  ];
+  const spawnProtected = (x,z,half,pad=0) => {
+    const radius = Math.max(7.5,half*.085)+pad;
+    return spawnPoints.some(team => team.some(p =>
+      Math.hypot(x-p[0]*half/60,z-p[1]*half/60)<radius));
+  };
+  const generate = new Function("spawnProtected","clamp","TAU",
+    source.slice(start,end)+";return generateRandomArena;")(
+      spawnProtected,(v,a,b)=>Math.max(a,Math.min(b,v)),Math.PI*2);
+  for (const half of [60,80,100,140]) {
+    let withPond = 0;
+    for (let seed=1;seed<=40;seed++) {
+      const level = generate(half,seed*7919);
+      const again = generate(half,seed*7919);
+      assert.deepEqual(level,again,"the same seed must produce the same water layout");
+      assert.ok(level.waterBodies.length<=1 && level.bridges.length===level.waterBodies.length);
+      if (!level.waterBodies.length) continue;
+      withPond++;
+      const pond=level.waterBodies[0],bridge=level.bridges[0];
+      assert.equal(pond.shoreline.length,40);
+      assert.ok(pond.shoreline.every(v=>Number.isFinite(v)&&v>=.79&&v<=1.21));
+      assert.ok(["cove","rocky","marsh","natural"].includes(pond.shoreType));
+      assert.ok(["timber","stone","military"].includes(bridge.style));
+      assert.ok(bridge.length>=pond.r*2.7 && bridge.width>=3.4);
+      for(const building of level.buildings) {
+        assert.ok(Math.hypot(building[0]-pond.x,building[1]-pond.z)>
+          pond.r+Math.max(building[2],building[3])*.62+6,
+          "reserved water footprint must stay clear of later houses");
+      }
+      const roadDistance=(x,z)=>{
+        let best=Infinity;
+        for(const road of level.roads)for(let i=1;i<road.points.length;i++){
+          const a=road.points[i-1],b=road.points[i],dx=b[0]-a[0],dz=b[1]-a[1];
+          const f=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));
+          best=Math.min(best,Math.hypot(x-a[0]-f*dx,z-a[1]-f*dz)-road.width*.5);
+        }
+        return best;
+      };
+      assert.ok(roadDistance(pond.x,pond.z)>pond.r+2,"pond must not cover a road");
+    }
+    assert.ok(withPond>=30,"at least 75% of tested seeds should contain a safe pond on every map size");
+  }
+});
+
+test("shoreline profile drives both rendered water radius and collision boundary", () => {
+  const start=source.indexOf("function bridgeContains(x,z,bridge){");
+  const end=source.indexOf("\\nfunction terrainRawHeightAt",start);
+  const helpers=new Function("bridges","waterBodies","hypot","TAU","lerp",
+    source.slice(start,end)+";return {waterRadiusAt,isWaterAt};")(
+      [],[],Math.hypot,Math.PI*2,(a,b,t)=>a+(b-a)*t);
+  const body={x:0,z:0,r:10,shoreline:Array(40).fill(1)};
+  const varied={...body,shoreline:Array.from({length:40},(_,i)=>i<20?.8:1.2)};
+  const radius=helpers.waterRadiusAt(0,body);
+  assert.equal(radius,8);
+  assert.ok(helpers.waterRadiusAt(0,varied)<helpers.waterRadiusAt(Math.PI,varied));
+  const water=new Function("bridges","waterBodies","hypot","TAU","lerp",
+    source.slice(start,end)+";return {waterRadiusAt,isWaterAt};")(
+      [],[varied],Math.hypot,Math.PI*2,(a,b,t)=>a+(b-a)*t);
+  assert.equal(water.isWaterAt(7,0),true);
+  assert.equal(water.isWaterAt(9,0),false);
+  assert.match(source,/scene\\.shore=shoreMesh\\.done\\(\\);scene\\.water=waterMesh\\.done\\(\\);scene\\.bridges=bridgeMesh\\.done\\(\\)/);
+  assert.match(source,/bridge\\.style\\|\\|\\"timber\\"/);
+});
