@@ -2350,18 +2350,15 @@ function stepPlayer(dt){
       if(hypot(x-t.x,z-t.z)>.4)t.gun=bearing(t.x,t.z,x,z)
     }else if(mobile&&mag>.1)t.gun=turn(t.gun,t.body,dt*4.6*CONTROL_SETTINGS.turret)
   }else{
-    if(mode===2){
-      /* В режиме от первого лица правый стик управляет только вертикальным углом орудия. */
-      if(padLook.y)turnLook(0,padLook.y*dt*1050,1);
-    }else if(padLook.x||padLook.y){
+    if(padLook.x||padLook.y){
+      /* Правый стик во всех 3D-режимах управляет только наведением башни/орудия. */
       turnLook(padLook.x*dt*1070,padLook.y*dt*1050,1);
     }
     if(mode===2){
-      /* В режиме от первого лица возвращено прежнее совместное управление:
-         поворот башни одновременно доворачивает корпус вслед за ней. */
-      const rot=clamp(horizontal+arrow+joystick.x+padMove.x,-1,1);
-      t.gun=wrap(t.gun+rot*dt*(1.64+abs(rot)*.35)*CONTROL_SETTINGS.turret);
-      t.body=turn(t.body,t.gun,dt*2.97);
+      /* FPS: левый стик и A/D поворачивают корпус, правый стик/мышь/свайп и стрелки — башню. */
+      const hullTurn=clamp(horizontal+joystick.x+padMove.x,-1,1);
+      if(hullTurn)t.body=wrap(t.body+hullTurn*dt*1.72);
+      if(arrow)t.gun=wrap(t.gun+arrow*dt*2.26*CONTROL_SETTINGS.turret);
     }else{
       /* В 3D корпус и башня управляются независимо. */
       const hullTurn=clamp(horizontal+joystick.x+padMove.x,-1,1);
