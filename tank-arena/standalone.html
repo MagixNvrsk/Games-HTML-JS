@@ -2236,7 +2236,7 @@ function dust(t){
 }
 function moduleEffectPoint(t,module){
   const c=cos(t.body),s=sin(t.body),scale=t.stats?.scale||1;
-  const local=module==='engine'?[0,2.18,1.92]:module==='track'?[t.sideFx||1.58,.22,.35]:[0,0,3.55];
+  const local=module==='engine'?[0,2.18,1.92]:module==='track'?[(t.sideFx||1)*1.58,.22,.35]:[0,0,3.55];
   return {x:t.x+s*local[1]+c*local[0],y:local[2]*scale,z:t.z+c*local[1]-s*local[0]}
 }
 function emitModuleEffect(t,module){
