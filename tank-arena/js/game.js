@@ -3004,6 +3004,19 @@ function generateRandomArena(half,seedOverride){
   const radius=o=>o.type==="building"?Math.max(o.w,o.d)*.42:o.r||3;
   const occupied=(x,z,r,gap=2)=>objects.some(o=>Math.hypot(o.x-x,o.z-z)<r+radius(o)+gap);
   const addObject=(type,x,z,r,extra={})=>objects.push({type,x,z,r,...extra});
+  // Резервируем место под водоём до жилой застройки: иначе на малых картах
+  // плотные кварталы могут вытеснить его на большинстве случайных seed.
+  let reservedPondSite=null,reservedPondRadius=between(8.5,11.5);
+  for(const preferred of [{x:-half*.38,z:-half*.38},{x:half*.38,z:half*.38},{x:-half*.34,z:half*.34},{x:half*.34,z:-half*.34}]){
+    let best=null,bestDistance=Infinity;
+    for(let x=-half*.72;x<=half*.72;x+=3)for(let z=-half*.72;z<=half*.72;z+=3){
+      const d=Math.hypot(x-preferred.x,z-preferred.z);
+      if(d>half*.34||nearBase(x,z,reservedPondRadius+3)||reservedRoad(x,z,14))continue;
+      if(d<bestDistance){best={x,z};bestDistance=d}
+    }
+    if(best){reservedPondSite=best;break}
+  }
+  if(reservedPondSite)addObject("water",reservedPondSite.x,reservedPondSite.z,reservedPondRadius+3);
   const houses=[],target=Math.max(3,Math.round(profile.houses*density)),rows=[];
   for(const axis of axes)for(const side of [-1,1]){
     rows.push({x:axis+side*(roadHalf+13+between(0,5)),z:0,angle:Math.PI/2+between(-.07,.07),vertical:true});
@@ -3063,20 +3076,18 @@ function generateRandomArena(half,seedOverride){
     }
     return best
   };
-  /* Небольшой водоём с мостом добавляет тактический обходной маршрут. */
-  const pondSites=[{x:-half*.38,z:-half*.38},{x:half*.38,z:half*.38}];
-  for(const preferred of pondSites){
-    const site=safeSite(preferred,12);if(!site)continue;
-    const r=between(8.5,11.5),rotation=rnd()<.5?0:Math.PI/2,shorePhase=rnd()*TAU;
+  /* Водоём уже зарезервирован до застройки, теперь добавляем воду и мост. */
+  if(reservedPondSite&&!onRoad(reservedPondSite.x,reservedPondSite.z,reservedPondRadius+3)){
+    const site=reservedPondSite,r=reservedPondRadius,rotation=rnd()<.5?0:Math.PI/2,shorePhase=rnd()*TAU;
     const shoreline=Array.from({length:40},(_,i)=>{
       const a=i*TAU/40;
       return clamp(1+.105*Math.sin(a*3+shorePhase)+.062*Math.cos(a*5-shorePhase*.7)+.028*Math.sin(a*9+shorePhase*1.4),.79,1.21)
     });
     level.waterBodies.push({x:site.x,z:site.z,r,depth:between(.78,1.05),shoreline,shoreType:choose(["cove","rocky","marsh","natural"])});
     level.bridges.push({x:site.x,z:site.z,length:r*2.7,width:4.8,rotation,waterIndex:0,style:choose(["timber","stone","military"])});
-    // Резервируем площадь водоёма в occupancy-индексе генератора:
-    // последующие здания, укрепления и декорации не смогут появиться в воде.
-    addObject("water",site.x,site.z,r);break
+  }else{
+    const site=safeSite({x:-half*.38,z:-half*.38},10);
+    if(site){const r=between(8.5,10.5),shorePhase=rnd()*TAU,shoreline=Array.from({length:40},(_,i)=>{const a=i*TAU/40;return clamp(1+.105*Math.sin(a*3+shorePhase)+.062*Math.cos(a*5-shorePhase*.7)+.028*Math.sin(a*9+shorePhase*1.4),.79,1.21)});level.waterBodies.push({x:site.x,z:site.z,r,depth:between(.78,1.05),shoreline,shoreType:choose(["cove","rocky","marsh","natural"])});level.bridges.push({x:site.x,z:site.z,length:r*2.7,width:4.8,rotation:rnd()<.5?0:Math.PI/2,waterIndex:0,style:choose(["timber","stone","military"])});addObject("water",site.x,site.z,r)}
   }
   const industryPreferred={x:-half*.69,z:-half*.69},fortPreferred={x:half*.69,z:half*.69};
   for(const h of houses){
