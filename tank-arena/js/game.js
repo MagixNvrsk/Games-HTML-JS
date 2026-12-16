@@ -1587,7 +1587,7 @@ function actor(id,name,team,x,z,body,gun){
   return {id,name,team,x,z,body,gun,tankClass,stats,alive:true,hp:stats.hp,speed:0,vx:0,vz:0,cd:id?range(2.5,4.4)*stats.reload:0,
     recoil:0,flash:0,inv:0,dead:0,kills:0,deaths:0,damage:0,lastHit:-100,
     engineDisabled:0,trackDisabled:0,turretDisabled:0,criticalUntil:0,engineFx:0,trackFx:0,turretFx:0,target:null,think:0,pathTime:0,
-    waypoint:null,side:rand()>.5?1:-1,phase:range(0,TAU),wander:range(.6,2.1),stuck:0,aiX:x,aiZ:z,dust:0}
+    waypoint:null,side:rand()>.5?1:-1,phase:range(0,TAU),wander:range(.6,2.1),stuck:0,aiX:x,aiZ:z,dust:0,damageFx:{engine:0,track:0,turret:0}}
 }
 function resetMatch(){
   scores=[0,0];remaining=ROUND;worldTime=0;look=0;shake=hurt=hitMarker=killMarker=flash=0;
