@@ -193,7 +193,7 @@ test("critical ally retreats when under immediate enemy pressure",()=>{
   );
   const wounded={id:2,team:0,alive:true,hp:25,stats:{hp:100},x:0,z:0};
   const enemy={id:4,team:1,alive:true,hp:100,x:12,z:0};
-  const assignment=fn([wounded,enemy],{},Math.hypot)(wounded);
+  const assignment=fn(wounded);
   assert.equal(assignment.role,"retreat");
   assert.equal(assignment.enemy,enemy);
 });
@@ -230,8 +230,8 @@ test("retreat and guard selectors choose positions that keep the ally away from 
   const start=source.indexOf("function botRetreatPoint(");
   const end=source.indexOf("function botFlankPoint(",start);
   const code=source.slice(start,end);
-  const fn=new Function("botCoverPoint","bearing","PI","sin","cos","blocked","botPositionPenalty","hypot","abs",code+"return {botRetreatPoint,botGuardPoint};")(
-    ()=>null,(x,z,xx,zz)=>Math.atan2(xx-x,z-zz),Math.PI,Math.sin,Math.cos,()=>false,()=>0,Math.hypot,Math.abs
+  const fn=new Function("botCoverPoint","bearing","PI","sin","cos","blocked","botPositionPenalty","clearLine","hypot","abs",code+"return {botRetreatPoint,botGuardPoint};")(
+    ()=>null,(x,z,xx,zz)=>Math.atan2(xx-x,z-zz),Math.PI,Math.sin,Math.cos,()=>false,()=>0,()=>true,Math.hypot,Math.abs
   );
   const bot={x:0,z:0},enemy={x:0,z:12},ally={x:0,z:0};
   const retreat=fn.botRetreatPoint(bot,enemy);
