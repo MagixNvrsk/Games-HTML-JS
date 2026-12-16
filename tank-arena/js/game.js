@@ -1510,7 +1510,7 @@ function updateMotor(){
   motor.frequency.setTargetAtTime(43+v*37,now,.12)
 }
 /* Состояние матча. */
-let state="menu",started=false,mode=2,remaining=ROUND,scores=[0,0],me,tanks=[],shots=[],particles=[],floaters=[];
+let state="menu",started=false,mode=2,remaining=ROUND,scores=[0,0],me,tanks=[],shots=[],particles=[],floaters=[],selectedTankClass="medium";
 let worldTime=0,realTime=0,look=0,shake=0,hurt=0,hurtAngle=0,hitMarker=0,killMarker=0,flash=0,shadowDirty=true;
 let mobile=matchMedia("(pointer:coarse)").matches;
 let keys=Object.create(null),mouseDown=false,fireHeld=false,fireQueue=0,locked=false,joystick={x:0,y:0};
@@ -1544,7 +1544,8 @@ function resetMatch(){
     actor(6,"Гром",1,36.9,-21.7,-2.9,-2.83),
     actor(7,"Шторм",1,-39,-25.3,2.97,2.89)
   ];
-  me=tanks[0];for(let t of tanks)pushOut(t);me.inv=1.8;
+  me=tanks[0];me.tankClass=selectedTankClass;me.stats=TANK_CLASSES[selectedTankClass]||TANK_CLASSES.medium;me.hp=me.stats.hp;
+  for(let t of tanks)pushOut(t);me.inv=1.8;
   pointer={x:W/2,y:H*.32,valid:false};aimTarget=null;shadowDirty=true;
   clearInput();updateHUD(true)
 }
@@ -2722,7 +2723,13 @@ if(editorPreview){
   if(!previewLevel)throw new Error("Нет данных карты предпросмотра. Вернитесь в редактор и запустите просмотр ещё раз.");
   currentLevel=validateLevel(previewLevel);setLevelBounds(currentLevel);themeIndex=currentLevel.themeIndex??0;T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
 }else{
-  try{const savedSize=Number(localStorage.getItem("ta_world_size"));if([60,80,100,140].includes(savedSize))$("worldSize").value=String(savedSize)}catch(e){}
+  try{
+    const savedSize=Number(localStorage.getItem("ta_world_size"));
+    if([60,80,100,140].includes(savedSize))$("worldSize").value=String(savedSize);
+    const savedClass=localStorage.getItem("ta_tank_class");
+    if(TANK_CLASSES[savedClass])selectedTankClass=savedClass;
+    $("tankClass").value=selectedTankClass
+  }catch(e){}
   HALF=clamp(Number($("worldSize").value)||80,60,140);
   currentLevel=validateLevel(generateRandomArena(HALF));setLevelBounds(currentLevel);themeIndex=currentLevel.themeIndex;T=THEMES[themeIndex];seed=currentLevel.seed;
 }
@@ -2732,6 +2739,13 @@ syncUI();
 $("biomeName").textContent=T.name;
 $("biomePrev").onclick=()=>{applyTheme(themeIndex-1);soundFx("click")};
 $("worldSize").onchange=()=>{try{localStorage.setItem("ta_world_size",$("worldSize").value)}catch(e){}soundFx("click")};
+$("tankClass").onchange=()=>{
+  const choice=$("tankClass").value;
+  if(!TANK_CLASSES[choice])return;
+  selectedTankClass=choice;
+  try{localStorage.setItem("ta_tank_class",choice)}catch(e){}
+  resetMatch();announce("Выбран танк: "+TANK_CLASSES[choice].label,1.5);soundFx("click")
+};
 $("newMap").onclick=()=>{rebuildGeneratedMap();soundFx("click")};
 $("biomeNext").onclick=()=>{applyTheme(themeIndex+1);soundFx("click")};
 let last=performance.now(),lastMap=-100,lastRender=-100,first=true;
