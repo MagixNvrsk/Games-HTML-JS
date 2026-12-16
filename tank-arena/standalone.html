@@ -3228,6 +3228,7 @@ function changeMode(next){
 
 
 function generateRandomArena(half){
+  // Карта и её визуальная тема выбираются как единый профиль биома.
   const themeIndexForMapType=type=>({village:0,mixed:3,forest:4,city:5,industrial:6,desert:2,snow:1})[type]??0;
   const seedValue=(Math.random()*4294967296)>>>0;let s=seedValue;
   const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296};
