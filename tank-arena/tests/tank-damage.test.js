@@ -43,6 +43,27 @@ test("an oblique hit on thick armor ricochets without hull damage", () => {
   assert.equal(result.damage,0);
 });
 
+
+test("side armor is penetrated by standard shells even at shallow impact angles", () => {
+  const result=resolve(tank(),36,1,.05,impact(1.8,1.5,0),118,.9);
+  assert.equal(result.zone,"side");
+  assert.equal(result.kind,"penetration");
+  assert.ok(result.damage>0);
+});
+test("track hits always penetrate and still damage the track module", () => {
+  const result=resolve(tank(),36,1,.02,impact(1.8,.8,0),92,.9);
+  assert.equal(result.zone,"track");
+  assert.equal(result.kind,"penetration");
+  assert.equal(result.module,"track");
+});
+test("the front of the turret is the most heavily armored area", () => {
+  assert.ok(ARMOR_ZONES.turret>ARMOR_ZONES.front);
+  const turretFront=resolve(tank(),36,0,1,impact(0,2.6,-1.1),118,.9);
+  assert.equal(turretFront.zone,"turret");
+  assert.equal(turretFront.kind,"non-penetration");
+  const turretSide=resolve(tank(),36,1,0,impact(1.1,2.6,0),118,.9);
+  assert.equal(turretSide.kind,"penetration");
+});
 test("rear hull penetration damages the engine and side lower hull hits the track", () => {
   const engine=resolve(tank(),36,0,-1,impact(0,1.0,2.62),180,.9);
   const track=resolve(tank(),36,1,0,impact(1.8,.8,0),180,.9);
