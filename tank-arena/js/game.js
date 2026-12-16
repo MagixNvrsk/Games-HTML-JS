@@ -1697,6 +1697,35 @@ function ammoDetonation(t){
     particles.push({x:p.x+range(-.35,.35),y:p.y+range(-.2,.25),z:p.z+range(-.35,.35),vx:cos(a)*v,vy:range(2.2,5.8),vz:sin(a)*v,age:0,life:range(.32,.68),size:range(.2,.38),c:pick([0xffd34f,0xff8a24,0xffe6a1]),smoke:false,rot:rand()*TAU});
   }
 }
+const DAMAGE_FX_LIMIT=240;
+function emitDamageEffects(t,dt){
+  if(!t.alive)return;
+  if(!t.damageFx)t.damageFx={engine:0,track:0,turret:0};
+  const emit=(kind,interval)=>{
+    t.damageFx[kind]+=dt;
+    while(t.damageFx[kind]>=interval){
+      t.damageFx[kind]-=interval;
+      if(particles.length>=DAMAGE_FX_LIMIT)break;
+      const side=rand()<.5?-1:1,body=t.body||0;
+      if(kind==="engine"){
+        particles.push({x:t.x-sin(body)*1.78+range(-.2,.2),y:2.05,z:t.z+cos(body)*1.78+range(-.2,.2),
+          vx:range(-.22,.22),vy:range(.72,1.35),vz:range(-.22,.22),age:0,life:range(1.05,1.55),
+          size:range(.3,.48),c:pick([0x454d50,0x596064,0x343b40]),smoke:true,rot:rand()*TAU});
+      }else if(kind==="track"){
+        particles.push({x:t.x+cos(body)*side*1.94,y:.34,z:t.z+sin(body)*side*1.94,
+          vx:range(-.7,.7),vy:range(1.2,2.7),vz:range(-.7,.7),age:0,life:range(.16,.31),
+          size:range(.1,.19),c:pick([0xff9b32,0xffd05a,0xb9c5ca]),smoke:false,rot:rand()*TAU});
+      }else{
+        particles.push({x:t.x+range(-.55,.55),y:2.72,z:t.z+range(-.55,.55),
+          vx:range(-.45,.45),vy:range(.9,2),vz:range(-.45,.45),age:0,life:range(.2,.38),
+          size:range(.11,.2),c:pick([0xffa43b,0xffd05a,0x9caab0]),smoke:false,rot:rand()*TAU});
+      }
+    }
+  };
+  if(t.engineDisabled>0)emit("engine",.42);
+  if(t.trackDisabled>0)emit("track",.24);
+  if(t.turretDisabled>0)emit("turret",.31);
+}
 function hitTank(t,by,amount,shotX=0,shotZ=0,impact={}){
   if(!t.alive||t.inv>0)return null;
   const result=resolveTankImpact(t,amount,shotX,shotZ,impact,impact.penetration||118,rand());
@@ -2095,6 +2124,7 @@ function simulate(dt){
     t.cd=Math.max(0,t.cd-dt);t.recoil=Math.max(0,t.recoil-dt*3.65);t.flash=Math.max(0,t.flash-dt);t.inv=Math.max(0,t.inv-dt);
     t.engineDisabled=Math.max(0,t.engineDisabled-dt);t.trackDisabled=Math.max(0,t.trackDisabled-dt);
     t.turretDisabled=Math.max(0,t.turretDisabled-dt);t.criticalUntil=Math.max(0,t.criticalUntil-dt);
+    emitDamageEffects(t,dt);
     t.engineFx-=dt;t.trackFx-=dt;t.turretFx-=dt;
     if(t.engineDisabled>0&&t.engineFx<=0){emitModuleEffect(t,'engine');t.engineFx=.19}
     if(t.trackDisabled>0&&t.trackFx<=0){t.sideFx=rand()<.5?-1:1;emitModuleEffect(t,'track');t.trackFx=.13}
