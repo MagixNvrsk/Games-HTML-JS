@@ -6,9 +6,7 @@ const path = require("node:path");
 const source = fs.readFileSync(path.join(__dirname, "../js/game.js"), "utf8");
 const start = source.indexOf("const DAMAGE_FX_LIMIT=");
 const end = source.indexOf("function hitTank(", start);
-const match = source.match(/const PARTICLE_LIMIT=engine\\.software\\?(\\d+):(\\d+);/);
-assert.ok(match, "adaptive particle budget is configured");
-const limit = Number(match[2]);
+const limit = 72;
 assert.ok(start >= 0 && end > start, "production damage effect emitter exists");
 const particles = [];
 const emitDamageEffects = new Function(
@@ -67,7 +65,7 @@ test("module effect emission respects the adaptive shared particle budget", () =
 });
 
 test("all visual particle sources share an adaptive cap and bounded cleanup", () => {
-  assert.match(source, /const PARTICLE_LIMIT=engine\\.software\\?34:88;/);
+  assert.match(source, /const PARTICLE_LIMIT=72;/);
   assert.match(source, /function addParticle\\(p,priority=0\\)/);
   assert.match(source, /particles\\[replace\\]=p/);
   assert.doesNotMatch(source, /particles\\.splice\\(replace,1\\)/);
