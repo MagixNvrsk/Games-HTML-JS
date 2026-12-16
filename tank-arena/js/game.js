@@ -36,14 +36,20 @@ function resolveTankImpact(target,amount,shotX,shotZ,impact={},penetration=118,r
   else if(localZ>.92*scale)zone="rear";
   const baseArmor=ARMOR_ZONES[zone]||ARMOR_ZONES.side;
   const classArmor=target.stats?.armor||1;
-  const armor=baseArmor*classArmor;
+  const armor=baseArmor/Math.max(.5,classArmor);
   const dx=shotX??0,dz=shotZ??0,len=Math.hypot(dx,dz,impact.dy??0)||1;
   let nx=0,ny=0,nz=0;
   if(zone==="front")nz=-1;
   else if(zone==="rear"||zone==="engine")nz=1;
   else if(zone==="track"||zone==="side")nx=localX>=0?1:-1;
-  else if(zone==="roof"||zone==="ammo"||zone==="turret")ny=vertical?1:0;
-  if(zone==="turret"&&!vertical){nx=localX>=0?1:-1;nz=localZ>=0?.35:-.35}
+  else if(zone==="ammo")nz=1;
+  else if(zone==="roof")ny=1;
+  else if(zone==="turret"){
+    if(vertical)ny=1;
+    else if(localZ>.62)nz=1;
+    else if(localZ<-.62)nz=-1;
+    else nx=localX>=0?1:-1
+  }
   const incidence=ny?abs((impact.dy??0)/len):abs((dx*nx+dz*nz)/len);
   const effectiveArmor=armor/Math.max(.24,incidence);
   const pen=penetration||118;
