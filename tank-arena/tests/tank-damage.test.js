@@ -53,7 +53,7 @@ test("rear hull penetration damages the engine and side lower hull hits the trac
 });
 
 test("turret and ammunition rack are separate hit zones", () => {
-  const turret=resolve(tank(),36,0,-1,impact(0,2.6,-.2),180,.9);
+  const turret=resolve(tank(),36,1,0,impact(0,2.6,-.2),180,.9);
   const ammo=resolve(tank(),36,0,-1,impact(0,2.6,1.2),180,.9);
   assert.equal(turret.zone,"turret");
   assert.equal(turret.module,"turret");
