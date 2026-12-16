@@ -3054,9 +3054,11 @@ function generateRandomArena(half,seedOverride){
   const onRoad=(x,z,pad=0)=>roadDistance(x,z)<pad,rect=(x,z,rx,rz)=>[[x-rx,z-rz],[x+rx,z-rz],[x+rx,z+rz],[x-rx,z+rz]];
   const safeSite=(preferred,r)=>{
     let best=null,bestDistance=Infinity;
-    for(let x=-half*.78;x<=half*.78;x+=4)for(let z=-half*.78;z<=half*.78;z+=4){
+    for(let x=-half*.78;x<=half*.78;x+=3)for(let z=-half*.78;z<=half*.78;z+=3){
       const d=Math.hypot(x-preferred.x,z-preferred.z);
-      if(d>half*.36||nearBase(x,z,r+2)||onRoad(x,z,r+3)||occupied(x,z,r,3))continue;
+      // На малых аренах плотная застройка может вытеснить водоём из первого квартала:
+      // расширяем поиск, но не ослабляем защиту баз, дорог и занятых площадок.
+      if(d>half*.58||nearBase(x,z,r+2)||onRoad(x,z,r+3)||occupied(x,z,r,3))continue;
       if(d<bestDistance){best={x,z};bestDistance=d}
     }
     return best
