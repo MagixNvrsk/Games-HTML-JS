@@ -3133,6 +3133,25 @@ function generateRandomArena(half,seedOverride){
     const site=safeSite({x:-half*.38,z:-half*.38},10);
     if(site){const r=between(8.5,10.5),shorePhase=rnd()*TAU,shoreline=Array.from({length:40},(_,i)=>{const a=i*TAU/40;return clamp(1+.105*Math.sin(a*3+shorePhase)+.062*Math.cos(a*5-shorePhase*.7)+.028*Math.sin(a*9+shorePhase*1.4),.79,1.21)});level.waterBodies.push({x:site.x,z:site.z,r,depth:between(.78,1.05),shoreline,shoreType:choose(["cove","rocky","marsh","natural"])});level.bridges.push({x:site.x,z:site.z,length:r*2.7,width:4.8,rotation:rnd()<.5?0:Math.PI/2,waterIndex:0,style:choose(["timber","stone","military"])});addObject("water",site.x,site.z,r)}
   }
+  // Последняя страховка: случайная арена всегда должна содержать водоём.
+  // Ищем свободную площадку после прокладки реальных (изогнутых) дорог и жилой застройки.
+  if(!level.waterBodies.length){
+    let site=null,bestClearance=-Infinity;
+    for(let x=-half*.72;x<=half*.72;x+=2.5)for(let z=-half*.72;z<=half*.72;z+=2.5){
+      if(nearBase(x,z,reservedPondRadius+3)||onRoad(x,z,reservedPondRadius+3))continue;
+      if(level.buildings.some(b=>Math.hypot(x-b[0],z-b[1])<reservedPondRadius+Math.max(b[2],b[3])*.48+4))continue;
+      let clearance=Infinity;
+      for(const o of objects)clearance=Math.min(clearance,Math.hypot(x-o.x,z-o.z)-radius(o));
+      if(clearance>bestClearance){bestClearance=clearance;site={x,z}}
+    }
+    if(site&&bestClearance>reservedPondRadius+2){
+      const r=reservedPondRadius,shorePhase=rnd()*TAU;
+      const shoreline=Array.from({length:40},(_,i)=>{const a=i*TAU/40;return clamp(1+.105*Math.sin(a*3+shorePhase)+.062*Math.cos(a*5-shorePhase*.7)+.028*Math.sin(a*9+shorePhase*1.4),.79,1.21)});
+      level.waterBodies.push({x:site.x,z:site.z,r,depth:between(.78,1.05),shoreline,shoreType:choose(["cove","rocky","marsh","natural"])});
+      level.bridges.push({x:site.x,z:site.z,length:r*2.7,width:4.8,rotation:rnd()<.5?0:Math.PI/2,waterIndex:0,style:choose(["timber","stone","military"])});
+      addObject("water",site.x,site.z,r)
+    }
+  }
   const industryPreferred={x:-half*.69,z:-half*.69},fortPreferred={x:half*.69,z:half*.69};
   for(const h of houses){
     const hw=h.w/2+2.4,hd=h.d/2+2.4,segments=[[h.x,h.z-hd,hw*2,0],[h.x-hw,h.z,hd*2,Math.PI/2],[h.x+hw,h.z,hd*2,Math.PI/2],[h.x-hw*.53,h.z+hd,hw*.94,0],[h.x+hw*.53,h.z+hd,hw*.94,0]];
