@@ -1921,7 +1921,7 @@ function shoot(t,botTarget=null){
 }
 function raycastShot(b,limit){
   let best=limit+1,result=null;
-  const dx=b.dx,dz=b.dz,dy=b.dy,groundAt=(x,z)=>typeof terrainHeightAt==="function"?groundAt(x,z):0;
+  const dx=b.dx,dz=b.dz,dy=b.dy,groundAt=(x,z)=>typeof terrainHeightAt==="function"?terrainHeightAt(x,z):0;
   function verticalRange(yMin,yMax){
     if(abs(dy)<1e-9)return b.y>=yMin&&b.y<=yMax?[-Infinity,Infinity]:null;
     const a=(yMin-b.y)/dy,c=(yMax-b.y)/dy;
