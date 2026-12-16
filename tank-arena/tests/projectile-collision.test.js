@@ -95,22 +95,20 @@ function simulateTankShot(targetZ) {
     vel: 65, owner, damage: 36, travel: 0
   }];
   const step = new Function(
-    "shots", "tanks", "rayObstacles", "brkRay", "burst", "hitTank",
-    "state", "me", "soundFx", "abs", "sqrt", "hypot",
-    extract("function stepShots(", "function stepPlayer(") +
-    "; return stepShots;"
+    "solids", "shotSolids", "brk", "tanks", "shots",
+    "abs", "sqrt", "cos", "sin", "hypot", "HALF",
+    "damageBrk", "hitTank", "burst", "state", "me", "soundFx",
+    raySource + stepSource + "; return stepShots;"
   )(
-    shots, [target],
-    (x, z, dx, dz, limit) => limit,
-    () => null,
+    [], [], [], [target], shots,
+    Math.abs, Math.sqrt, Math.cos, Math.sin, Math.hypot, 60,
     () => {},
     (victim, by, amount) => {
       if (!victim.alive || victim.inv > 0) return;
       victim.hp -= amount;
       by.damage += amount;
     },
-    "run", { x: 100, z: 100 }, () => {},
-    Math.abs, Math.sqrt, Math.hypot
+    () => {}, "run", { x: 100, z: 100 }, () => {}
   );
   for (let i = 0; i < 90 && shots.length; i++) step(1 / 60);
   return { target, owner, shots };
