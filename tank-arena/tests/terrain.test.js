@@ -47,3 +47,15 @@ test("projectiles collide with the sampled terrain surface rather than a flat y=
   assert.match(source, /y-groundAt\(x,z\)-\.045/);
   assert.match(source, /type:"ground"/);
 });
+
+test("generated props and their vertical collision ranges follow terrain elevation", () => {
+  assert.match(source, /function shiftMeshY\(mesh,offset,start=0\)/);
+  assert.match(source, /const groundY=terrainBaseAt\(x,z\),r=h\*range/);
+  assert.match(source, /h:groundY\+h\*\.85,yMin:groundY/);
+  assert.match(source, /function roundSolid\(x,z,r,h,base=terrainBaseAt\(x,z\)\)/);
+  assert.match(source, /function boxSolid\(x,z,w,d,h,base=terrainBaseAt\(x,z\)\)/);
+  assert.match(source, /const ground=terrainBaseAt\(x,z\),objectBase=base\+ground/);
+  assert.match(source, /ground\+h\/2,z/);
+  assert.match(source, /y:base\+15\.94/);
+  assert.match(source, /y0=terrainBaseAt\(x0,z0\)\+\(Number\(entry\.elevation\)\|\|0\)/);
+});
