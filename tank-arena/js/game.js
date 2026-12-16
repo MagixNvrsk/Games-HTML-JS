@@ -404,7 +404,7 @@ function validateLevel(level){
 function setLevelBounds(level){
   const b=level&&level.worldBounds;
   HALF=b?Math.max(Math.abs(b.min),Math.abs(b.max)):CONFIG.worldHalfSize;
-  HALF=clamp(HALF,CONFIG.worldHalfSize,140);
+  HALF=clamp(HALF,60,140);
 }
 const ground=new Mesh(),props=new Mesh(),details=new Mesh(),ambient=new Mesh(),hills=new Mesh();
 const DEFAULT_ROADS=[
@@ -678,14 +678,17 @@ function crate(x,z,size=1.85,base=0){
   }
 }
 function fence(x1,z1,x2,z2,n){
-  let last=null;
+  const mesh=new Mesh();let last=null,minX=Math.min(x1,x2),maxX=Math.max(x1,x2),minZ=Math.min(z1,z2),maxZ=Math.max(z1,z2);
   for(let i=0;i<=n;i++){
-    const x=lerp(x1,x2,i/n),z=lerp(z1,z2,i/n),h=range(1.11,1.36),c=pick([0x996638,0x956039,0x82542e]);
-    props.box(x,h/2,z,.22,h,.22,c);
-    props.box(x,h+.022,z,.235,.045,.235,0xd1a16a);
-    if(last)for(let y of [.43,.91])props.beam([last[0],y,last[1]],[x,y,z],.13,.16,0xb47b46);
+    const x=lerp(x1,z1,i/n),z=lerp(z1,z2,i/n),h=range(1.11,1.36),c=pick([0x996638,0x956039,0x82542e]);
+    mesh.box(x,h/2,z,.22,h,.22,c);mesh.box(x,h+.022,z,.235,.045,.235,0xd1a16a);
+    if(last)for(let y of [.43,.91])mesh.beam([last[0],y,last[1]],[x,y,z],.13,.16,0xb47b46);
     last=[x,z]
   }
+  const cx=(x1+x2)/2,cz=(z1+z2)/2,rx=Math.max(.55,hypot(x2-x1,z2-z1)/2+.22);
+  const o={kind:"fence",x:cx,z:cz,h:1.42,yMin:0,hp:2,rShot:rx,alive:true,mesh:mesh.done(),shadow:null};
+  brk.push(o);o.solid={x:cx,z:cz,r:rx,h:1.42,box:false,brk:o};solids.push(o.solid);o.solid.brk=o;
+  mapObjects.push({type:"fence",x:cx,z:cz,r:rx,brk:o})
 }
 function building(x,z,w,d,h,roof=0x496070){
   const b=w/2,l=d/2,wall=pick([0xb5aa88,0xb9b398,0xc1af8a,0xa49f85]);
@@ -804,7 +807,7 @@ function addTuft(x,z,size,flowers=false){
 }
 
 function editorProp(type,x,z,r=3,base=0){
- const m=props;
+ const m=(type==="barrel"||type==="sandbag")?new Mesh():props;
  const palette={
   barrel:{body:0x9b5635,light:0xc27a4d,dark:0x49332b,metal:0x343d40,seam:0x49332b,paint:0xc27a4d},
   sandbag:{body:0xb6a477,light:0xd0bf91,dark:0x766b50,seam:0x8c805e,metal:0x766b50,paint:0xd0bf91},
@@ -892,9 +895,16 @@ function editorProp(type,x,z,r=3,base=0){
   m.box(x-r*.48,.94,z+r*.24,.32,.13,.18,dark);
  }
  const dimensions={barrel:[r*1.5,r*1.5,1.64],sandbag:[r*2.2,r*1.75,2.0],barrier:[r*2.35,r*1.12,1.7],container:[r*2.5,r*1.1,2.9],bunker:[r*2.05,r*1.75,3.1],wreck:[r*2.1,r*1.1,1.45]}[type]||[r*1.7,r*1.5,1.7];
- if(type==="barrel"||type==="wreck")roundSolid(x,z,Math.max(dimensions[0],dimensions[1])*.48,base+dimensions[2]);else boxSolid(x,z,dimensions[0],dimensions[1],base+dimensions[2]);
+ if(type==="barrel"||type==="sandbag"){
+  const radius=Math.max(dimensions[0],dimensions[1])*.48;
+  const o={kind:type,x,z,h:base+dimensions[2],yMin:base,hp:type==="barrel"?2:3,rShot:radius,alive:true,mesh:m.done(),shadow:null};
+  brk.push(o);o.solid={x,z,r:radius,h:o.h,box:false,brk:o};solids.push(o.solid);
+  mapObjects.push({type:"editor-"+type,x,z,w:dimensions[0],d:dimensions[1],brk:o})
+ }else{
+  if(type==="wreck")roundSolid(x,z,Math.max(dimensions[0],dimensions[1])*.48,base+dimensions[2]);else boxSolid(x,z,dimensions[0],dimensions[1],base+dimensions[2]);
+  mapObjects.push({type:"editor-"+type,x,z,w:dimensions[0],d:dimensions[1]})
+ }
  ambient.blob(x,z,dimensions[0]*.62,dimensions[1]*.62,.36);
- mapObjects.push({type:"editor-"+type,x,z,w:dimensions[0],d:dimensions[1]});
 }
 function renderCustomModel(entry){
  const model=entry.model;if(!model||!Array.isArray(model.boxes))throw new Error("Некорректная пользовательская 3D-модель");
@@ -1279,7 +1289,8 @@ function brkRay(x,z,dx,dz,limit,y){
 }
 function shards(o,imp=1){
   const wood=o.kind==="tree";
-  const cols=wood?[0x8a5f34,0x7a522e,0x946a3d,T.leaves[0],T.leaves[1],T.leaves[2]]:[0xb77938,0xa87339,0xd79f58,0x81512d];
+  const cols=wood?[0x8a5f34,0x7a522e,0x946a3d,T.leaves[0],T.leaves[1],T.leaves[2]]:
+    o.kind==="fence"?[0x996638,0x956039,0x82542e,0xd1a16a]:o.kind==="sandbag"?[0xb6a477,0xd0bf91,0x766b50]:[0xb77938,0xa87339,0xd79f58,0x81512d];
   const n=Math.round(7*imp*(wood?1.4:1));
   for(let i=0;i<n;i++){
     const a=rand()*TAU,v=range(1.6,4.6)*imp;
