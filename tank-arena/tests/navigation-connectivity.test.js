@@ -70,7 +70,7 @@ test("production navigation grid is rebuilt cleanly and labels every reachable c
   nav.buildNav();
   assert.equal(nav.getNodes().length,firstCount);
   assert.equal(nav.getSizes().length,1);
-  assert.equal(nav.getSizes()[0],nav.getNodes().length);
+  assert.equal(nav.getSizes()[0],nav.getNodes().filter(node=>node.free).length);
 });
 
 test("generated arenas keep both bases and every respawn lane in one traversable navigation component", () => {
