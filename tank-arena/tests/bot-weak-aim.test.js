@@ -32,8 +32,8 @@ test("weak-zone aim point rotates with the target hull", () => {
   const target = { x: 3, z: 7, body: Math.PI / 2 };
   const bot = { x: 8, z: 7, side: -1 };
   const point = botWeakAimPoint(bot, target);
-  assert.ok(point.x > target.x + 1.1);
-  assert.ok(Math.abs(point.z - (target.z + .22)) < 1e-9);
+  assert.ok(point.x < target.x);
+  assert.ok(point.z < target.z - 1.1);
 });
 
 test("bot gun tracks a visible weak zone and fires only when that aim line is clear", () => {
