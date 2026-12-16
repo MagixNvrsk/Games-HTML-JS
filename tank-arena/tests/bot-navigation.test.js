@@ -54,7 +54,7 @@ test("bot shots do not trigger the player's first-person screen muzzle flash", (
   const shootSource = source.slice(shootStart, raycastStart);
   assert.match(shootSource, /if\(t===me\)flash=\.114/);
   assert.doesNotMatch(shootSource, /t\.recoil=1;flash=/);
-  assert.match(shootSource, /if\(t===me\)flash=\.114;[\s\S]*?for\(let i=0;i<8;i\+\+\)addParticle/);
+  assert.match(shootSource, /if\(t===me\)flash=\.114;[\s\S]*?for\(let i=0;i<5;i\+\+\)addParticle/);
 });
 
 test("tactical escape selector chooses a clear heading with forward progress", () => {
