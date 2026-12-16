@@ -98,9 +98,9 @@ test("vertical aiming can raise the camera well above the horizon and lower it",
   const end = source.indexOf("function aimPointer(", start);
   assert.ok(start >= 0 && end > start, "production look controller exists");
   const controller = new Function(
-    "me", "wrap", "clamp", "H",
+    "me", "wrap", "clamp", "H", "CONTROL_SETTINGS",
     "let look=0;" + source.slice(start, end) + ";return { turnLook, getLook: () => look };"
-  )({ alive: true, gun: 0 }, a => Math.atan2(Math.sin(a), Math.cos(a)), (v, lo, hi) => Math.max(lo, Math.min(hi, v)), 815);
+  )({ alive: true, gun: 0 }, a => Math.atan2(Math.sin(a), Math.cos(a)), (v, lo, hi) => Math.max(lo, Math.min(hi, v)), 815, { look: 1, turret: 1 });
   controller.turnLook(0, -1000, 1);
   assert.equal(controller.getLook(), 0.48);
   controller.turnLook(0, 1000, 1);
