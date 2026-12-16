@@ -588,13 +588,6 @@ window.TANK_ARENA_THEMES.push(
 
 </script>
 <script>
-
-
-
-
-
-
-
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
@@ -604,6 +597,19 @@ if(editorPreview){view.tabIndex=0;view.setAttribute("aria-label","Свободн
 const hud=$("hud"),ctx=hud.getContext("2d"),mini=$("minimap"),miniCtx=mini.getContext("2d");
 const CONFIG=window.TANK_ARENA_CONFIG;
 if(!CONFIG)throw new Error("Не загружен js/config.js");
+/* Чувствительность управления хранится отдельно от баланса и конфигурации арены. */
+const normalizeControlSensitivity=value=>{
+  const n=Number(value);
+  return Number.isFinite(n)?Math.max(.5,Math.min(2,n)):1
+};
+const CONTROL_SETTINGS={look:1,turret:1};
+try{
+  const saved=JSON.parse(localStorage.getItem("ta_control_sensitivity")||"null");
+  if(saved&&typeof saved==="object"){
+    CONTROL_SETTINGS.look=normalizeControlSensitivity(saved.look);
+    CONTROL_SETTINGS.turret=normalizeControlSensitivity(saved.turret)
+  }
+}catch(e){}
 let HALF=CONFIG.worldHalfSize;
 let terrainFeatures=[],terrainPads=[],waterBodies=[],bridges=[];
 const {scoreLimit:GOAL,roundDurationSeconds:ROUND,reloadSeconds:RELOAD,randomSeed}=CONFIG;
@@ -2927,11 +2933,11 @@ function stepPlayer(dt){
       t.body=turn(t.body,a,dt*5.5);
       targetSpeed=CONFIG.playerForwardSpeed*(t.stats?.speed||1)*clamp(mag,0,1)*Math.max(.2,cos(wrap(t.body-a)))
     }
-    if(arrow){t.gun+=arrow*dt*2.26;pointer.valid=false}
+    if(arrow){t.gun+=arrow*dt*2.26*CONTROL_SETTINGS.turret;pointer.valid=false}
     else if(pointer.valid&&camera&&camera.ortho){
       let x=camera.e[0]+(pointer.x-W/2)/camera.scale,z=camera.e[2]+(pointer.y-H/2)/camera.scale;
       if(hypot(x-t.x,z-t.z)>.4)t.gun=bearing(t.x,t.z,x,z)
-    }else if(mobile&&mag>.1)t.gun=turn(t.gun,t.body,dt*4.6)
+    }else if(mobile&&mag>.1)t.gun=turn(t.gun,t.body,dt*4.6*CONTROL_SETTINGS.turret)
   }else{
     if(mode===2){
       /* В режиме от первого лица правый стик управляет только вертикальным углом орудия. */
@@ -2943,13 +2949,13 @@ function stepPlayer(dt){
       /* В режиме от первого лица возвращено прежнее совместное управление:
          поворот башни одновременно доворачивает корпус вслед за ней. */
       const rot=clamp(horizontal+arrow+joystick.x+padMove.x,-1,1);
-      t.gun=wrap(t.gun+rot*dt*(1.64+abs(rot)*.35));
+      t.gun=wrap(t.gun+rot*dt*(1.64+abs(rot)*.35)*CONTROL_SETTINGS.turret);
       t.body=turn(t.body,t.gun,dt*2.97);
     }else{
       /* В 3D корпус и башня управляются независимо. */
       const hullTurn=clamp(horizontal+joystick.x+padMove.x,-1,1);
       if(hullTurn)t.body=wrap(t.body+hullTurn*dt*1.72);
-      if(arrow)t.gun=wrap(t.gun+arrow*dt*2.26);
+      if(arrow)t.gun=wrap(t.gun+arrow*dt*2.26*CONTROL_SETTINGS.turret);
     }
     forward=clamp(forward-joystick.y-padMove.y,-1,1);
     targetSpeed=forward*(forward>=0?CONFIG.playerForwardSpeed*(t.stats?.speed||1):CONFIG.playerReverseSpeed*(t.stats?.reverse||1));
@@ -3881,6 +3887,37 @@ function guideHTML(){
     ${padIdx>=0?'<div><span>Геймпад</span><span>Стик — движение · <kbd>RT</kbd>/<kbd>A</kbd> — огонь · <kbd>Y</kbd> — камера</span></div>':""}
   </div>`
 }
+function controlSettingsHTML(){
+  const percent=value=>Math.round(value*100)+"%";
+  return `<section class="controlSettings" aria-label="Чувствительность управления">
+    <div class="settingsTitle">ЧУВСТВИТЕЛЬНОСТЬ УПРАВЛЕНИЯ</div>
+    <label class="sensitivityControl" for="lookSensitivity">
+      <span>Прицел и обзор <output id="lookSensitivityValue">${percent(CONTROL_SETTINGS.look)}</output></span>
+      <input id="lookSensitivity" type="range" min=".5" max="2" step=".05" value="${CONTROL_SETTINGS.look}">
+      <small>Мышь · свайп · правый стик геймпада</small>
+    </label>
+    <label class="sensitivityControl" for="turretSensitivity">
+      <span>Поворот башни <output id="turretSensitivityValue">${percent(CONTROL_SETTINGS.turret)}</output></span>
+      <input id="turretSensitivity" type="range" min=".5" max="2" step=".05" value="${CONTROL_SETTINGS.turret}">
+      <small>Клавиши поворота и автоматическое наведение башни</small>
+    </label>
+  </section>`
+}
+function setControlSensitivity(key,value,persist=false){
+  if(key!=="look"&&key!=="turret")return;
+  CONTROL_SETTINGS[key]=normalizeControlSensitivity(value);
+  const output=$(key+"SensitivityValue");
+  if(output)output.textContent=Math.round(CONTROL_SETTINGS[key]*100)+"%";
+  if(persist)try{localStorage.setItem("ta_control_sensitivity",JSON.stringify(CONTROL_SETTINGS))}catch(e){}
+}
+function bindControlSettings(){
+  for(const key of ["look","turret"]){
+    const input=$(key+"Sensitivity");
+    if(!input)continue;
+    input.addEventListener("input",()=>setControlSensitivity(key,input.value));
+    input.addEventListener("change",()=>setControlSensitivity(key,input.value,true))
+  }
+}
 const closeHTML='<button class="closePanel" id="closePanel" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>';
 function showPanel(kind){
   if(state==="end"||state==="map"||state==="pause"||state==="help")return;
@@ -3898,8 +3935,10 @@ function showPanel(kind){
       <h1>${paused?"ПАУЗА":"УПРАВЛЕНИЕ"}</h1>
       <p>Побеждает команда, которая первой наберёт 10 очков или поведёт в счёте к концу матча.</p>
       ${guideHTML()}
+      ${controlSettingsHTML()}
       <button class="primary" id="panelMain"><svg class="icon"><use href="#i-play"/></svg><span>${paused?"ПРОДОЛЖИТЬ":"В БОЙ!"}</span></button>
       ${paused?'<button class="secondary" id="panelMenu">В главное меню</button>':""}`;
+    bindControlSettings();
     $("panelMain").onclick=paused?closePanel:startMatch;
     if(paused)$("panelMenu").onclick=toMenu
   }
@@ -4087,7 +4126,7 @@ function setTouch(){
 }
 function turnLook(dx,dy,sensitivity=1){
   if(!me.alive)return;
-  const sx=sensitivity*clamp(860/H,.8,1.44);
+  const sx=sensitivity*CONTROL_SETTINGS.look*clamp(860/H,.8,1.44);
   me.gun=wrap(me.gun+dx*.00281*sx);
   look=clamp(look-dy*.00171*sx,-.42,.48)
 }
