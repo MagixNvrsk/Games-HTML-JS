@@ -3011,8 +3011,8 @@ function generateRandomArena(half,seedOverride){
     let best=null,bestDistance=Infinity;
     for(let x=-half*.72;x<=half*.72;x+=3)for(let z=-half*.72;z<=half*.72;z+=3){
       const d=Math.hypot(x-preferred.x,z-preferred.z);
-      const nearTeamBase=Math.hypot(x-baseA.x,z-baseA.z)<reservedPondRadius+8||Math.hypot(x-baseB.x,z-baseB.z)<reservedPondRadius+8;
-      if(nearTeamBase||spawnProtected(x,z,half,reservedPondRadius+1)||reservedRoad(x,z,14))continue;
+      const nearTeamBase=Math.hypot(x-baseA.x,z-baseA.z)<reservedPondRadius+4||Math.hypot(x-baseB.x,z-baseB.z)<reservedPondRadius+4;
+      if(nearTeamBase||spawnProtected(x,z,half,2)||reservedRoad(x,z,Math.max(10,roadHalf+reservedPondRadius+1)))continue;
       if(d<bestDistance){best={x,z};bestDistance=d}
     }
     if(best){reservedPondSite=best;break}
