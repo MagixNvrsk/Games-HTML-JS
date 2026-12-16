@@ -68,3 +68,36 @@ test("support cover and retreat points are cached instead of recalculated every 
   assert.match(step,/const supportPoint=t\.supportPoint/);
   assert.doesNotMatch(step,/const supportPoint=support\?\.role===\\"retreat\\"\?botRetreatPoint/);
 });
+
+
+test("team support assignment is computed once and reused after a penetration", () => {
+  const a=source.indexOf("let supportAssignments=new Map()");
+  const b=source.indexOf("function botRetreatPoint(",a);
+  assert.ok(a>=0&&b>a,"shared support assignment cache must exist");
+  const injured={id:1,team:0,alive:true,hp:30,stats:{hp:100},x:0,z:0};
+  const protector={id:2,team:0,alive:true,hp:100,stats:{hp:100},x:4,z:0};
+  const enemy={id:3,team:1,alive:true,hp:100,stats:{hp:100},x:10,z:0};
+  const tanks=[injured,protector,enemy];
+  let now=1,calls=0;
+  const api=new Function("tanks","me","worldTime","hypot",
+    source.slice(a,b)+";return {get:botSupportAssignment,setTime:v=>worldTime=v};")(
+      tanks,null,now,(x,z)=>{calls++;return Math.hypot(x,z)});
+  const first=api.get(protector);
+  assert.equal(first?.role,"protect");
+  const afterFirst=calls;
+  assert.ok(afterFirst>0);
+  assert.equal(api.get(protector),first,"the same assignment should be served from cache");
+  assert.equal(calls,afterFirst,"other bots must not repeat team-wide distance scans");
+  api.setTime(1.5);
+  injured.hp=80;
+  assert.equal(api.get(protector),null,"expired cache should reflect recovered allies");
+});
+
+test("support assignment refresh interval is bounded and does not run every frame", () => {
+  const a=source.indexOf("let supportAssignments=new Map()");
+  const b=source.indexOf("function botRetreatPoint(",a);
+  const block=source.slice(a,b);
+  assert.match(block,/worldTime-supportAssignmentsAt>=\.42/);
+  assert.match(block,/supportAssignments=next/);
+  assert.match(block,/return supportAssignments\.get\(t\)\|\|null/);
+});
