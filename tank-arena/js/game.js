@@ -3020,7 +3020,10 @@ function generateRandomArena(half){
     const site=safeSite(preferred,12);if(!site)continue;
     const r=between(8.5,11.5),rotation=rnd()<.5?0:Math.PI/2;
     level.waterBodies.push({x:site.x,z:site.z,r,depth:between(.78,1.05)});
-    level.bridges.push({x:site.x,z:site.z,length:r*2.7,width:4.8,rotation,waterIndex:0});break
+    level.bridges.push({x:site.x,z:site.z,length:r*2.7,width:4.8,rotation,waterIndex:0});
+    // Резервируем площадь водоёма в occupancy-индексе генератора:
+    // последующие здания, укрепления и декорации не смогут появиться в воде.
+    addObject("water",site.x,site.z,r);break
   }
   const industryPreferred={x:-half*.69,z:-half*.69},fortPreferred={x:half*.69,z:half*.69};
   for(const h of houses){
