@@ -1868,6 +1868,7 @@ function stepPlayer(dt){
     shoot(t);fireQueue=0
   }
 }
+/* Tactical AI: shared target scoring and deadlock recovery. */
 function botEscapeAngle(t,targetAngle){
   let bestAngle=null,bestScore=-Infinity;
   for(const offset of [0,t.side*.62,-t.side*.62,t.side*1.18,-t.side*1.18,t.side*1.72,-t.side*1.72,PI]){
