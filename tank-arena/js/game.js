@@ -1347,7 +1347,9 @@ function damageBrk(o,by,imp=1){
 function rayObstacles(x,z,dx,dz,limit,pad=0,height=1.7){
   let nearest=limit;
   for(let o of solids){
-    if(o.h<height)continue;
+    /* Разрушаемые объекты проверяются brkRay: не даём общей проверке
+       поглотить снаряд раньше, чем будет определён конкретный объект. */
+    if(o.brk||o.h<height)continue;
     if(o.box){
       let sx=o.x-x,sz=o.z-z,wx=o.w+pad,wz=o.d+pad;
       let invx=1/(abs(dx)<1e-7?1e-7:dx),invz=1/(abs(dz)<1e-7?1e-7:dz);
@@ -1633,8 +1635,20 @@ function shoot(t,botTarget=null){
   const dx=sin(angle),dz=-cos(angle);
   /* Снаряд появляется у среза ствола, а не внутри корпуса.
      Иначе ближняя геометрия/камера успевала скрыть его до первого кадра. */
-  const muzzle=5.12;
-  const sx=t.x+dx*muzzle,sz=t.z+dz*muzzle,sy=2.48;
+  const muzzle=5.12,sy=2.48;
+  /* Проверяем участок от центра танка до дула. Без этой проверки снаряд
+     мог появиться уже за ящиком/бочкой, стоящими вплотную к танку. */
+  let muzzleBlock=rayObstacles(t.x,t.z,dx,dz,muzzle,0,sy-.12);
+  const muzzleBreak=brkRay(t.x,t.z,dx,dz,muzzleBlock,sy,dy);
+  let sx=t.x+dx*muzzle,sz=t.z+dz*muzzle;
+  if(muzzleBreak||muzzleBlock<muzzle-.0001){
+    const hitDist=muzzleBreak?muzzleBreak.q:muzzleBlock;
+    sx=t.x+dx*hitDist;sz=t.z+dz*hitDist;
+    burst(sx,Math.max(.14,sy+dy*hitDist),sz,.52,false);
+    if(muzzleBreak)damageBrk(muzzleBreak.o,t,1);
+    t.recoil=1;flash=.16;
+    return true
+  }
   shots.push({x:sx,z:sz,y:sy,dx,dz,dy,vel,owner:t,damage,travel:0,angle});
   t.recoil=1;flash=.16;
   for(let i=0;i<8;i++)particles.push({x:sx,y:sy,z:sz,vx:dx*4+range(-2,2),vz:dz*4+range(-2,2),vy:range(-1.1,1.1),age:0,life:range(.12,.23),
