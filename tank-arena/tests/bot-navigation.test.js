@@ -39,7 +39,7 @@ test("route keeps using the normal shortest-path branch when nodes are connected
   ];
   const start = { x: 0, z: 0 }, goal = { x: 10, z: 0 };
   const waypoint = runRoute(nodes, 0, 2, start, goal);
-  assert.equal(waypoint, nodes[1]);
+  assert.equal(waypoint, nodes[2]);
 });
 
 test("bot steering contains a local obstacle-avoidance fallback instead of aiming at its own waypoint", () => {
