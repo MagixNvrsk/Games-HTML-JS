@@ -34,7 +34,7 @@ test("turret sensitivity changes turret rotation without scaling tank movement",
   const player = source.slice(start, end);
   assert.match(player, /arrow\*dt\*2\.26\*CONTROL_SETTINGS\.turret/);
   assert.match(player, /dt\*4\.6\*CONTROL_SETTINGS\.turret/);
-  assert.match(player, /\.35\)\*CONTROL_SETTINGS\.turret/);
+  assert.match(player, /hullTurn\*dt\*1\.72/);
   assert.match(player, /targetSpeed=forward\*\(forward>=0\?CONFIG\.playerForwardSpeed/);
   assert.doesNotMatch(player, /targetSpeed=.*CONTROL_SETTINGS\.turret/);
 });
