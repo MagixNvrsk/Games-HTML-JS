@@ -36,3 +36,51 @@ test("respawn and procedural placement share the same spawn coordinate source", 
   assert.match(generator, /spawnProtected\(x,z,half,2\)/);
   assert.match(generator, /const nearBase=\(x,z\)=>[\s\S]*spawnProtected/);
 });
+
+
+test("generated maps keep physical cover outside every respawn clearance zone", () => {
+  const generatorStart = source.indexOf("function generateRandomArena(");
+  const generatorEnd = source.indexOf("function rebuildGeneratedMap(", generatorStart);
+  assert.ok(generatorStart >= 0 && generatorEnd > generatorStart, "production map generator exists");
+  const generatorSource = source.slice(generatorStart, generatorEnd);
+  let randomState = 0x12345678;
+  const seededMath = Object.create(Math);
+  seededMath.random = () => {
+    randomState = (Math.imul(randomState, 1664525) + 1013904223) >>> 0;
+    return randomState / 4294967296;
+  };
+  const generate = new Function(
+    "Math", "THEMES", "TAU", "clamp",
+    source.slice(start, end) + generatorSource + "return generateRandomArena;"
+  )(seededMath, [{}, {}, {}, {}], Math.PI * 2, (v, lo, hi) => Math.max(lo, Math.min(hi, v)));
+
+  for (const half of [60, 80, 100, 140]) {
+    const spawns = [0, 1].flatMap(team => helpers.spawnPositions(half, team));
+    const clearance = Math.max(7.5, half * 0.085) + 2;
+    for (let i = 0; i < 40; i++) {
+      const level = generate(half);
+      const groups = [
+        ["buildings", level.buildings.map(o => [o[0], o[1], Math.max(o[2], o[3]) * 0.42])],
+        ["trees", level.trees.map(o => [o[0], o[1], 5.1])],
+        ["rocks", level.rocks.map(o => [o[0], o[1], o[2]])],
+        ["crates", level.crates.map(o => [o[0], o[1], 1.8])],
+        ["barrels", level.barrels.map(o => [o[0], o[1], 1.5])],
+        ["sandbags", level.sandbags.map(o => [o[0], o[1], 2.25])],
+        ["containers", level.containers.map(o => [o[0], o[1], 6])],
+        ["wrecks", level.wrecks.map(o => [o[0], o[1], 3.8])],
+        ["bunkers", level.bunkers.map(o => [o[0], o[1], 5])],
+        ["barriers", level.barriers.map(o => [o[0], o[1], 3.5])]
+      ];
+      for (const [kind, objects] of groups) {
+        for (const [x, z, radius] of objects) {
+          for (const [sx, sz] of spawns) {
+            assert.ok(
+              Math.hypot(x - sx, z - sz) >= clearance + radius,
+              `${kind} overlaps respawn zone on HALF=${half}, seed=${level.seed}`
+            );
+          }
+        }
+      }
+    }
+  }
+});
