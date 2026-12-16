@@ -3044,14 +3044,15 @@ function botSupportAssignment(t){
 function botRetreatPoint(t,enemy){
   const covered=botCoverPoint(t,enemy);
   if(covered)return covered;
+  const localSolids=solids.filter(o=>hypot(o.x-t.x,o.z-t.z)<=75+(o.box?hypot(o.w,o.d):o.r));
   const away=bearing(enemy.x,enemy.z,t.x,t.z);
   let best=null,bestScore=Infinity;
   for(const offset of [0,-.38,.38,-.76,.76,1.15,-1.15]){
     for(const distance of [15,20,25]){
       const angle=away+offset,x=t.x+sin(angle)*distance,z=t.z-cos(angle)*distance;
-      if(blocked(x,z,2.2)||botPositionPenalty(t,x,z)>=30)continue;
+      if(blocked(x,z,2.2,localSolids)||botPositionPenalty(t,x,z)>=30)continue;
       const enemyDistance=hypot(x-enemy.x,z-enemy.z);
-      const exposed=clearLine({x,z},enemy,0,1.9);
+      const exposed=clearLine({x,z},enemy,0,1.9,localSolids);
       const score=-enemyDistance+(exposed?8:0)+distance*.12+botPositionPenalty(t,x,z);
       if(score<bestScore){best={x,z};bestScore=score}
     }
@@ -3061,12 +3062,13 @@ function botRetreatPoint(t,enemy){
 function botGuardPoint(t,ally,enemy){
   const dx=enemy.x-ally.x,dz=enemy.z-ally.z,len=hypot(dx,dz)||1;
   const ux=dx/len,uz=dz/len;
+  const localSolids=solids.filter(o=>hypot(o.x-ally.x,o.z-ally.z)<=16+(o.box?hypot(o.w,o.d):o.r));
   let best=null,bestScore=Infinity;
   for(const distance of [5.5,8,10]){
     for(const side of [0,-.32,.32]){
       const x=ally.x+ux*distance+(-uz)*side*5;
       const z=ally.z+uz*distance+ux*side*5;
-      if(blocked(x,z,2.2)||botPositionPenalty(t,x,z)>=30)continue;
+      if(blocked(x,z,2.2,localSolids)||botPositionPenalty(t,x,z)>=30)continue;
       const enemyDistance=hypot(x-enemy.x,z-enemy.z);
       const allyDistance=hypot(x-ally.x,z-ally.z);
       const score=hypot(x-t.x,z-t.z)+abs(allyDistance-7)*.8+(enemyDistance>len?5:0);
@@ -3112,13 +3114,14 @@ function botCoverPoint(t,other){
 function botRepositionPoint(t,other){
   const covered=botCoverPoint(t,other);
   if(covered)return covered;
+  const localSolids=solids.filter(o=>hypot(o.x-t.x,o.z-t.z)<=60+(o.box?hypot(o.w,o.d):o.r));
   let best=null,bestScore=Infinity;
   for(let i=0;i<16;i++){
     const a=i*TAU/16,x=t.x+sin(a)*10.5,z=t.z-cos(a)*10.5;
-    if(blocked(x,z,2.2))continue;
+    if(blocked(x,z,2.2,localSolids))continue;
     const targetDistance=hypot(x-other.x,z-other.z);
     if(targetDistance<8||targetDistance>42)continue;
-    const exposed=clearLine({x,z},other,0,1.9);
+    const exposed=clearLine({x,z},other,0,1.9,localSolids);
     const score=10.5+(exposed?15:0)+abs(targetDistance-22)*.16+botPositionPenalty(t,x,z);
     if(score<bestScore){best={x,z};bestScore=score}
   }
