@@ -1,0 +1,55 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const source = fs.readFileSync(path.join(__dirname, "../js/game.js"), "utf8");
+const start = source.indexOf("function botCoverPoint(");
+const end = source.indexOf("function stepBot(", start);
+assert.ok(start >= 0 && end > start, "production cover selector exists");
+
+function segmentHitsBox(a, b, box) {
+  const dx=b.x-a.x, dz=b.z-a.z;
+  let lo=0, hi=1;
+  for (const [origin, delta, min, max] of [[a.x,dx,box.x-box.w,box.x+box.w],[a.z,dz,box.z-box.d,box.z+box.d]]) {
+    if (Math.abs(delta)<1e-9) { if(origin<min||origin>max)return false; }
+    else {
+      let x=(min-origin)/delta,y=(max-origin)/delta;
+      if(x>y)[x,y]=[y,x];
+      lo=Math.max(lo,x);hi=Math.min(hi,y);
+      if(lo>hi)return false;
+    }
+  }
+  return hi>=0&&lo<=1;
+}
+function makeSelector(obstacles) {
+  const blocked=(x,z,pad)=>Math.abs(x)>100||Math.abs(z)>100||obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<(o.r||0)+pad);
+  const clearLine=(a,b)=>!obstacles.some(o=>segmentHitsBox(a,b,o));
+  return new Function("solids","TAU","sin","cos","abs","hypot","blocked","clearLine",
+    source.slice(start,end)+"return botCoverPoint;")(
+      obstacles,Math.PI*2,Math.sin,Math.cos,Math.abs,Math.hypot,blocked,clearLine
+    );
+}
+
+test("damaged bot can select a reachable-side position hidden behind a static building",()=>{
+  const building={x:0,z:0,w:2,d:2,h:5,box:true};
+  const select=makeSelector([building]);
+  const point=select({x:0,z:-12},{x:0,z:12});
+  assert.ok(point,"a cover point should be found");
+  assert.ok(Math.hypot(point.x,point.z)<20);
+  assert.equal(segmentHitsBox(point,{x:0,z:12},building),true,"the building must block enemy line of fire");
+  assert.ok(Math.hypot(point.x,point.z+12)<34,"the selected point must stay within the navigation range");
+});
+
+test("destructible obstacles are not accepted as reliable cover",()=>{
+  const destructible={x:0,z:0,w:2,d:2,h:5,box:true,brk:{kind:"barrel"}};
+  assert.equal(makeSelector([destructible])({x:0,z:-12},{x:0,z:12}),null);
+});
+
+test("cover behavior is limited to exposed damaged bots and uses navigation waypoints",()=>{
+  const step=source.slice(source.indexOf("function stepBot("),source.indexOf("function simulate("));
+  assert.match(step,/direct&&t\.hp\/\(t\.stats\?\.hp\|\|100\)<\.62\?botCoverPoint/);
+  assert.match(step,/t\.coverTarget!==other\|\|t\.coverTime<=0/);
+  assert.match(step,/t\.waypoint=route\(t,t\.coverPoint\)/);
+  assert.match(step,/navigationActive=true/);
+});
