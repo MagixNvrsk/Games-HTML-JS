@@ -2313,7 +2313,7 @@ function applyTheme(i){
   themeIndex=(i+THEMES.length)%THEMES.length;
   T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
   try{localStorage.setItem("ta_theme",String(themeIndex))}catch(e){}
-  solids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];breakableBatchDirty=true;
+  solids.length=0;shotSolids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];breakableBatchDirty=true;
   makeWorld();makeMapBase();buildNav();resetMatch();
   $("biomeName").textContent=T.name;
 }
