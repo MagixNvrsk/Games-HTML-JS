@@ -54,12 +54,13 @@ function resolveTankImpact(target,amount,shotX,shotZ,impact={},penetration=118,r
   const effectiveArmor=armor/Math.max(.24,incidence);
   const pen=penetration||118;
   const ricochet=incidence<.34&&armor>=70;
-  if(ricochet)return {zone,armor,effectiveArmor,penetration:pen,kind:"ricochet",damage:0,critical:false,module:null};
-  if(pen<effectiveArmor)return {zone,armor,effectiveArmor,penetration:pen,kind:"non-penetration",damage:Math.max(1,amount*.12),critical:false,module:null};
+  const normal={x:nx,y:ny,z:nz};
+  if(ricochet)return {zone,armor,effectiveArmor,penetration:pen,kind:"ricochet",damage:0,critical:false,module:null,normal};
+  if(pen<effectiveArmor)return {zone,armor,effectiveArmor,penetration:pen,kind:"non-penetration",damage:Math.max(1,amount*.12),critical:false,module:null,normal};
   const critical=roll<.13;
   const module=zone==="ammo"?"ammo":zone==="engine"?"engine":zone==="track"?"track":zone==="turret"?"turret":critical?"crew":null;
   const factor=critical?1.62:1;
-  return {zone,armor,effectiveArmor,penetration:pen,kind:critical?"critical":"penetration",damage:amount*factor,module,critical}
+  return {zone,armor,effectiveArmor,penetration:pen,kind:critical?"critical":"penetration",damage:amount*factor,module,critical,normal}
 }
 const PI=Math.PI,TAU=PI*2;
 const sin=Math.sin,cos=Math.cos,abs=Math.abs,sqrt=Math.sqrt,hypot=Math.hypot;
@@ -1885,11 +1886,22 @@ function stepShots(dt){
     const dist=collision?collision.q:step;
     b.x+=b.dx*dist;b.z+=b.dz*dist;b.y+=b.dy*dist;b.travel+=dist;
     if(collision||b.travel>120||abs(b.x)>HALF+2||abs(b.z)>HALF+2||b.y>24){
+      let impactResult=null;
       if(collision){
         burst(b.x,Math.max(.14,b.y),b.z,collision.type==="tank"?.76:.52,false);
-        if(collision.type==="tank")hitTank(collision.obj,b.owner,b.damage,b.dx,b.dz,{x:b.x,y:b.y,z:b.z,dy:b.dy,penetration:b.penetration});
+        if(collision.type==="tank")impactResult=hitTank(collision.obj,b.owner,b.damage,b.dx,b.dz,{x:b.x,y:b.y,z:b.z,dy:b.dy,penetration:b.penetration});
         else if(collision.breakable)damageBrk(collision.obj,b.owner,1);
         else if(hypot(b.x-me.x,b.z-me.z)<38)soundFx("impact",.38)
+      }
+      /* Один рикошет отражает траекторию от брони; после отскока снаряд теряет энергию. */
+      if(impactResult?.kind==="ricochet"&&(b.ricochets||0)<1&&impactResult.normal){
+        const n=impactResult.normal,dot=b.dx*n.x+b.dy*n.y+b.dz*n.z;
+        const rx=b.dx-2*dot*n.x,ry=b.dy-2*dot*n.y,rz=b.dz-2*dot*n.z;
+        const horizontal=Math.hypot(rx,rz)||1;
+        b.dx=rx/horizontal;b.dz=rz/horizontal;b.dy=ry/horizontal;
+        b.angle=Math.atan2(b.dx,-b.dz);b.vel*=.72;b.damage*=.45;b.penetration*=.55;
+        b.ricochets=1;b.x+=b.dx*.08;b.y+=b.dy*.08;b.z+=b.dz*.08;b.travel+=.08;
+        continue
       }
       shots.splice(i,1);
       if(state!=="run")return
