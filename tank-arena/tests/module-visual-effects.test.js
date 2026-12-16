@@ -10,8 +10,14 @@ assert.ok(start >= 0 && end > start, "production module effect emitters exist");
 const limit = 72;
 const particles = [];
 const addParticle = (p, priority=0) => {
-  if (particles.length >= limit) return false;
-  p.priority=priority;particles.push(p);return true;
+  p.priority=priority;
+  if (particles.length >= limit) {
+    let replace=particles.findIndex(q=>q.dust);
+    if(replace<0&&priority>0)replace=particles.findIndex(q=>q.smoke&&(q.priority||0)<=priority);
+    if(replace<0)return false;
+    particles[replace]=p;return true;
+  }
+  particles.push(p);return true;
 };
 const burst = (x,y,z,scale,large) => {
   const count=large?22:9;
@@ -71,6 +77,6 @@ test("module effects and ammunition detonation respect the shared adaptive parti
 });
 
 test("production simulation invokes module effects and respawn clears their timers", () => {
-  assert.match(source, /emitDamageEffects\\(t,dt\\);/);
-  assert.match(source, /t\\.damageFx=\\{engine:0,track:0,turret:0\\};t\\.ammoDetonated=false/);
+  assert.ok(source.includes("emitDamageEffects(t,dt);"));
+  assert.ok(source.includes("t.damageFx={engine:0,track:0,turret:0};t.ammoDetonated=false"));
 });
