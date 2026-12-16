@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const source = fs.readFileSync(path.join(__dirname, "../js/game.js"), "utf8");
-const start = source.indexOf("const DAMAGE_FX_LIMIT=");
+const start = source.indexOf("function ammoDetonation(");
 const end = source.indexOf("function hitTank(", start);
 assert.ok(start >= 0 && end > start, "production module effect emitters exist");
 const particles = [];
