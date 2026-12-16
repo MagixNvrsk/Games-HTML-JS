@@ -244,7 +244,7 @@ test("support retreat and escort take priority over ordinary flank and repositio
   const start=source.indexOf("function stepBot("),end=source.indexOf("function simulate(",start);
   const step=source.slice(start,end);
   assert.match(step,/const support=botSupportAssignment\(t\)/);
-  assert.match(step,/supportRole!==supportRole/);
+  assert.match(step,/t\.supportRole!==supportRole\|\|t\.supportAlly!==supportAlly/);
   assert.match(step,/if\(support&&supportPoint\)[\s\S]*?navigationActive=true/);
   assert.ok(step.indexOf("if(support&&supportPoint)")<step.indexOf("if(repositionActive)"));
   assert.match(step,/t\.waypoint=route\(t,supportPoint\)/);
