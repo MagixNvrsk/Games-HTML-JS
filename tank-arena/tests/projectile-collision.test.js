@@ -47,7 +47,7 @@ test("shell intersects and can damage a crate", () => {
   assert.equal(hit?.o, o);
   assert.ok(hit.q > 0 && hit.q < 8);
 });
-test("shell intersects and can destroy a barrel in one hit", () => {
+test("shell intersects a barrel; one hit is the configured destruction threshold", () => {
   const o = makeBarrel();
   const hit = api([o]).brkRay(0, 0, 0, -1, 8, 2.48, 0);
   assert.equal(hit?.o, o);
@@ -76,8 +76,11 @@ test("clear muzzle keeps the normal muzzle spawn position", () => {
 test("shot spawned before a crate hits it on the next movement step", () => {
   const o = makeCrate(0, -3.4);
   const c = api([o]);
-  const spawn = c.shotSpawnDistance(5.12, 3.4);
+  const firstHit = c.brkRay(0, 0, 0, -1, 8, 2.48, 0);
+  assert.equal(firstHit?.o, o);
+  const spawn = c.shotSpawnDistance(5.12, firstHit.q);
+  assert.ok(spawn < firstHit.q);
   const hit = c.brkRay(0, -spawn, 0, -1, 1, 2.48, 0);
   assert.equal(hit?.o, o);
-  assert.ok(hit.q <= 1);
+  assert.ok(hit.q > 0 && hit.q <= 1);
 });
