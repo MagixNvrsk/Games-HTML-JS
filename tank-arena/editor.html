@@ -93,13 +93,13 @@ $('wizard').onclick=()=>{
  const roadAxes=Array.from({length:roadCount},(_,i)=>roadCount===1?0:(i/(roadCount-1)*1.18-.59)*S);
  const nearBase=(x,z)=>Math.hypot(x-baseA.x,z-baseA.z)<spawnR||Math.hypot(x-baseB.x,z-baseB.z)<spawnR;
  const reservedRoad=(x,z,pad=0)=>roadAxes.some(v=>Math.abs(x-v)<roadHalf+pad)||roadAxes.some(v=>Math.abs(z-v)<roadHalf+pad);
- const radius=o=>o.type==='building'?Math.max(o.w||9,o.d||8)*.48:o.type==='fence'?(o.len||9)/2:o.type==='custom'?(modelLibrary[o.modelIndex]?.radius||4)*(o.scale||1):o.r||3;
+ const radius=o=>o.type==='building'?Math.max(o.w||9,o.d||8)*.42:o.type==='fence'?(o.len||9)/2:o.type==='custom'?(modelLibrary[o.modelIndex]?.radius||4)*(o.scale||1):o.r||3;
  const occupied=(x,z,r,gap=2)=>objects.some(o=>Math.hypot(o.x-x,o.z-z)<r+radius(o)+gap);
  const put=(type,x,z,extra={})=>{
   if(Math.abs(x)>S-5||Math.abs(z)>S-5||nearBase(x,z))return null;
-  const baseR=type==='building'?4.35:type==='container'?7:type==='bunker'?5.5:type==='barrier'?3.8:type==='sandbags'?3.2:type==='barrel'?1.7:type==='crate'?2.1:type==='tree'?4.8:type==='rock'?3.2:type==='wreck'?4.2:type==='tower'?2:4;
+  const baseR=type==='building'?3.8:type==='container'?7:type==='bunker'?5.5:type==='barrier'?3.8:type==='sandbags'?3.2:type==='barrel'?1.7:type==='crate'?2.1:type==='tree'?4.8:type==='rock'?3.2:type==='wreck'?4.2:type==='tower'?2:4;
   if(type!=='barrel'&&type!=='crate'&&reservedRoad(x,z,baseR+1))return null;
-  if(occupied(x,z,baseR,type==='building'?3:2))return null;
+  if(occupied(x,z,baseR,type==='building'?.5:2))return null;
   add(type,x,z);const o=objects[objects.length-1];Object.assign(o,extra);return o;
  };
  // ЭТАП 1. Деревенская застройка: нерегулярные группы, короткие ряды и отдельные дворы.
