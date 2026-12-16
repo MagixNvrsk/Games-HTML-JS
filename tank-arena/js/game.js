@@ -1398,6 +1398,21 @@ function drawMap(g,big=false){
   g.restore()
 }
 /* Столкновения и навигация игровых машин. */
+function terrainEdgeMetrics(a,b){
+  const dx=b.x-a.x,dz=b.z-a.z,d=hypot(dx,dz),steps=Math.max(1,Math.ceil(d/1.35));
+  let maxSlope=0,slopeSum=0,gradeSum=0,previous=terrainHeightAt(a.x,a.z);
+  for(let i=1;i<=steps;i++){
+    const t=i/steps,x=a.x+dx*t,z=a.z+dz*t,y=terrainHeightAt(x,z);
+    const slope=terrainSlopeAt(x,z),grade=abs(y-previous)/(d/steps||1);
+    maxSlope=Math.max(maxSlope,slope,grade);slopeSum+=slope;gradeSum+=grade;previous=y
+  }
+  return {maxSlope,averageSlope:slopeSum/steps,averageGrade:gradeSum/steps,distance:d}
+}
+function terrainEdgeCost(a,b){
+  const metrics=terrainEdgeMetrics(a,b);
+  if(metrics.maxSlope>.285)return Infinity;
+  return metrics.distance*(1+metrics.averageSlope*2.6+metrics.maxSlope*2.1+metrics.averageGrade*1.35)
+}
 function blocked(x,z,pad){
   if(abs(x)>HALF-pad||abs(z)>HALF-pad)return true;
   if(terrainSlopeAt(x,z)>.24)return true;
@@ -1565,7 +1580,7 @@ function buildNav(){
   GRID=Math.max(40,Math.ceil(HALF*2/3));CELL=HALF*2/GRID;
   for(let j=0;j<GRID;j++)for(let i=0;i<GRID;i++){
     let x=-HALF+CELL*(i+.5),z=-HALF+CELL*(j+.5);
-    nodes.push({x,z,free:!blocked(x,z,2.02),links:[],idx:j*GRID+i})
+    nodes.push({x,z,slope:terrainSlopeAt(x,z),free:!blocked(x,z,2.02),links:[],linkCosts:[],idx:j*GRID+i})
   }
   for(let n of nodes){
     if(!n.free)continue;
@@ -1573,8 +1588,11 @@ function buildNav(){
     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
       if((a===0&&b===0)||i+a<0||i+a>=GRID||j+b<0||j+b>=GRID)continue;
       const q=nodes[(j+b)*GRID+i+a];
-      /* Диагонали проверяются тем же swept-clearance, что и прямые рёбра. */
-      if(q.free&&clearLine(n,q,1.84,0))n.links.push(q.idx)
+      /* Ребро проверяет профиль склона между узлами, а не только их центры. */
+      if(q.free&&clearLine(n,q,1.84,0)){
+        const cost=terrainEdgeCost(n,q);
+        if(Number.isFinite(cost)){n.links.push(q.idx);n.linkCosts.push(cost)}
+      }
     }
   }
   /* Явная маркировка компонент позволяет диагностировать разрывы карты и
@@ -1605,38 +1623,68 @@ function route(start,goal){
   let src=nearestNode(start.x,start.z),end=nearestNode(goal.x,goal.z);
   if(src<0||end<0)return null;
   if(src===end)return nodes[end];
-  let back=new Int32Array(nodes.length);back.fill(-1);
-  let queue=new Int32Array(nodes.length),a=0,b=1;queue[0]=end;back[end]=end;
-  while(a<b){
-    let id=queue[a++];if(id===src)break;
-    for(let j of nodes[id].links)if(back[j]===-1){back[j]=id;queue[b++]=j}
-  }
-  if(back[src]===-1){
-    /* Если граф оказался разделён препятствиями, не возвращаем танк в
-       собственную ближайшую клетку: это заставляло ИИ бесконечно вращаться.
-       Ищем лучшую достижимую точку, которая реально приближает к цели. */
+  if(navComponents[src]!==navComponents[end]){
     const seen=new Uint8Array(nodes.length),queue=new Int32Array(nodes.length);
     let head=0,tail=1;queue[0]=src;seen[src]=1;
     const initial=hypot(goal.x-start.x,goal.z-start.z);
     let best=null,bestScore=Infinity;
     while(head<tail){
-      const id=queue[head++],n=nodes[id];
-      const fromStart=hypot(n.x-start.x,n.z-start.z);
-      const toGoal=hypot(goal.x-n.x,goal.z-n.z);
+      const id=queue[head++],n=nodes[id],fromStart=hypot(n.x-start.x,n.z-start.z),
+        toGoal=hypot(goal.x-n.x,goal.z-n.z);
       if(fromStart>2.2&&toGoal<initial-.35&&clearLine(start,n,1.82,0)){
-        const score=toGoal+Math.max(0,fromStart-12)*.08;
+        const score=toGoal+Math.max(0,fromStart-12)*.08+n.slope*5;
         if(score<bestScore){best=n;bestScore=score}
       }
       for(const next of n.links)if(!seen[next]){seen[next]=1;queue[tail++]=next}
     }
     return best
   }
-  let id=back[src];
-  for(let j=0;j<5&&id!==end;j++){
-    let next=back[id];if(next<0||!clearLine(start,nodes[next],1.82,0))break;id=next
+  /* A* с terrain-aware стоимостью: более плавный обход предпочтительнее
+     короткого, но крутого ребра. */
+  const count=nodes.length,gScore=new Float64Array(count);gScore.fill(Infinity);
+  const cameFrom=new Int32Array(count);cameFrom.fill(-1);
+  const openIds=[],openScores=[];
+  function push(id,score){
+    let i=openIds.length;openIds.push(id);openScores.push(score);
+    while(i>0){const p=(i-1)>>1;if(openScores[p]<=score)break;
+      openIds[i]=openIds[p];openScores[i]=openScores[p];i=p}
+    openIds[i]=id;openScores[i]=score
   }
-  return nodes[id]
+  function pop(){
+    const id=openIds[0],lastId=openIds.pop(),lastScore=openScores.pop();
+    if(openIds.length){
+      let i=0;
+      while(true){
+        let l=i*2+1,r=l+1;if(l>=openIds.length)break;
+        let c=r<openIds.length&&openScores[r]<openScores[l]?r:l;
+        if(openScores[c]>=lastScore)break;
+        openIds[i]=openIds[c];openScores[i]=openScores[c];i=c
+      }
+      openIds[i]=lastId;openScores[i]=lastScore
+    }
+    return id
+  }
+  const heuristic=id=>hypot(nodes[id].x-nodes[end].x,nodes[id].z-nodes[end].z);
+  gScore[src]=0;push(src,heuristic(src));
+  const closed=new Uint8Array(count);
+  while(openIds.length){
+    const id=pop();if(closed[id])continue;
+    if(id===end)break;closed[id]=1;
+    const n=nodes[id];
+    for(let i=0;i<n.links.length;i++){
+      const next=n.links[i];if(closed[next])continue;
+      const tentative=gScore[id]+n.linkCosts[i];
+      if(tentative>=gScore[next])continue;
+      gScore[next]=tentative;cameFrom[next]=id;
+      push(next,tentative+heuristic(next))
+    }
+  }
+  if(cameFrom[end]===-1)return null;
+  let id=end,steps=0;
+  while(cameFrom[id]!==src&&cameFrom[id]!==-1&&steps++<count)id=cameFrom[id];
+  return clearLine(start,nodes[id],1.82,0)?nodes[id]:nodes[cameFrom[id]]||nodes[id]
 }
+
 /* Звук создаётся без внешних файлов. */
 let audio=null,sound=true,noiseBuffer=null,motor=null,motorGain=null;
 function initAudio(){
