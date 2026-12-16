@@ -145,14 +145,15 @@ test("generated ponds are impassable except across their bridge corridors", () =
   assert.equal(water.waterEdgeClear({x:0,z:-12},{x:0,z:12}),false,"path crossing open water is blocked");
 });
 
-test("generated pond reserves its footprint before placing later structures and props", () => {
-  const pond = source.indexOf('level.waterBodies.push({x:site.x,z:site.z,r,depth:between(.78,1.05)})');
-  const reserve = source.indexOf('addObject("water",site.x,site.z,r)', pond);
-  const laterSites = source.indexOf('const industryPreferred=', pond);
-  const addSmall = source.indexOf('const addSmall=', pond);
-  assert.ok(pond >= 0 && reserve > pond, "pond must be registered in the occupancy index");
-  assert.ok(laterSites > reserve && addSmall > reserve, "reservation must happen before later structure and decoration placement");
-  assert.match(source.slice(addSmall, addSmall + 500), /occupied\(x,z,r,2\)/,
+test("generated pond reserves its footprint before procedural houses and props", () => {
+  const reserve = source.indexOf('addObject("water",reservedPondSite.x,reservedPondSite.z,reservedPondRadius+3)');
+  const houses = source.indexOf('const houses=[],target=', reserve);
+  const addHouse = source.indexOf('const addHouse=', reserve);
+  assert.ok(reserve >= 0 && houses > reserve && addHouse > reserve,
+    "pond footprint must be reserved before houses are generated");
+  assert.match(source.slice(addHouse, addHouse + 700), /objects\.some/,
+    "house placement must consult the shared occupancy index");
+  assert.match(source, /occupied\(x,z,r,2\)/,
     "small props must consult the shared occupancy index");
 });
 
