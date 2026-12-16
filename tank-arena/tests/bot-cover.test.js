@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const source = fs.readFileSync(path.join(__dirname, "../js/game.js"), "utf8");
-const start = source.indexOf("function botCoverPoint(");
+const start = source.indexOf("function botPositionPenalty(");
 const end = source.indexOf("function stepBot(", start);
 assert.ok(start >= 0 && end > start, "production cover selector exists");
 
@@ -22,12 +22,12 @@ function segmentHitsBox(a, b, box) {
   }
   return hi>=0&&lo<=1;
 }
-function makeSelector(obstacles) {
+function makeSelector(obstacles, tanks=[]) {
   const blocked=(x,z,pad)=>Math.abs(x)>100||Math.abs(z)>100||obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<(o.r||0)+pad);
   const clearLine=(a,b)=>!obstacles.some(o=>segmentHitsBox(a,b,o));
-  return new Function("solids","TAU","sin","cos","abs","hypot","blocked","clearLine",
+  return new Function("solids","TAU","sin","cos","abs","hypot","blocked","clearLine","tanks",
     source.slice(start,end)+"return botCoverPoint;")(
-      obstacles,Math.PI*2,Math.sin,Math.cos,Math.abs,Math.hypot,blocked,clearLine
+      obstacles,Math.PI*2,Math.sin,Math.cos,Math.abs,Math.hypot,blocked,clearLine,tanks
     );
 }
 
