@@ -279,9 +279,10 @@ test("bots prioritize an enemy actively threatening a damaged teammate",()=>{
   const helperStart=source.indexOf("function botTargetScore(");
   const helperEnd=source.indexOf("function stepBot(",helperStart);
   const helper=source.slice(helperStart,helperEnd).trim();
-  const tanks=[],me={};
-  const score=new Function("tanks","me",helper+";return botTargetScore;")(tanks,me);
+  const me={};
   const bot={team:0},ally={team:0,alive:true,hp:35,stats:{hp:100}},enemy={team:1,hp:100,stats:{hp:100}};
+  const tanks=[ally];
+  const score=new Function("tanks","me",helper+";return botTargetScore;")(tanks,me);
   const baseline=score(bot,enemy,20,true);
   enemy.target=ally;
   assert.equal(score(bot,enemy,20,true),baseline-4);
