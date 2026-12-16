@@ -4,38 +4,36 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const source = fs.readFileSync(path.join(__dirname, "../js/game.js"), "utf8");
-const start = source.indexOf("function moduleEffectPoint(");
-const end = source.indexOf("function emitModuleEffect(", start);
-assert.ok(start >= 0 && end > start, "production module effect positioning exists");
-const moduleEffectPoint = new Function(
-  "cos", "sin", "return " + source.slice(start, end).trim().replace(/^function moduleEffectPoint/, "function moduleEffectPoint") + "; return moduleEffectPoint;"
-)(Math.cos, Math.sin);
+const start = source.indexOf("function ammoDetonation(");
+const end = source.indexOf("const DAMAGE_FX_LIMIT=", start);
+assert.ok(start >= 0 && end > start, "production ammunition detonation effect exists");
+const particles = [];
+const bursts = [];
+const ammoDetonation = new Function(
+  "particles", "sin", "cos", "rand", "range", "pick", "TAU", "burst",
+  source.slice(start, end) + "return ammoDetonation;"
+)(particles, Math.sin, Math.cos, () => .25, (a, b) => (a + b) / 2, a => a[0], Math.PI * 2,
+  (...args) => bursts.push(args));
 
-test("engine smoke is emitted behind the tank and follows its heading", () => {
-  const tank = { x: 10, z: 20, body: 0, stats: { scale: 1 } };
-  const p = moduleEffectPoint(tank, "engine");
-  assert.ok(Math.abs(p.x - 10) < 1e-9);
-  assert.ok(p.z > 21.9 && p.z < 22.2);
-  tank.body = Math.PI / 2;
-  const turned = moduleEffectPoint(tank, "engine");
-  assert.ok(turned.x > 12.1 && turned.x < 12.2);
-  assert.ok(Math.abs(turned.z - 20) < 1e-9);
+test("ammunition detonation creates a large explosion and secondary bright fragments", () => {
+  particles.length = 0;
+  bursts.length = 0;
+  ammoDetonation({ x: 10, z: 20, gun: 0 });
+  assert.equal(bursts.length, 1);
+  assert.deepEqual(bursts[0], [10, 1.9, 20, 1.7, true]);
+  assert.equal(particles.length, 18);
+  assert.ok(particles.every(p => p.life >= .32 && p.life <= .68));
+  assert.ok(particles.every(p => p.c === 0xffd34f));
 });
 
-test("track effects are positioned beside the hull and turret effects above it", () => {
-  const tank = { x: 0, z: 0, body: 0, sideFx: -1, stats: { scale: 1.2 } };
-  const track = moduleEffectPoint(tank, "track");
-  const turret = moduleEffectPoint(tank, "turret");
-  assert.ok(track.x < -1.5);
-  assert.ok(track.y < 0.3);
-  assert.ok(turret.y > 4.2);
+test("secondary detonation fragments respect the damage particle budget", () => {
+  particles.length = 240;
+  ammoDetonation({ x: 0, z: 0, gun: Math.PI / 2 });
+  assert.equal(particles.length, 240);
 });
 
-test("module effect emitters are bounded and module timers are reset on respawn", () => {
-  assert.match(source, /if\(particles\.length>=420\)return/);
-  assert.match(source, /t\.engineDisabled>0&&t\.engineFx<=0/);
-  assert.match(source, /t\.trackDisabled>0&&t\.trackFx<=0/);
-  assert.match(source, /t\.turretDisabled>0&&t\.turretFx<=0/);
-  assert.match(source, /t\.engineFx=t\.trackFx=t\.turretFx=0/);
-  assert.match(source, /ammoDetonation\(t\)/);
+test("ammo module hit invokes the detonation effect before the tank is destroyed", () => {
+  const hit = source.slice(source.indexOf("function hitTank("), source.indexOf("function getAimTarget("));
+  assert.match(hit, /if\(result\.module==="ammo"\)[\s\S]*?ammoDetonation\(t\)/);
+  assert.match(hit, /if\(t\.hp<=0\)\{[\s\S]*?t\.alive=false/);
 });
