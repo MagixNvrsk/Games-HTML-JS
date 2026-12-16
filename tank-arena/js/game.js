@@ -2463,17 +2463,17 @@ function botFlankPoint(t,other){
 function botCoverPoint(t,other){
   let best=null,bestScore=Infinity;
   for(const o of solids){
-    /* Разрушаемые объекты не считаются укрытиями: rayObstacles намеренно
-       пропускает их, поэтому они не могут гарантировать защиту от огня. */
-    if(o.brk||o.h<1.9)continue;
+    /* Укрытия далеко от танка не могут быть достижимы в пределах поиска. */
+    if(o.brk||o.h<1.9||hypot(o.x-t.x,o.z-t.z)>38+(o.box?hypot(o.w,o.d):o.r))continue;
     for(let i=0;i<16;i++){
       const a=i*TAU/16,dx=sin(a),dz=-cos(a);
       const support=o.box?abs(dx)*o.w+abs(dz)*o.d:o.r;
       const distance=support+2.45;
       const x=o.x+dx*distance,z=o.z+dz*distance;
-      if(blocked(x,z,2.12)||clearLine({x,z},other,0,1.9))continue;
+      // Дешёвые дистанционные фильтры выполняются до глобальных проверок препятствий.
       const travel=hypot(x-t.x,z-t.z),targetDistance=hypot(x-other.x,z-other.z);
       if(travel>34||targetDistance<8||targetDistance>48)continue;
+      if(blocked(x,z,2.12)||clearLine({x,z},other,0,1.9))continue;
       const score=travel+targetDistance*.12+botPositionPenalty(t,x,z);
       if(score<bestScore){best={x,z};bestScore=score}
     }
@@ -2534,12 +2534,22 @@ function stepBot(t,dt){
   }
   const groundClear=clearLine(t,other,1.91,0);
   const support=botSupportAssignment(t);
-  const supportPoint=support?.role==="retreat"?botRetreatPoint(t,support.enemy):
-    support?.role==="protect"?botGuardPoint(t,support.ally,support.enemy):null;
   const supportAlly=support?.role==="retreat"?t:support?.ally||null;
-  if(t.supportRole!==(support?.role||null)||t.supportAlly!==supportAlly){
-    t.supportRole=support?.role||null;t.supportAlly=supportAlly;t.waypoint=null;t.pathTime=0
+  const supportRole=support?.role||null,supportEnemy=support?.enemy||null;
+  if(t.supportRole!==supportRole||t.supportAlly!==supportAlly){
+    t.supportRole=supportRole;t.supportAlly=supportAlly;t.supportEnemy=supportEnemy;
+    t.supportPoint=null;t.supportPointTime=0;t.waypoint=null;t.pathTime=0
   }
+  // Выбор укрытия/точки прикрытия — тяжёлая операция с проверкой препятствий.
+  // Не пересчитываем её каждый кадр: позиции обновляются раз в 0.9 секунды.
+  if(support&&(t.supportPointTime<=worldTime||t.supportEnemy!==supportEnemy)){
+    t.supportPoint=support.role==="retreat"?botRetreatPoint(t,support.enemy):
+      support.role==="protect"?botGuardPoint(t,support.ally,support.enemy):null;
+    t.supportEnemy=supportEnemy;t.supportPointTime=worldTime+.9
+  }else if(!support){
+    t.supportPoint=null;t.supportEnemy=null;t.supportPointTime=0
+  }
+  const supportPoint=t.supportPoint;
 
   t.flankTime=(t.flankTime||0)-dt;
   if(t.flankTarget!==other||t.flankTime<=0){
