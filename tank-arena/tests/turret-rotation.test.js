@@ -46,5 +46,5 @@ test("all camera modes retain their aiming paths and 3D mode separates hull and 
   const stepEnd = source.indexOf("function stepBot(", stepStart);
   const playerSource = source.slice(stepStart, stepEnd);
   assert.match(playerSource, /\/\* В 3D корпус и башня управляются независимо\. \*\//);
-  assert.match(playerSource, /if\(arrow\)t\.gun=wrap\(t\.gun\+arrow\*dt\*2\.26\)/);
+  assert.match(playerSource, /if\(arrow\)t\.gun=wrap\(t\.gun\+arrow\*dt\*2\.26\*CONTROL_SETTINGS\.turret\)/);
 });
