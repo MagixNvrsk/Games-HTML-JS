@@ -22,7 +22,7 @@ function armorDamageMultiplier(target,shotX,shotZ){
   const frontX=sin(target.body),frontZ=-cos(target.body);
   const facing=frontX*shotX+frontZ*shotZ;
   const directional=facing<-.55?.78:facing>.55?1.18:1;
-  return directional/(target.stats?.armor||1)
+  return directional*(target.stats?.armor||1)
 }
 const PI=Math.PI,TAU=PI*2;
 const sin=Math.sin,cos=Math.cos,abs=Math.abs,sqrt=Math.sqrt,hypot=Math.hypot;
@@ -1649,7 +1649,7 @@ function shotSpawnDistance(muzzle,blockedAt){
 }
 function shoot(t,botTarget=null){
   if(!t.alive||t.cd>0)return false;
-  let angle=t.gun,dy=0,vel=t.stats?.shellSpeed||(t===me?65:43),damage=t.stats?.damage||(t===me?36:pick([18,20,22,24]));
+  let angle=t.gun,dy=0,vel=t.stats?.shellSpeed||(t===me?65:43),damage=t===me?(t.stats?.damage||36):Math.round((t.stats?.damage||24)*.62);
   if(t===me){
     /* Луч камеры задаёт направление прицела. Отдельно строим траекторию
        от дула к точке на этом луче, чтобы параллакс третьего лица не уводил снаряд. */
