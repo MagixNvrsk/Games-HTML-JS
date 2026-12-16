@@ -81,12 +81,93 @@ $('size').onchange=e=>{size=+e.target.value;snap();objects=objects.filter(o=>Mat
 $('name').oninput=$('levelId').oninput=()=>{dirty=true;$('dirty').textContent='Есть несохранённые изменения'};
 $('undo').onclick=()=>{if(history.length){objects=JSON.parse(history.pop());selected=-1;dirty=true;draw()}};
 $('clear').onclick=()=>{if(confirm('Удалить все объекты?')){snap();objects=[];selected=-1;draw();say('Поле очищено. Добавьте объекты вручную или запустите мастер автопостроения.')}};
-$('wizard').onclick=()=>{snap();objects=[];seed=7919;const n=Math.max(5,Math.round(size/9));for(let i=0;i<n;i++){const x=-size*.62+i*(size*1.24/(n-1));add('building',x,(rnd()-.5)*size*.9);add('tree',x+size*.1,(rnd()-.5)*size*.85);add('rock',-x*.7,(rnd()-.5)*size*.9)}
-for(let i=0;i<Math.round(size/14);i++){const x=(rnd()-.5)*size*1.4,z=(rnd()-.5)*size*1.4;if(Math.hypot(x,z)<size*.42)continue;add('crate',x,z)}
-// Расставляем новые препятствия в боковых секторах, не перекрывая базы и центральный коридор.
-const extra=[['barrel',Math.max(3,Math.round(size/28))],['sandbags',Math.max(3,Math.round(size/24))],['barrier',Math.max(2,Math.round(size/30))],['container',Math.max(2,Math.round(size/38))],['bunker',Math.max(2,Math.round(size/42))],['wreck',Math.max(2,Math.round(size/38))]];
-for(const [type,count] of extra){let placed=0,tries=0;while(placed<count&&tries<count*18){tries++;const side=rnd()<.5?-1:1,x=side*(size*(.32+rnd()*.48)),z=(rnd()-.5)*size*1.35;if(Math.abs(x)>size-8||Math.abs(z)>size-8)continue;if(Math.hypot(x+size*.72,z-size*.72)<size*.16||Math.hypot(x-size*.72,z+size*.72)<size*.16)continue;if(Math.hypot(x,z)<size*.23)continue;const radius=type==='container'?8:type==='bunker'?7:type==='barrier'?5:4;if(objects.some(o=>Math.hypot(o.x-x,o.z-z)<radius+(o.r||Math.max(o.w||0,o.d||0)/2||3)*.8))continue;add(type,x,z);placed++}}
-add('tower',-size*.72,size*.72);add('tower',size*.72,-size*.72);selected=-1;draw();say('<b>Арена построена!</b><br>Мастер использовал здания, деревья, камни, ящики, бочки, мешки с песком, бетонные блоки, контейнеры, ДОТы, обломки техники и две командные башни. Проверьте проходы и запустите валидатор.')}
+$('wizard').onclick=()=>{
+ snap();objects=[];seed=7919;
+ const S=size,road=S*.5,roadHalf=Math.max(6,S*.055),spawnR=Math.max(19,S*.19);
+ const baseA={x:-S*.72,z:S*.72},baseB={x:S*.72,z:-S*.72};
+ const grid=[-S,-road,0,road,S],centers=[];
+ for(let i=0;i<grid.length-1;i++)centers.push((grid[i]+grid[i+1])/2);
+ const radius=o=>o.type==='building'?Math.hypot((o.w||9)/2,(o.d||8)/2):o.type==='fence'?(o.len||9)/2:o.r||3;
+ const nearBase=(x,z)=>Math.hypot(x-baseA.x,z-baseA.z)<spawnR||Math.hypot(x-baseB.x,z-baseB.z)<spawnR;
+ const onStreet=(x,z,pad=0)=>grid.some(v=>Math.abs(x-v)<roadHalf+pad)||grid.some(v=>Math.abs(z-v)<roadHalf+pad);
+ const occupied=(x,z,r,gap=3)=>objects.some(o=>Math.hypot(o.x-x,o.z-z)<r+radius(o)+gap);
+ const put=(type,x,z,extra={})=>{
+  if(Math.abs(x)>S-5||Math.abs(z)>S-5)return null;
+  const baseR=type==='building'?6.2:type==='container'?7:type==='bunker'?5:type==='barrier'?3.5:type==='sandbags'?3:type==='barrel'?1.7:type==='crate'?2.1:type==='tree'?4.8:type==='rock'?3:type==='wreck'?4:type==='tower'?2:4;
+  if(occupied(x,z,baseR, type==='building'?4:2))return null;
+  add(type,x,z);const o=objects[objects.length-1];Object.assign(o,extra);return o;
+ };
+ const house=(x,z,variant=0)=>{
+  if(nearBase(x,z)||onStreet(x,z,5)||Math.hypot(x,z)<S*.105)return null;
+  return put('building',x,z,{w:variant%3===0?10:8.5,d:variant%2===0?8:9,h:4.5});
+ };
+ // 1. Городская сетка: улицы проходят между кварталами, дома стоят фасадами вдоль них.
+ let houseCount=0,blockIndex=0;
+ for(let iz=0;iz<centers.length;iz++)for(let ix=0;ix<centers.length;ix++){
+  const cx=centers[ix],cz=centers[iz],spawnCell=nearBase(cx,cz);
+  if(spawnCell){blockIndex++;continue}
+  const pattern=(ix+iz)%3;
+  const candidates=pattern===0?[[cx-10,cz-10],[cx+10,cz+10],[cx-10,cz+10]]:
+   pattern===1?[[cx-10,cz+9],[cx+10,cz-9]]:
+   [[cx-11,cz],[cx+11,cz],[cx,cz+12]];
+  for(const [x,z] of candidates){if(house(x,z,blockIndex++))houseCount++}
+  // Небольшой двор квартала — зелень, но не сплошной лес.
+  const parkX=cx+(ix%2?13:-13),parkZ=cz+(iz%2?13:-13);
+  if(!nearBase(parkX,parkZ)&&!onStreet(parkX,parkZ,3)&&rnd()<.78)put('tree',parkX,parkZ);
+ }
+ // 2. Главные улицы и переулки остаются свободными; деревья образуют озеленённые края и скверы.
+ for(let i=0;i<Math.max(12,Math.round(S/4));i++){
+  const side=i%4, t=-S*.9+rnd()*S*1.8;
+  let x=side===0?-S*.91:side===1?S*.91:t;
+  let z=side===2?-S*.91:side===3?S*.91:t;
+  if(nearBase(x,z)||onStreet(x,z,2)||occupied(x,z,4,2))continue;
+  put('tree',x,z);
+ }
+ // 3. Камни — природные группы по внешнему периметру, не на дорогах и не во дворах.
+ for(let i=0;i<Math.round(S/7);i++){
+  const edge=i%4,t=-S*.9+rnd()*S*1.8;
+  const x=edge===0?-S*.9:edge===1?S*.9:t;
+  const z=edge===2?-S*.9:edge===3?S*.9:t;
+  if(nearBase(x,z)||onStreet(x,z,4)||occupied(x,z,3,2))continue;
+  put('rock',x,z);
+ }
+ // 4. Промышленная зона у одного края: контейнеры, бочки, ящики и техника собраны в одном дворе.
+ const yard={x:-S*.76,z:0};
+ if(!nearBase(yard.x,yard.z)){
+  const yardItems=[['container',-12,-8,{r:6}],['container',2,-8,{r:6}],['wreck',-7,8,{r:3.5}],['barrel',8,8,{r:1.5}],['barrel',12,10,{r:1.5}],['crate',5,-17,{r:1.8}],['crate',10,-17,{r:1.8}]];
+  for(const [type,dx,dz,props] of yardItems)put(type,yard.x+dx,yard.z+dz,props);
+ }
+ // 5. Военные позиции ставятся у развилок и на подступах, но не поперёк улиц.
+ const tactical=[
+  [S*.28,S*.12],[S*.28,-S*.12],[-S*.28,S*.12],[-S*.28,-S*.12],
+  [S*.78,0],[-S*.78,0],[0,S*.78],[0,-S*.78]
+ ];
+ for(let i=0;i<tactical.length;i++){
+  const [x,z]=tactical[i];if(nearBase(x,z)||Math.hypot(x,z)<S*.13)continue;
+  if(i%3===0)put('bunker',x,z,{r:5});
+  else if(i%3===1)put('sandbags',x,z,{r:3});
+  else put('barrier',x,z,{r:3.5});
+ }
+ // 6. Заборы обозначают границы отдельных дворов, а не перекрывают улицы.
+ for(let iz=0;iz<centers.length;iz++)for(let ix=0;ix<centers.length;ix++){
+  const cx=centers[ix],cz=centers[iz];
+  if(nearBase(cx,cz)||Math.hypot(cx,cz)<S*.12)continue;
+  if(rnd()<.55){
+   const horizontal=rnd()<.5;
+   put('fence',cx+(horizontal?0:13),cz+(horizontal?13:0),{len:8,a:horizontal?0:Math.PI/2});
+  }
+ }
+ // 7. Ящики и бочки появляются у укрытий и промзоны, а не россыпью в центре.
+ for(let i=0;i<Math.round(S/16);i++){
+  const x=(rnd()<.5?-1:1)*S*(.3+rnd()*.5),z=(rnd()-.5)*S*1.45;
+  if(nearBase(x,z)||onStreet(x,z,2)||Math.hypot(x,z)<S*.16||occupied(x,z,2,3))continue;
+  put('crate',x,z,{r:1.8});
+ }
+ // 8. Башни фиксируют командные базы.
+ add('tower',baseA.x,baseA.z);add('tower',baseB.x,baseB.z);
+ selected=-1;draw();
+ say('<b>Арена построена по планировочной схеме.</b><br>Дома собраны в кварталы вдоль уличной сетки; центральные улицы и проезды к базам оставлены свободными. Деревья и камни формируют зелёные и природные края, контейнеры и обломки собраны в промышленном дворе, а ДОТы, мешки и блоки стоят на тактических позициях. Домов: '+houseCount+'. Запустите валидатор и проверьте 3D-просмотр.');
+};
 function validate(){let errors=[],warnings=[];if(!$('levelId').value.trim())errors.push('Не задан ID уровня.');if(!/^[a-z0-9-]+$/.test($('levelId').value))errors.push('ID: используйте латинские буквы, цифры и дефис.');if(objects.length<6)warnings.push('На карте мало объектов — бой может получиться слишком открытым.');if(objects.filter(o=>o.type==='tower').length<2)errors.push('Нужно минимум две башни (по одной на команду).');
 objects.forEach((o,i)=>{if(Math.abs(o.x)>size-2||Math.abs(o.z)>size-2)errors.push('Объект '+(i+1)+' выходит за границы карты.');if(Math.hypot(o.x+size*.72,o.z-size*.72)<9||Math.hypot(o.x-size*.72,o.z+size*.72)<9)warnings.push('Объект '+(i+1)+' близко к точке появления.')});
 for(let i=0;i<objects.length;i++)for(let j=i+1;j<objects.length;j++){let a=objects[i],b=objects[j],ra=a.r||Math.max(a.w||0,a.d||0)/2,rb=b.r||Math.max(b.w||0,b.d||0)/2;if(Math.hypot(a.x-b.x,a.z-b.z)<(ra+rb)*.55)warnings.push('Возможное пересечение объектов '+(i+1)+' и '+(j+1)+'.')}
