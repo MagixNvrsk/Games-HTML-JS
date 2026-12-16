@@ -2033,7 +2033,7 @@ function generateRandomArena(half){
   const objects=[],roadHalf=Math.max(3.8,half*.038),spawnR=Math.max(15,half*.16),baseA={x:-half*.72,z:half*.72},baseB={x:half*.72,z:-half*.72};
   const axes=Array.from({length:roadCount},(_,i)=>roadCount===1?0:(i/(roadCount-1)*1.18-.59)*half);
   const nearBase=(x,z)=>Math.hypot(x-baseA.x,z-baseA.z)<spawnR||Math.hypot(x-baseB.x,z-baseB.z)<spawnR;
-  const reservedRoad=(x,z,pad=0)=>axes.some(v=>Math.abs(x-v)<roadHalf+pad);
+  const reservedRoad=(x,z,pad=0)=>axes.some(v=>Math.abs(x-v)<roadHalf+pad||Math.abs(z-v)<roadHalf+pad);
   const radius=o=>o.type==="building"?Math.max(o.w,o.d)*.42:o.r||3;
   const occupied=(x,z,r,gap=2)=>objects.some(o=>Math.hypot(o.x-x,o.z-z)<r+radius(o)+gap);
   const addObject=(type,x,z,r,extra={})=>objects.push({type,x,z,r,...extra});
