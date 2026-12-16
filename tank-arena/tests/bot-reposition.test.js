@@ -47,3 +47,17 @@ test("bot shots arm a short reposition window and navigation follows its waypoin
   assert.match(step,/t\.waypoint=route\(t,t\.repositionPoint\)/);
   assert.match(step,/navigationActive=true/);
 });
+
+test("allies are assigned a substantial penalty for duplicate cover or reposition points",()=>{
+  const helperStart=source.indexOf("function botPositionPenalty(");
+  const helperEnd=source.indexOf("function botCoverPoint(",helperStart);
+  const helper=new Function("tanks","hypot",source.slice(helperStart,helperEnd)+"return botPositionPenalty;")(
+    [],Math.hypot
+  );
+  const bot={team:1},ally={team:1,alive:true,coverPoint:{x:10,z:10}};
+  const evaluate=new Function("tanks","hypot",source.slice(helperStart,helperEnd)+"return (t,x,z)=>botPositionPenalty(t,x,z);")(
+    [bot,ally],Math.hypot
+  );
+  assert.equal(evaluate(bot,10.5,10),34);
+  assert.equal(evaluate(bot,30,30),0);
+});
