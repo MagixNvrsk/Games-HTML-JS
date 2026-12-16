@@ -153,6 +153,20 @@ function makeSolid(kind, z, h, radius, box = false) {
   return { object, solid };
 }
 
+test("3D ray passes through tree canopy when it does not intersect the trunk", () => {
+  const tree = { kind: "tree", x: 1.2, z: -8, h: 8, yMin: 0, hp: 1, trunkRadius: .32, trunkHeight: 6.08, rShot: 1.8, alive: true };
+  tree.solid = { x: 1.2, z: -8, r: .32, h: 6.08, box: false, brk: tree };
+  assert.equal(cast3D([tree.solid], [tree], [], 2.48, 0, 30), null);
+  assert.equal(cast3D([], [tree], [], 2.48, 0, 30), null);
+});
+
+test("3D ray hits the trunk and blocks a shell before targets behind it", () => {
+  const tree = { kind: "tree", x: 0, z: -8, h: 8, yMin: 0, hp: 1, trunkRadius: .32, trunkHeight: 6.08, rShot: 1.8, alive: true };
+  tree.solid = { x: 0, z: -8, r: .32, h: 6.08, box: false, brk: tree };
+  const hit = cast3D([tree.solid], [tree], [{ x: 0, z: -15, body: 0, team: 1, alive: true }], 2.48);
+  assert.equal(hit?.obj, tree);
+  assert.equal(hit?.breakable, true);
+});
 test("3D ray hits a barrel when the trajectory crosses its actual height", () => {
   const barrel = makeSolid("barrel", -8, 1.64, .72);
   const hit = cast3D([barrel.solid], [barrel.object], [], 1.5);
@@ -230,8 +244,14 @@ test("production stepShots applies damage to a barrel on the actual projectile p
   const result = runProductionStepShot(barrel);
   assert.deepEqual(result, { damageEvents: 1, alive: false, remainingShots: 0 });
 });
-test("production stepShots applies damage to a tree canopy on the actual projectile path", () => {
-  const tree = { kind: "tree", x: 0, z: -8, h: 7, yMin: 0, rShot: .9, hp: 1, alive: true };
+test("production stepShots lets a shell pass through a tree canopy without damaging the tree", () => {
+  const tree = { kind: "tree", x: 1.2, z: -8, h: 7, yMin: 0, trunkRadius: .28, trunkHeight: 5.32, rShot: 1.1, hp: 1, alive: true };
+  tree.solid = { x: 1.2, z: -8, r: .28, h: 5.32, box: false, brk: tree };
+  const result = runProductionStepShot(tree);
+  assert.deepEqual(result, { damageEvents: 0, alive: true, remainingShots: 1 });
+});
+test("production stepShots stops a shell at the trunk and destroys the tree", () => {
+  const tree = { kind: "tree", x: 0, z: -8, h: 7, yMin: 0, trunkRadius: .28, trunkHeight: 5.3, rShot: .9, hp: 1, alive: true };
   tree.solid = { x: 0, z: -8, r: .28, h: 5.3, box: false, brk: tree };
   const result = runProductionStepShot(tree);
   assert.deepEqual(result, { damageEvents: 1, alive: false, remainingShots: 0 });
