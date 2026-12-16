@@ -230,8 +230,8 @@ test("retreat and guard selectors choose positions that keep the ally away from 
   const start=source.indexOf("function botRetreatPoint(");
   const end=source.indexOf("function botFlankPoint(",start);
   const code=source.slice(start,end);
-  const fn=new Function("botCoverPoint","bearing","PI","sin","cos","blocked","botPositionPenalty","clearLine","hypot","abs",code+"return {botRetreatPoint,botGuardPoint};")(
-    ()=>null,(x,z,xx,zz)=>Math.atan2(xx-x,z-zz),Math.PI,Math.sin,Math.cos,()=>false,()=>0,()=>true,Math.hypot,Math.abs
+  const fn=new Function("solids","botCoverPoint","bearing","PI","sin","cos","blocked","botPositionPenalty","clearLine","hypot","abs",code+"return {botRetreatPoint,botGuardPoint};")(
+    [],()=>null,(x,z,xx,zz)=>Math.atan2(xx-x,z-zz),Math.PI,Math.sin,Math.cos,()=>false,()=>0,()=>true,Math.hypot,Math.abs
   );
   const bot={x:0,z:0},enemy={x:0,z:12},ally={x:0,z:0};
   const retreat=fn.botRetreatPoint(bot,enemy);
