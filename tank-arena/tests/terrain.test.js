@@ -234,7 +234,7 @@ test("random arena water and bridge generation stays reproducible across seeds a
       };
       assert.ok(roadDistance(pond.x,pond.z)>pond.r+2,"pond must not cover a road");
     }
-    assert.ok(withPond>=30,"at least 75% of tested seeds should contain a safe pond on every map size");
+    assert.equal(withPond,40,"every tested seed should contain a safe pond on every map size");
   }
 });
 
@@ -261,7 +261,7 @@ test("shoreline profile drives both rendered water radius and collision boundary
 
 test("generated ponds are indexed and visibly drawn on the tactical map", () => {
   const gen=source.slice(source.indexOf("function generateRandomArena("),source.indexOf("function rebuildGeneratedMap("));
-  assert.match(gen,/level\.waterBodies\.push/);
+  assert.match(gen,/if\(!level\.waterBodies\.length\)[\s\S]*?level\.waterBodies\.push/);
   const map=source.slice(source.indexOf("function makeMapBase("),source.indexOf("function rounded("));
   assert.match(map,/for\(const body of waterBodies\)/);
   assert.match(map,/g\.arc\(body\.x,body\.z,radius,0,TAU\)/);
