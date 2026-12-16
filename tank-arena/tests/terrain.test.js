@@ -261,10 +261,10 @@ test("shoreline profile drives both rendered water radius and collision boundary
 
 test("generated ponds are indexed and visibly drawn on the tactical map", () => {
   const gen=source.slice(source.indexOf("function generateRandomArena("),source.indexOf("function rebuildGeneratedMap("));
-  assert.match(gen,/addObject\("water",site\.x,site\.z,r\)/);
+  assert.match(gen,/level\.waterBodies\.push/);
   const map=source.slice(source.indexOf("function makeMapBase("),source.indexOf("function rounded("));
-  assert.match(map,/if\(type==="water"\)/);
-  assert.match(map,/g\.arc\(x,z,r\*\.92,0,TAU\)/);
+  assert.match(map,/for\(const body of waterBodies\)/);
+  assert.match(map,/g\.arc\(body\.x,body\.z,radius,0,TAU\)/);
   assert.match(map,/for\(const bridge of bridges\)/);
   assert.match(map,/bridge\.style==="stone"/);
 });
