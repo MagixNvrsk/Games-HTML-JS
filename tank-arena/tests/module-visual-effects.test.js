@@ -13,7 +13,8 @@ const addParticle = (p, priority=0) => {
   p.priority=priority;
   if (particles.length >= limit) {
     let replace=particles.findIndex(q=>q.dust);
-    if(replace<0&&priority>0)replace=particles.findIndex(q=>q.smoke&&(q.priority||0)<=priority);
+    if(replace<0&&priority>0)replace=particles.findIndex(q=>q.smoke&&(q.priority||0)<priority);
+    if(replace<0&&priority>0)replace=particles.findIndex(q=>(q.priority||0)<priority);
     if(replace<0)return false;
     particles[replace]=p;return true;
   }
@@ -63,10 +64,12 @@ test("ammunition detonation keeps a strong flash with a bounded fragment burst",
 
 test("critical burst can replace low-priority particles without growing the array", () => {
   particles.length = limit;
+  particles.fill({ priority: 0 });
   particles[0] = { dust: true, priority: 0 };
   api.ammoDetonation(tank());
   assert.equal(particles.length, limit);
-  assert.ok(particles.some(p => p.type === "burst" && p.priority === 2));
+  assert.equal(particles.filter(p => p.type === "burst" && p.priority === 2).length, 22);
+  assert.equal(particles.filter(p => p.priority === 2 && p.type !== "burst").length, 12);
 });
 
 test("module effects and ammunition detonation respect the shared adaptive particle cap", () => {
