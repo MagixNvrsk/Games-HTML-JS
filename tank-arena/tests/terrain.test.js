@@ -170,7 +170,7 @@ test("ground perimeter apron seals the map edge against the surrounding terrain 
   const N=3,half=6,rows=[];
   for(let j=0;j<=N;j++){
     const row=[];
-    for(let i=0;i<=N;i++)row.push([-half+i*2,0,-half+j*2]);
+    for(let i=0;i<=N;i++)row.push([-half+i*(2*half/N),0,-half+j*(2*half/N)]);
     rows.push(row)
   }
   const edge=helpers.groundPerimeter(rows,N),outer=helpers.groundPerimeterRing(edge,half,3);
