@@ -7,9 +7,9 @@ const source = fs.readFileSync(path.join(__dirname, "../js/game.js"), "utf8");
 const start = source.indexOf("const TANK_CLASSES=");
 const end = source.indexOf("const PI=", start);
 assert.ok(start >= 0 && end > start, "production tank class definitions exist");
-const classApi = new Function("sin", source.slice(start, end) +
+const classApi = new Function("sin", "cos", source.slice(start, end) +
   "; return { TANK_CLASSES, TANK_ROSTER, armorDamageMultiplier };"
-)(Math.sin);
+)(Math.sin, Math.cos);
 
 test("four tank classes define distinct health, speed, reload and ballistics", () => {
   const { TANK_CLASSES, TANK_ROSTER } = classApi;
