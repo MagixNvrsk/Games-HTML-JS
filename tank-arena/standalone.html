@@ -2510,7 +2510,7 @@ function shoot(t,botTarget=null){
 }
 function raycastShot(b,limit){
   let best=limit+1,result=null;
-  const dx=b.dx,dz=b.dz,dy=b.dy;
+  const dx=b.dx,dz=b.dz,dy=b.dy,groundAt=(x,z)=>typeof terrainHeightAt==="function"?terrainHeightAt(x,z):0;
   function verticalRange(yMin,yMax){
     if(abs(dy)<1e-9)return b.y>=yMin&&b.y<=yMax?[-Infinity,Infinity]:null;
     const a=(yMin-b.y)/dy,c=(yMax-b.y)/dy;
@@ -2594,16 +2594,16 @@ function raycastShot(b,limit){
   }
   /* Проверяем пересечение с реальным профилем грунта, в том числе при выстреле
      почти горизонтально в склон. Шаг ограничен 0.7 м, затем уточняем точку. */
-  let previous=0,previousClear=b.y-terrainHeightAt(b.x,b.z)-.045;
+  let previous=0,previousClear=b.y-groundAt(b.x,b.z)-.045;
   const samples=Math.max(1,Math.ceil(limit/.7));
   for(let i=1;i<=samples;i++){
     const q=limit*i/samples,x=b.x+dx*q,z=b.z+dz*q,y=b.y+dy*q;
-    const clearance=y-terrainHeightAt(x,z)-.045;
+    const clearance=y-groundAt(x,z)-.045;
     if(clearance<=0&&previousClear>0){
       let lo=previous,hi=q;
       for(let k=0;k<6;k++){
         const mid=(lo+hi)*.5,mx=b.x+dx*mid,mz=b.z+dz*mid,my=b.y+dy*mid;
-        if(my-terrainHeightAt(mx,mz)-.045>0)lo=mid;else hi=mid
+        if(my-groundAt(mx,mz)-.045>0)lo=mid;else hi=mid
       }
       if(hi<best){best=hi;result={q:hi,obj:null,breakable:false,type:"ground"}}
       break
