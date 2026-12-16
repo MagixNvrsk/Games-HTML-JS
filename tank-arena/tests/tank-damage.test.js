@@ -83,7 +83,7 @@ test("runtime applies temporary immobilization and turret lock timers", () => {
   assert.match(source,/if\(t\.engineDisabled>0\|\|t\.trackDisabled>0\)targetSpeed=0/);
   assert.match(source,/if\(t\.engineDisabled>0\|\|t\.trackDisabled>0\)want=0/);
   assert.match(source,/if\(t\.turretDisabled>0\)t\.gun=gunBefore/);
-  assert.match(source,/if\(t\.turretDisabled<=0\)t\.gun=turn\(t\.gun,targetAngle/);
+  assert.match(source,/if\(t\.turretDisabled<=0\)t\.gun=turn\(t\.gun,gunTargetAngle/);
   assert.match(simulate,/t\.engineDisabled=Math\.max\(0,t\.engineDisabled-dt\)/);
   assert.match(simulate,/t\.trackDisabled=Math\.max\(0,t\.trackDisabled-dt\)/);
   assert.match(simulate,/t\.turretDisabled=Math\.max\(0,t\.turretDisabled-dt\)/);
