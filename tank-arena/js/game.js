@@ -1927,72 +1927,39 @@ function stepBot(t,dt){
     }
     t.target=target;t.think=range(.27,.56)
   }
-  if(!t.target){
-    t.speed=lerp(t.speed,0,dt*4);return
-  }
+  if(!t.target){t.speed=lerp(t.speed,0,dt*4);return}
   const other=t.target,d=hypot(other.x-t.x,other.z-t.z),direct=clearLine(t,other,0,1.9);
   const lead=direct?Math.min(1.25,d/(t.stats?.shellSpeed||43)):0;
   const targetAngle=bearing(t.x,t.z,other.x+other.vx*lead,other.z+other.vz*lead);
   t.gun=turn(t.gun,targetAngle,dt*1.34);
   if(direct&&d<57&&abs(wrap(t.gun-targetAngle))<.085&&t.cd<=0&&other.inv<=.1)shoot(t,other);
   if(t.wander<=0){t.side=rand()<.56?-t.side:t.side;t.wander=range(2.1,4.8)}
-  let moveAngle=targetAngle,want=0;
-  if(!direct||d>30){
-    if(!clearLine(t,other,1.91,0)){
-      if(t.pathTime<=0||!t.waypoint||hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)<1.8){
-        t.waypoint=route(t,other);t.pathTime=range(.49,.83)
-      }
-      if(t.waypoint&&hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)>1.8){
-        moveAngle=bearing(t.x,t.z,t.waypoint.x,t.waypoint.z)
-      }else{
-        /* Аварийный локальный обход, если у текущей клетки нет пути:
-           выбираем свободный сектор, а не поворачиваемся к точке под гусеницами. */
-        const bestAngle=botEscapeAngle(t,targetAngle);
-        if(bestAngle===null){t.side*=-1;moveAngle=targetAngle+t.side*1.35}
-        else moveAngle=bestAngle
-      }
+  let moveAngle=targetAngle,want=0,navigationActive=false;
+  const groundClear=clearLine(t,other,1.91,0);
+  if(!groundClear){
+    if(t.pathTime<=0||!t.waypoint||hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)<1.8){
+      t.waypoint=route(t,other);t.pathTime=range(.49,.83)
     }
-    want=range(4.7,5.7)
+    if(t.waypoint&&hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)>1.8){
+      moveAngle=bearing(t.x,t.z,t.waypoint.x,t.waypoint.z)
+    }else{
+      /* Локальный обход остаётся последним резервом, если граф не дал waypoint. */
+      const bestAngle=botEscapeAngle(t,targetAngle);
+      if(bestAngle===null){t.side*=-1;moveAngle=targetAngle+t.side*1.35}
+      else moveAngle=bestAngle
+    }
+    want=range(4.7,5.7);navigationActive=true
+  }else if(d>30){
+    moveAngle=targetAngle;want=range(4.7,5.7)
   }else if(d<11){
     moveAngle=targetAngle+.38*t.side;want=-3.4
   }else{
     moveAngle=targetAngle+t.side*(1.11+.34*sin(worldTime*.45+t.phase));
     want=2.28+1.32*sin(worldTime*.74+t.phase);
     const tx=t.x+sin(moveAngle)*4.6,tz=t.z-cos(moveAngle)*4.6;
-    if(blocked(tx,tz,2.15)){
-      t.side*=-1;moveAngle=targetAngle+t.side*.85;want=1.5
-    }
+    if(blocked(tx,tz,2.15)){t.side*=-1;moveAngle=targetAngle+t.side*.85;want=1.5}
   }
-  /* Если между танком и целью есть препятствие, waypoint имеет приоритет
-     над боевой тактикой. Иначе классовый фланг мог отменить обход и направить
-     танк прямо в стену или угол здания. */
-  let navigationActive=false;
-  if(!direct||d>30){
-    if(!clearLine(t,other,1.91,0)){
-      if(t.pathTime<=0||!t.waypoint||hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)<1.8){
-        t.waypoint=route(t,other);t.pathTime=range(.49,.83)
-      }
-      if(t.waypoint&&hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)>1.8){
-        moveAngle=bearing(t.x,t.z,t.waypoint.x,t.waypoint.z);navigationActive=true
-      }else{
-        const bestAngle=botEscapeAngle(t,targetAngle);
-        if(bestAngle===null){t.side*=-1;moveAngle=targetAngle+t.side*1.35}
-        else moveAngle=bestAngle;
-        navigationActive=true
-      }
-    }
-    want=range(4.7,5.7)
-  }else if(d<11){
-    moveAngle=targetAngle+.38*t.side;want=-3.4
-  }else{
-    moveAngle=targetAngle+t.side*(1.11+.34*sin(worldTime*.45+t.phase));
-    want=2.28+1.32*sin(worldTime*.74+t.phase);
-    const tx=t.x+sin(moveAngle)*4.6,tz=t.z-cos(moveAngle)*4.6;
-    if(blocked(tx,tz,2.15)){
-      t.side*=-1;moveAngle=targetAngle+t.side*.85;want=1.5
-    }
-  }
-  /* Тактическое поведение включается только на свободном участке. */
+  /* Классовая тактика не имеет права отменять маршрут вокруг препятствия. */
   if(!navigationActive){
     if(t.tankClass==="light"&&d>13){
       moveAngle=targetAngle+t.side*(direct?.92:1.28);want=Math.max(want,5.25)
