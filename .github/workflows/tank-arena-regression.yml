@@ -1,4 +1,4 @@
-name: TANK ARENA projectile regression tests
+name: TANK ARENA regression tests
 
 on:
   push:
@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  projectile-regression:
+  gameplay-regression:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -26,5 +26,5 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run projectile collision regression tests
-        run: node --test tank-arena/tests/projectile-collision.test.js
+      - name: Run gameplay regression tests
+        run: node --test tank-arena/tests/*.test.js
