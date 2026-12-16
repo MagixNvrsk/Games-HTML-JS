@@ -247,7 +247,7 @@ test("shoreline profile drives both rendered water radius and collision boundary
   const body={x:0,z:0,r:10,shoreline:Array(40).fill(1)};
   const varied={...body,shoreline:Array.from({length:40},(_,i)=>i<20?.8:1.2)};
   const radius=helpers.waterRadiusAt(0,body);
-  assert.equal(radius,8.2);
+  assert.equal(radius,9.2);
   assert.ok(helpers.waterRadiusAt(0,varied)<helpers.waterRadiusAt(Math.PI,varied));
   const water=new Function("bridges","waterBodies","hypot","TAU","lerp",
     source.slice(start,end)+";return {waterRadiusAt,isWaterAt};")(
@@ -256,4 +256,21 @@ test("shoreline profile drives both rendered water radius and collision boundary
   assert.equal(water.isWaterAt(9,0),false);
   assert.ok(source.includes("scene.shore=shoreMesh.done();scene.water=waterMesh.done();scene.bridges=bridgeMesh.done()"));
   assert.ok(source.includes('bridge.style||"timber"'));
+});
+
+
+test("generated ponds are indexed and visibly drawn on the tactical map", () => {
+  const gen=source.slice(source.indexOf("function generateRandomArena("),source.indexOf("function rebuildGeneratedMap("));
+  assert.match(gen,/addObject\("water",site\.x,site\.z,r\)/);
+  const map=source.slice(source.indexOf("function makeMapBase("),source.indexOf("function rounded("));
+  assert.match(map,/if\(type==="water"\)/);
+  assert.match(map,/g\.arc\(x,z,r\*\.92,0,TAU\)/);
+  assert.match(map,/for\(const bridge of bridges\)/);
+  assert.match(map,/bridge\.style==="stone"/);
+});
+
+test("water surface is raised above the basin and bridge deck spans the enlarged water edge", () => {
+  assert.match(source,/body\.surfaceY=terrainRawHeightAt\(body\.x,body\.z\)\+depth\*\.72/);
+  assert.match(source,/return body\.r\*\.92\*lerp\(profile\[i\],profile\[\(i\+1\)%profile\.length\],t\)/);
+  assert.match(source,/half=body\.r\*\.92,y=bridge\.deckY\+\.13/);
 });
