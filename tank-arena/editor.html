@@ -94,6 +94,7 @@ $('wizard').onclick=()=>{
  const put=(type,x,z,extra={})=>{
   if(Math.abs(x)>S-5||Math.abs(z)>S-5)return null;
   const baseR=type==='building'?6.2:type==='container'?7:type==='bunker'?5:type==='barrier'?3.5:type==='sandbags'?3:type==='barrel'?1.7:type==='crate'?2.1:type==='tree'?4.8:type==='rock'?3:type==='wreck'?4:type==='tower'?2:4;
+  if(type!=='tower'&&onStreet(x,z,type==='building'?5:1))return null;
   if(occupied(x,z,baseR, type==='building'?4:2))return null;
   add(type,x,z);const o=objects[objects.length-1];Object.assign(o,extra);return o;
  };
@@ -132,7 +133,7 @@ $('wizard').onclick=()=>{
   put('rock',x,z);
  }
  // 4. Промышленная зона у одного края: контейнеры, бочки, ящики и техника собраны в одном дворе.
- const yard={x:-S*.76,z:0};
+ const yard={x:-S*.76,z:-S*.25};
  if(!nearBase(yard.x,yard.z)){
   const yardItems=[['container',-12,-8,{r:6}],['container',2,-8,{r:6}],['wreck',-7,8,{r:3.5}],['barrel',8,8,{r:1.5}],['barrel',12,10,{r:1.5}],['crate',5,-17,{r:1.8}],['crate',10,-17,{r:1.8}]];
   for(const [type,dx,dz,props] of yardItems)put(type,yard.x+dx,yard.z+dz,props);
@@ -140,7 +141,7 @@ $('wizard').onclick=()=>{
  // 5. Военные позиции ставятся у развилок и на подступах, но не поперёк улиц.
  const tactical=[
   [S*.28,S*.12],[S*.28,-S*.12],[-S*.28,S*.12],[-S*.28,-S*.12],
-  [S*.78,0],[-S*.78,0],[0,S*.78],[0,-S*.78]
+  [S*.78,S*.12],[-S*.78,-S*.12],[S*.12,S*.78],[-S*.12,-S*.78]
  ];
  for(let i=0;i<tactical.length;i++){
   const [x,z]=tactical[i];if(nearBase(x,z)||Math.hypot(x,z)<S*.13)continue;
