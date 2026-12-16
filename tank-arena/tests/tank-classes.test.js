@@ -41,7 +41,7 @@ test("class stats are wired into player, bot, projectile and tank rendering path
   assert.match(source, /want\*=\(\(t\.stats\?\.botSpeed\|\|5\.2\)\/5\.2\)/);
   assert.match(source, /vel=t\.stats\?\.shellSpeed/);
   assert.match(source, /t\.cd=RELOAD\*\(t\.stats\?\.reload\|\|1\)/);
-  assert.match(source, /model\(t\.x,0,t\.z,t\.gun,t\.stats\?\.scale\|\|1\)/);
+  assert.match(source, /model\\(t\\.x,terrainHeightAt\\(t\\.x,t\\.z\\),t\\.z,t\\.gun,t\\.stats\\?\\.scale\\|\\|1\\)/);
   assert.match(source, /hitTank\(collision\.obj,b\.owner,b\.damage,b\.dx,b\.dz,\{x:b\.x,y:b\.y,z:b\.z,dy:b\.dy,penetration:b\.penetration\}\)/);
 });
 
