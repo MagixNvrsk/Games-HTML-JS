@@ -2904,7 +2904,14 @@ function generateRandomArena(half){
     const amp=Math.max(3.5,Math.min(mapType==="village"?7:8,half*.045)),phase=rnd()*TAU,points=[];
     for(let k=0;k<=10;k++){const t=k/10,v=-half+2+t*(half*2-4),bend=Math.sin(t*TAU+phase)*amp+Math.sin(t*TAU*2+phase*.7)*amp*.25+Math.sin(t*TAU*3.1+phase*1.3)*amp*.14,q=axis+bend;points.push(vertical?[q,v]:[v,q])}
     const blocked=objects.some(o=>o.type==="building"&&points.some((p,i)=>i>0&&(()=>{const a=points[i-1],dx=p[0]-a[0],dz=p[1]-a[1],f=clamp(((o.x-a[0])*dx+(o.z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(o.x-a[0]-f*dx,o.z-a[1]-f*dz)<radius(o)+profile.roadWidth*.5+2})()));
-    if(!blocked)level.roads.push({width:profile.roadWidth,points})
+    if(blocked){
+      /* Дома резервируют прямой коридор вдоль каждой оси. Если изгиб
+         задевает здание, оставляем прямой участок вместо потери дороги:
+         каждая пара горизонталь/вертикаль должна соединять края арены. */
+      points.length=0;
+      for(let k=0;k<=10;k++){const v=-half+2+(k/10)*(half*2-4);points.push(vertical?[axis,v]:[v,axis])}
+    }
+    level.roads.push({width:profile.roadWidth,points,orientation:vertical?"vertical":"horizontal",axis})
   };
   for(const axis of axes){addRoad(false,axis);addRoad(true,axis)}
   const onRoad=(x,z,pad=0)=>roadDistance(x,z)<pad,rect=(x,z,rx,rz)=>[[x-rx,z-rz],[x+rx,z-rz],[x+rx,z+rz],[x-rx,z+rz]];
@@ -3239,7 +3246,7 @@ function turnLook(dx,dy,sensitivity=1){
   if(!me.alive)return;
   const sx=sensitivity*clamp(860/H,.8,1.44);
   me.gun=wrap(me.gun+dx*.00281*sx);
-  look=clamp(look-dy*.00171*sx,-.198,.173)
+  look=clamp(look-dy*.00171*sx,-.42,.48)
 }
 function aimPointer(x,y){pointer.x=x;pointer.y=y;pointer.valid=true}
 function aimPointerEvent(e){
