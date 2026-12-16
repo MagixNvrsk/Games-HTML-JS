@@ -103,3 +103,23 @@ test("terrain generation includes deterministic shallow valleys away from team s
     assert.ok(Math.abs(rawFns(x,z))<1.5,"depression remains within the bounded terrain range");
   }
 });
+
+
+test("navigation rejects steep terrain edges and penalizes rougher traversable slopes", () => {
+  assert.match(source, /function terrainEdgeMetrics\(a,b\)/);
+  assert.match(source, /function terrainEdgeCost\(a,b\)/);
+  assert.match(source, /if\(metrics\.maxSlope>\.285\)return Infinity/);
+  assert.match(source, /n\.linkCosts\.push\(cost\)/);
+  assert.match(source, /terrain-aware/i);
+  const edgeStart=source.indexOf("function terrainEdgeMetrics(a,b){");
+  const edgeEnd=source.indexOf("\nfunction blocked(",edgeStart);
+  assert.ok(edgeStart>=0&&edgeEnd>edgeStart);
+  const edgeFns=new Function("terrainHeightAt","terrainSlopeAt","hypot","abs",
+    source.slice(edgeStart,edgeEnd)+";return {terrainEdgeMetrics,terrainEdgeCost};");
+  const flat=edgeFns(()=>0,()=>0,Math.hypot,Math.abs);
+  assert.ok(Number.isFinite(flat.terrainEdgeCost({x:0,z:0},{x:3,z:0})));
+  const gentle=edgeFns(x=>x*.12,()=>.12,Math.hypot,Math.abs);
+  const steep=edgeFns(x=>x*.4,()=>.4,Math.hypot,Math.abs);
+  assert.ok(gentle.terrainEdgeCost({x:0,z:0},{x:3,z:0})>flat.terrainEdgeCost({x:0,z:0},{x:3,z:0}));
+  assert.equal(steep.terrainEdgeCost({x:0,z:0},{x:3,z:0}),Infinity);
+});
