@@ -3006,12 +3006,12 @@ function generateRandomArena(half,seedOverride){
   const addObject=(type,x,z,r,extra={})=>objects.push({type,x,z,r,...extra});
   // Резервируем место под водоём до жилой застройки: иначе на малых картах
   // плотные кварталы могут вытеснить его на большинстве случайных seed.
-  let reservedPondSite=null,reservedPondRadius=between(8.5,11.5);
+  let reservedPondSite=null,reservedPondRadius=half<75?between(6.2,7.4):between(8.5,11.5);
   for(const preferred of [{x:-half*.38,z:-half*.38},{x:half*.38,z:half*.38},{x:-half*.34,z:half*.34},{x:half*.34,z:-half*.34}]){
     let best=null,bestDistance=Infinity;
     for(let x=-half*.72;x<=half*.72;x+=3)for(let z=-half*.72;z<=half*.72;z+=3){
       const d=Math.hypot(x-preferred.x,z-preferred.z);
-      const nearTeamBase=Math.hypot(x-baseA.x,z-baseA.z)<reservedPondRadius+10||Math.hypot(x-baseB.x,z-baseB.z)<reservedPondRadius+10;
+      const nearTeamBase=Math.hypot(x-baseA.x,z-baseA.z)<reservedPondRadius+8||Math.hypot(x-baseB.x,z-baseB.z)<reservedPondRadius+8;
       if(d>half*.34||nearTeamBase||spawnProtected(x,z,half,reservedPondRadius+1)||reservedRoad(x,z,14))continue;
       if(d<bestDistance){best={x,z};bestDistance=d}
     }
