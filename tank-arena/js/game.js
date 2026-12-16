@@ -1282,8 +1282,11 @@ function brkRay(x,z,dx,dz,limit,y,dy=0){
     const so=o.solid;
     if(so&&so.box){
       const sx=so.x-x,sz=so.z-z,wx=so.w,wz=so.d;
-      const ix=abs(dx)<1e-8?Infinity:1/dx,iz=abs(dz)<1e-8?Infinity:1/dz;
-      const x1=(sx-wx)*ix,x2=(sx+wx)*ix,z1=(sz-wz)*iz,z2=(sz+wz)*iz;
+      let x1,x2,z1,z2;
+      if(abs(dx)<1e-8){if(abs(sx)>wx)continue;x1=-Infinity;x2=Infinity}
+      else{x1=(sx-wx)/dx;x2=(sx+wx)/dx}
+      if(abs(dz)<1e-8){if(abs(sz)>wz)continue;z1=-Infinity;z2=Infinity}
+      else{z1=(sz-wz)/dz;z2=(sz+wz)/dz}
       const near=Math.max(Math.min(x1,x2),Math.min(z1,z2)),far=Math.min(Math.max(x1,x2),Math.max(z1,z2));
       if(near<=far&&far>=0)q=Math.max(0,near);
     }else{
