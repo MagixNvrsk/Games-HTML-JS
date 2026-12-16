@@ -2058,6 +2058,70 @@ function botPositionPenalty(t,x,z){
   }
   return penalty
 }
+function botSupportAssignment(t){
+  const injured=tanks.filter(a=>a.alive&&a.team===t.team&&a!==me&&
+    (a.hp/(a.stats?.hp||100)<.42||a.engineDisabled>0||a.trackDisabled>0||a.criticalUntil>0));
+  injured.sort((a,b)=>(a.hp/(a.stats?.hp||100))-(b.hp/(b.stats?.hp||100))||a.id-b.id);
+  if(injured.includes(t)){
+    let enemy=null,best=Infinity;
+    for(const e of tanks)if(e.alive&&e.team!==t.team){
+      const d=hypot(e.x-t.x,e.z-t.z);if(d<best){best=d;enemy=e}
+    }
+    return enemy&&best<43?{role:"retreat",ally:t,enemy}:null
+  }
+  const claimed=new Set();
+  for(const ally of injured){
+    let enemy=null,threat=Infinity;
+    for(const e of tanks)if(e.alive&&e.team!==t.team){
+      const d=hypot(e.x-ally.x,e.z-ally.z);if(d<threat){threat=d;enemy=e}
+    }
+    if(!enemy||threat>43)continue;
+    let protector=null,distance=Infinity;
+    for(const candidate of tanks){
+      if(!candidate.alive||candidate.team!==ally.team||candidate===ally||candidate===me||claimed.has(candidate))continue;
+      if(candidate.hp/(candidate.stats?.hp||100)<.42||candidate.engineDisabled>0||candidate.trackDisabled>0)continue;
+      const d=hypot(candidate.x-ally.x,candidate.z-ally.z);
+      if(d<distance||(d===distance&&candidate.id<(protector?.id??Infinity))){distance=d;protector=candidate}
+    }
+    if(protector)claimed.add(protector);
+    if(protector===t)return {role:"protect",ally,enemy}
+  }
+  return null
+}
+function botRetreatPoint(t,enemy){
+  const covered=botCoverPoint(t,enemy);
+  if(covered)return covered;
+  const away=bearing(enemy.x,enemy.z,t.x,t.z);
+  let best=null,bestScore=Infinity;
+  for(const offset of [0,-.38,.38,-.76,.76,1.15,-1.15]){
+    for(const distance of [15,20,25]){
+      const angle=away+offset,x=t.x+sin(angle)*distance,z=t.z-cos(angle)*distance;
+      if(blocked(x,z,2.2)||botPositionPenalty(t,x,z)>=30)continue;
+      const enemyDistance=hypot(x-enemy.x,z-enemy.z);
+      const exposed=clearLine({x,z},enemy,0,1.9);
+      const score=-enemyDistance+(exposed?8:0)+distance*.12+botPositionPenalty(t,x,z);
+      if(score<bestScore){best={x,z};bestScore=score}
+    }
+  }
+  return best
+}
+function botGuardPoint(t,ally,enemy){
+  const dx=enemy.x-ally.x,dz=enemy.z-ally.z,len=hypot(dx,dz)||1;
+  const ux=dx/len,uz=dz/len;
+  let best=null,bestScore=Infinity;
+  for(const distance of [5.5,8,10]){
+    for(const side of [0,-.32,.32]){
+      const x=ally.x+ux*distance+(-uz)*side*5;
+      const z=ally.z+uz*distance+ux*side*5;
+      if(blocked(x,z,2.2)||botPositionPenalty(t,x,z)>=30)continue;
+      const enemyDistance=hypot(x-enemy.x,z-enemy.z);
+      const allyDistance=hypot(x-ally.x,z-ally.z);
+      const score=hypot(x-t.x,z-t.z)+abs(allyDistance-7)*.8+(enemyDistance>len?5:0);
+      if(score<bestScore){best={x,z};bestScore=score}
+    }
+  }
+  return best
+}
 function botFlankPoint(t,other){
   if(!t.flankSide)return null;
   const angle=(other.body||0)+t.flankSide*PI/2;
@@ -2141,6 +2205,10 @@ function stepBot(t,dt){
     t.repositionPoint=null;t.repositionTarget=null;t.repositionUntil=0;
   }
   const groundClear=clearLine(t,other,1.91,0);
+  const support=botSupportAssignment(t);
+  const supportPoint=support?.role==="retreat"?botRetreatPoint(t,support.enemy):
+    support?.role==="protect"?botGuardPoint(t,support.ally,support.enemy):null;
+
   t.flankTime=(t.flankTime||0)-dt;
   if(t.flankTarget!==other||t.flankTime<=0){
     t.flankTarget=other;
@@ -2148,7 +2216,17 @@ function stepBot(t,dt){
     t.flankTime=1.15
   }
   const flankDistance=t.flankPoint?hypot(t.x-t.flankPoint.x,t.z-t.flankPoint.z):0;
-  if(repositionActive){
+  if(support&&supportPoint){
+    if(t.pathTime<=0||!t.waypoint||hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)<1.8){
+      t.waypoint=route(t,supportPoint);t.pathTime=range(.34,.58)
+    }
+    if(t.waypoint&&hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)>1.8)
+      moveAngle=bearing(t.x,t.z,t.waypoint.x,t.waypoint.z);
+    else moveAngle=bearing(t.x,t.z,supportPoint.x,supportPoint.z);
+    want=support.role==="retreat"?5.35:4.65;navigationActive=true
+  }else if(support?.role==="retreat"){
+    moveAngle=bearing(t.x,t.z,support.enemy.x,support.enemy.z)+PI;want=4.8
+  }else if(repositionActive){
     if(t.pathTime<=0||!t.waypoint||hypot(t.x-t.waypoint.x,t.z-t.waypoint.z)<1.8){
       t.waypoint=route(t,t.repositionPoint);t.pathTime=range(.36,.64)
     }
