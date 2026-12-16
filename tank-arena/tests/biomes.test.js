@@ -23,7 +23,7 @@ test("all seven arena biomes have a complete visual profile", () => {
 });
 
 test("procedural map profiles are bound to their matching biome themes", () => {
-  const start = game.indexOf("function generateRandomArena(half){");
+  const start = game.indexOf("function generateRandomArena(half,seedOverride){");
   const end = game.indexOf("\nfunction rebuildGeneratedMap", start);
   assert.ok(start >= 0 && end > start, "production map generator exists");
   const generator = game.slice(start, end);
