@@ -1631,13 +1631,14 @@ function shoot(t,botTarget=null){
     if(dist<68)soundFx("shoot",.5*clamp(1-dist/70,.13,1))
   }
   const dx=sin(angle),dz=-cos(angle);
-  shots.push({x:t.x+dx*.65,z:t.z+dz*.65,y:2.48,dx,dz,dy,vel,owner:t,damage,travel:0,angle});
-  t.recoil=1;
-  if(t!==me||mode!==2){
-    const x=t.x+dx*5.2,z=t.z+dz*5.2;
-    for(let i=0;i<5;i++)particles.push({x,y:2.47,z,vx:dx*4+range(-2,2),vz:dz*4+range(-2,2),vy:range(-1.3,1.3),age:0,life:range(.08,.16),
-      size:range(.19,.51),smoke:false,c:pick([0xffce4b,0xff8c22,0xffffc5]),rot:rand()*TAU})
-  }
+  /* Снаряд появляется у среза ствола, а не внутри корпуса.
+     Иначе ближняя геометрия/камера успевала скрыть его до первого кадра. */
+  const muzzle=5.12;
+  const sx=t.x+dx*muzzle,sz=t.z+dz*muzzle,sy=2.48;
+  shots.push({x:sx,z:sz,y:sy,dx,dz,dy,vel,owner:t,damage,travel:0,angle});
+  t.recoil=1;flash=.16;
+  for(let i=0;i<8;i++)particles.push({x:sx,y:sy,z:sz,vx:dx*4+range(-2,2),vz:dz*4+range(-2,2),vy:range(-1.1,1.1),age:0,life:range(.12,.23),
+    size:range(.22,.58),smoke:false,c:pick([0xffce4b,0xff8c22,0xffffc5]),rot:rand()*TAU})
   return true
 }
 function stepShots(dt){
@@ -1901,7 +1902,6 @@ function renderWorld(stamp){
     batches.push(batch(mesh.barrel,model(t.x-sin(t.gun)*recoil,0,t.z+cos(t.gun)*recoil,t.gun),0,c,true,hide))
   }
   for(let b of shots){
-    if(b.travel<(b.owner===me&&mode===2?4.7:2.6))continue;
     batches.push(batch(scene.shot,model(b.x,b.y,b.z,b.angle),3))
   }
   for(let p of particles){
@@ -2488,6 +2488,7 @@ view.addEventListener("pointerdown",e=>{
   e.preventDefault();
   if(e.pointerType==="mouse"){
     if(mode===0)aimPointerEvent(e);
+    lastAimMouse={x:e.clientX,y:e.clientY};
     mouseDown=true;fireQueue=.14;
     if(!locked&&mode!==0)tryLock()
   }else{
@@ -2502,20 +2503,25 @@ view.addEventListener("pointermove",e=>{
   let dx=e.clientX-a.x,dy=e.clientY-a.y;a.x=e.clientX;a.y=e.clientY;a.dist+=hypot(dx,dy);
   if(mode===0)aimPointerEvent(e);else turnLook(dx,dy,1.68)
 });
+let lastAimMouse=null;
 document.addEventListener("mousemove",e=>{
-  if(state!=="run"||mobile)return;
+  if(state!=="run"||mobile){lastAimMouse=null;return}
   if(mode===0){
     if(e.target===view)aimPointerEvent(e);
+    lastAimMouse={x:e.clientX,y:e.clientY};
     return
   }
   if(locked||mouseDown||e.target===view){
-    /* Не отбрасываем резкие движения мыши: иначе башня могла "застревать"
-       при быстром повороте в одну из сторон. Большой скачок ограничиваем,
-       но продолжаем вращение без ограничения общего угла (полные 360° и дальше). */
-    let dx=clamp(e.movementX||0,-180,180),dy=clamp(e.movementY||0,-180,180);
+    /* Pointer Lock отдаёт movementX/Y. В обычном режиме берём разницу
+       clientX/Y: некоторые браузеры возвращают movementX=0 без Pointer Lock. */
+    const fallback=lastAimMouse;
+    let dx=locked?(e.movementX||0):(fallback?e.clientX-fallback.x:0);
+    let dy=locked?(e.movementY||0):(fallback?e.clientY-fallback.y:0);
+    lastAimMouse={x:e.clientX,y:e.clientY};
+    dx=clamp(dx,-180,180);dy=clamp(dy,-180,180);
     if(locked||mouseDown)turnLook(dx,dy,1);
     else turnLook(dx,dy,.79)
-  }
+  }else lastAimMouse={x:e.clientX,y:e.clientY}
 });
 function pointUp(e){
   if(e.pointerType==="mouse"&&e.button===0)mouseDown=false;
