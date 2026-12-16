@@ -2862,7 +2862,7 @@ function generateRandomArena(half){
   const axes=Array.from({length:roadCount},(_,i)=>roadCount===1?0:(i/(roadCount-1)*1.18-.59)*half);
   // Защищаем не только базы, но и все реальные точки возрождения обеих команд.
   // Так здания, деревья и укрытия не появляются прямо на танке после респавна.
-  const nearBase=(x,z)=>Math.hypot(x-baseA.x,z-baseA.z)<spawnR||Math.hypot(x-baseB.x,z-baseB.z)<spawnR||spawnProtected(x,z,half,2);
+  const nearBase=(x,z,pad=0)=>Math.hypot(x-baseA.x,z-baseA.z)<spawnR+pad||Math.hypot(x-baseB.x,z-baseB.z)<spawnR+pad||spawnProtected(x,z,half,2+pad);
   const reservedRoad=(x,z,pad=0)=>axes.some(v=>Math.abs(x-v)<roadHalf+pad||Math.abs(z-v)<roadHalf+pad);
   const radius=o=>o.type==="building"?Math.max(o.w,o.d)*.42:o.r||3;
   const occupied=(x,z,r,gap=2)=>objects.some(o=>Math.hypot(o.x-x,o.z-z)<r+radius(o)+gap);
@@ -2874,7 +2874,7 @@ function generateRandomArena(half){
   }
   for(let i=rows.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]]}
   const addHouse=(x,z,w,d,a,id)=>{
-    if(houses.length>=target||Math.abs(x)>half-12||Math.abs(z)>half-12||nearBase(x,z)||reservedRoad(x,z,9))return;
+    if(houses.length>=target||Math.abs(x)>half-12||Math.abs(z)>half-12||nearBase(x,z,Math.max(w,d)*.42+2)||reservedRoad(x,z,9))return;
     for(const h of houses){const dist=Math.hypot(x-h.x,z-h.z),same=h.row===id;if(dist<(same?(w+h.w)*.5+3.2:Math.max(w,d,h.w,h.d)*1.05+8))return}
     if(objects.some(o=>Math.hypot(o.x-x,o.z-z)<Math.max(w,d)*.62+radius(o)+4))return;
     const height=between(3.7,5.8);houses.push({x,z,w,d,row:id,h:height});level.buildings.push([x,z,w,d,height,0x596a72]);addObject("building",x,z,Math.max(w,d)*.42,{w,d,h:height,angle:a})
@@ -2908,20 +2908,34 @@ function generateRandomArena(half){
   };
   for(const axis of axes){addRoad(false,axis);addRoad(true,axis)}
   const onRoad=(x,z,pad=0)=>roadDistance(x,z)<pad,rect=(x,z,rx,rz)=>[[x-rx,z-rz],[x+rx,z-rz],[x+rx,z+rz],[x-rx,z+rz]];
-  const industry={x:-half*.69,z:-half*.69},fort={x:half*.69,z:half*.69};
-  level.terrainPatches.push({type:"dirt",color:0x9b805d,points:rect(industry.x,industry.z,Math.min(18,half*.18),Math.min(18,half*.18))},{type:"rocky",color:0x777765,points:rect(fort.x,fort.z,Math.min(15,half*.15),Math.min(15,half*.15))},{type:"mud",color:0x80694f,points:rect(-half*.69,half*.19,Math.min(11,half*.11),Math.min(10,half*.1))});
+  const safeSite=(preferred,r)=>{
+    let best=null,bestDistance=Infinity;
+    for(let x=-half*.78;x<=half*.78;x+=4)for(let z=-half*.78;z<=half*.78;z+=4){
+      const d=Math.hypot(x-preferred.x,z-preferred.z);
+      if(d>half*.36||nearBase(x,z,r+2)||onRoad(x,z,r+3)||occupied(x,z,r,3))continue;
+      if(d<bestDistance){best={x,z};bestDistance=d}
+    }
+    return best
+  };
+  const industryPreferred={x:-half*.69,z:-half*.69},fortPreferred={x:half*.69,z:half*.69};
   for(const h of houses){
     const hw=h.w/2+2.4,hd=h.d/2+2.4,segments=[[h.x,h.z-hd,hw*2,0],[h.x-hw,h.z,hd*2,Math.PI/2],[h.x+hw,h.z,hd*2,Math.PI/2],[h.x-hw*.53,h.z+hd,hw*.94,0],[h.x+hw*.53,h.z+hd,hw*.94,0]];
     for(const [x,z,len,a] of segments){let clear=true;for(let q=0;q<=6;q++){const t=q/6,px=x+(a===0?(t-.5)*len:0),pz=z+(a!==0?(t-.5)*len:0);if(onRoad(px,pz,2.2)){clear=false;break}}if(clear)level.fences.push([x-len*.5*Math.cos(a),z-len*.5*Math.sin(a),x+len*.5*Math.cos(a),z+len*.5*Math.sin(a),5])}
   }
   const addSmall=(type,x,z,r)=>{
-    if(Math.abs(x)>half-4||Math.abs(z)>half-4||nearBase(x,z)||(type!=="crate"&&type!=="barrel"&&onRoad(x,z,1.4))||occupied(x,z,r,2))return false;
+    if(Math.abs(x)>half-4||Math.abs(z)>half-4||nearBase(x,z,r+2)||(type!=="crate"&&type!=="barrel"&&onRoad(x,z,1.4))||occupied(x,z,r,2))return false;
     addObject(type,x,z,r);return true
   };
-  level.containers.push([industry.x,industry.z,6]);addObject("container",industry.x,industry.z,6);
-  level.wrecks.push([industry.x+half*.15,industry.z+half*.15,3.8]);addObject("wreck",industry.x+half*.15,industry.z+half*.15,3.8);
-  level.bunkers.push([fort.x,fort.z,5]);addObject("bunker",fort.x,fort.z,5);
-  level.barriers.push([fort.x-half*.15,fort.z+half*.15,3.5]);addObject("barrier",fort.x-half*.15,fort.z+half*.15,3.5);
+  const industrySite=safeSite(industryPreferred,6);
+  if(industrySite){level.containers.push([industrySite.x,industrySite.z,6]);addObject("container",industrySite.x,industrySite.z,6)}
+  const wreckSite=safeSite({x:industryPreferred.x+half*.15,z:industryPreferred.z+half*.15},3.8);
+  if(wreckSite){level.wrecks.push([wreckSite.x,wreckSite.z,3.8]);addObject("wreck",wreckSite.x,wreckSite.z,3.8)}
+  const fortSite=safeSite(fortPreferred,5);
+  if(fortSite){level.bunkers.push([fortSite.x,fortSite.z,5]);addObject("bunker",fortSite.x,fortSite.z,5)}
+  const barrierSite=safeSite({x:fortPreferred.x-half*.15,z:fortPreferred.z+half*.15},3.5);
+  if(barrierSite){level.barriers.push([barrierSite.x,barrierSite.z,3.5]);addObject("barrier",barrierSite.x,barrierSite.z,3.5)}
+  const industry=industrySite||industryPreferred,fort=fortSite||fortPreferred;
+  level.terrainPatches.push({type:"dirt",color:0x9b805d,points:rect(industry.x,industry.z,Math.min(18,half*.18),Math.min(18,half*.18))},{type:"rocky",color:0x777765,points:rect(fort.x,fort.z,Math.min(15,half*.15),Math.min(15,half*.15))},{type:"mud",color:0x80694f,points:rect(-half*.69,half*.19,Math.min(11,half*.11),Math.min(10,half*.1))});
   for(let i=0;i<Math.max(10,Math.round(half*.38*profile.tree*density));i++){
     const side=i%4,t=between(-half*.88,half*.88),x=side===0?-half*.88:side===1?half*.88:t,z=side===2?-half*.88:side===3?half*.88:t;
     if(addSmall("tree",x,z,5.1))level.trees.push([x,z,between(9,13)])
@@ -2944,7 +2958,7 @@ function generateRandomArena(half){
   }
   const pileSites=[[industry.x-9,industry.z+9],[-half*.42,-half*.42],[half*.42,half*.12],[-half*.12,half*.48]];
   for(let site=0;site<pileSites.length;site++){
-    const [px,pz]=pileSites[site];if(nearBase(px,pz)||onRoad(px,pz,9))continue;
+    const [px,pz]=pileSites[site];if(nearBase(px,pz,16)||onRoad(px,pz,9))continue;
     for(let row=0;row<2;row++)for(let col=0;col<3;col++){const x=px+(col-1)*2.05+(row%2)*.55,z=pz+(row-.5)*2.05;level.crates.push([x,z,1.8,0],[x+.08,z-.06,1.8,1.8]);if((col+row+site)%3!==0)level.crates.push([x-.04,z+.05,1.8,3.6])}
     for(let col=0;col<2;col++){const x=px+7+col*2.7,z=pz+(col%2)*1.2;level.barrels.push([x,z,1.5,0],[x+.08,z-.04,1.5,1.64]);if((site+col)%2===0)level.barrels.push([x-.05,z+.06,1.5,3.28])}
     for(let row=0;row<2;row++)for(let col=0;col<3;col++){const x=px+(col-1)*3.5,z=pz+6+row*2.6;level.sandbags.push([x,z,2.25,0],[x+.12,z-.08,2.25,2]);if((site+row+col)%2===0)level.sandbags.push([x-.08,z+.05,2.25,4])}
@@ -2952,7 +2966,7 @@ function generateRandomArena(half){
   // Если основные площадки попали на дорогу или в зону базы, ищем свободный сектор по сетке.
   let fallbackPile=null;
   for(let x=-half*.55;x<=half*.55&&!fallbackPile;x+=5)for(let z=-half*.55;z<=half*.55&&!fallbackPile;z+=5){
-    if(nearBase(x,z)||onRoad(x,z,10)||objects.some(o=>Math.hypot(o.x-x,o.z-z)<17))continue;
+    if(nearBase(x,z,16)||onRoad(x,z,10)||objects.some(o=>Math.hypot(o.x-x,o.z-z)<17))continue;
     fallbackPile={x,z}
   }
   if(!fallbackPile)fallbackPile={x:-half*.28,z:half*.28};
