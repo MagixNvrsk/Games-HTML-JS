@@ -56,3 +56,38 @@ test("bot shots do not trigger the player's first-person screen muzzle flash", (
   assert.doesNotMatch(shootSource, /t\.recoil=1;flash=/);
   assert.match(shootSource, /if\(t===me\)flash=\.114;[\s\S]*?for\(let i=0;i<8;i\+\+\)particles/);
 });
+
+test("tactical escape selector chooses a clear heading with forward progress", () => {
+  const helperStart = source.indexOf("function botEscapeAngle(");
+  const helperEnd = source.indexOf("function botTargetScore(", helperStart);
+  const helper = source.slice(helperStart, helperEnd).trim();
+  const blocked = (x, z) => x > 4 && z < -3;
+  const fn = new Function("sin", "cos", "wrap", "abs", "blocked", helper + "; return botEscapeAngle;")(
+    Math.sin, Math.cos, a => Math.atan2(Math.sin(a), Math.cos(a)), Math.abs, blocked
+  );
+  const tank = { x: 0, z: 0, body: 0, side: 1 };
+  const angle = fn(tank, 0);
+  assert.notEqual(angle, null);
+  assert.ok(Math.cos(angle) > -0.5);
+});
+
+test("target selection penalizes allies focusing the same enemy and rewards threats", () => {
+  const helperStart = source.indexOf("function botTargetScore(");
+  const helperEnd = source.indexOf("function stepBot(", helperStart);
+  const helper = source.slice(helperStart, helperEnd).trim();
+  const tanks = [], me = {};
+  const score = new Function("tanks", "me", helper + "; return botTargetScore;")(tanks, me);
+  const bot = { team: 0 }, enemy = { team: 1, hp: 100, stats: { hp: 100 } };
+  const baseline = score(bot, enemy, 20, true);
+  tanks.push({ team: 0, alive: true, target: enemy });
+  assert.equal(score(bot, enemy, 20, true), baseline + 10);
+  enemy.target = bot;
+  assert.equal(score(bot, enemy, 20, true), baseline + 5);
+});
+
+test("bot navigation has stuck recovery and class-specific combat spacing", () => {
+  assert.match(source, /t\.stuck>1\.05[\s\S]*?botEscapeAngle/);
+  assert.match(source, /t\.tankClass==="light"/);
+  assert.match(source, /t\.tankClass==="heavy"/);
+  assert.match(source, /t\.tankClass==="sniper"/);
+});
