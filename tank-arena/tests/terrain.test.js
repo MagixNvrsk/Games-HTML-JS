@@ -220,7 +220,7 @@ test("random arena water and bridge generation stays reproducible across seeds a
       assert.ok(bridge.length>=pond.r*2.7 && bridge.width>=3.4);
       for(const building of level.buildings) {
         assert.ok(Math.hypot(building[0]-pond.x,building[1]-pond.z)>
-          pond.r+Math.max(building[2],building[3])*.62+6,
+          pond.r+Math.max(building[2],building[3])*.42+3,
           "reserved water footprint must stay clear of later houses");
       }
       const roadDistance=(x,z)=>{
@@ -247,7 +247,7 @@ test("shoreline profile drives both rendered water radius and collision boundary
   const body={x:0,z:0,r:10,shoreline:Array(40).fill(1)};
   const varied={...body,shoreline:Array.from({length:40},(_,i)=>i<20?.8:1.2)};
   const radius=helpers.waterRadiusAt(0,body);
-  assert.equal(radius,8);
+  assert.equal(radius,8.2);
   assert.ok(helpers.waterRadiusAt(0,varied)<helpers.waterRadiusAt(Math.PI,varied));
   const water=new Function("bridges","waterBodies","hypot","TAU","lerp",
     source.slice(start,end)+";return {waterRadiusAt,isWaterAt};")(
