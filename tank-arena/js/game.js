@@ -1674,7 +1674,7 @@ function dust(t){
 }
 function ammoDetonation(t){
   const p={x:t.x-sin(t.gun)*.72,y:3.08,z:t.z+cos(t.gun)*.72};
-  burst(t.x,1.9,t.z,1.7,true);
+  if(particles.length<DAMAGE_FX_LIMIT)burst(t.x,1.9,t.z,1.7,true);
   for(let i=0;i<18&&particles.length<240;i++){
     const a=rand()*TAU,v=range(2.4,6.2);
     particles.push({x:p.x+range(-.35,.35),y:p.y+range(-.2,.25),z:p.z+range(-.35,.35),
