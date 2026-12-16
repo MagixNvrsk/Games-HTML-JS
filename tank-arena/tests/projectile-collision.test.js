@@ -198,3 +198,54 @@ test("decorative trees and rocks still block shots without blocking tank movemen
   assert.equal(cast3D([], [], [], 2.48, 0, 30, [tree])?.obj, tree);
   assert.equal(cast3D([], [], [], 2.48, 0, 30, [rock])?.obj, rock);
 });
+
+
+const stepSource = source.slice(
+  source.indexOf("function stepShots("),
+  source.indexOf("function stepPlayer(")
+);
+assert.ok(stepSource.startsWith("function stepShots("), "production stepShots exists");
+function runProductionStepShot(object) {
+  const shots = [{
+    x: 0, z: 0, y: 1.5, dx: 0, dz: -1, dy: 0,
+    vel: 43, owner: { team: 0 }, damage: 30, travel: 0
+  }];
+  let damageEvents = 0;
+  const step = new Function(
+    "solids", "shotSolids", "brk", "tanks", "shots",
+    "abs", "sqrt", "cos", "sin", "hypot", "HALF",
+    "damageBrk", "hitTank", "burst", "state", "me", "soundFx",
+    raySource + stepSource + "; return stepShots;"
+  )(
+    [object.solid], [], [object], [], shots,
+    Math.abs, Math.sqrt, Math.cos, Math.sin, Math.hypot, 60,
+    (hit) => { damageEvents++; hit.hp--; if (hit.hp <= 0) hit.alive = false; },
+    () => {}, () => {}, "run", { x: 100, z: 100 }, () => {}
+  );
+  step(.2);
+  return { damageEvents, alive: object.alive, remainingShots: shots.length };
+}
+
+test("production stepShots applies damage to a barrel on the actual projectile path", () => {
+  const barrel = makeBarrel(0, -8);
+  const result = runProductionStepShot(barrel);
+  assert.deepEqual(result, { damageEvents: 1, alive: false, remainingShots: 0 });
+});
+test("production stepShots applies damage to a tree canopy on the actual projectile path", () => {
+  const tree = { kind: "tree", x: 0, z: -8, h: 7, yMin: 0, rShot: .9, hp: 1, alive: true };
+  tree.solid = { x: 0, z: -8, r: .28, h: 5.3, box: false, brk: tree };
+  const result = runProductionStepShot(tree);
+  assert.deepEqual(result, { damageEvents: 1, alive: false, remainingShots: 0 });
+});
+
+test("visible projectile model is pitched along the calculated 3D trajectory", () => {
+  const start = source.indexOf("function shotModel(");
+  const end = source.indexOf("function renderWorld(", start);
+  const modelSource = source.slice(start, end);
+  assert.ok(modelSource.startsWith("function shotModel("), "production shotModel exists");
+  const makeModel = new Function("cos", "sin", modelSource + "; return shotModel;")(Math.cos, Math.sin);
+  const dy = -.2;
+  const m = makeModel(0, 0, 0, 0, dy);
+  const visualSlope = -m[9] / Math.hypot(m[8], m[10]);
+  assert.ok(Math.abs(visualSlope - dy) < 1e-6);
+});
