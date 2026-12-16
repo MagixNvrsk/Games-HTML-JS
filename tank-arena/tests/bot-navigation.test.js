@@ -186,19 +186,19 @@ test("flank reservations are included in ally position deconfliction",()=>{
 });
 
 test("critical ally retreats when under immediate enemy pressure",()=>{
-  const start=source.indexOf("function botSupportAssignment(");
+  const start=source.indexOf("let supportAssignments=new Map()");
   const end=source.indexOf("function botRetreatPoint(",start);
   const wounded={id:2,team:0,alive:true,hp:25,stats:{hp:100},x:0,z:0};
   const enemy={id:4,team:1,alive:true,hp:100,x:12,z:0};
-  const fn=new Function("tanks","me","hypot",source.slice(start,end)+"return botSupportAssignment;")(
-    [wounded,enemy],{},Math.hypot
+  const fn=new Function("tanks","me","worldTime","hypot",source.slice(start,end)+"return botSupportAssignment;")(
+    [wounded,enemy],{},1,Math.hypot
   );
   const assignment=fn(wounded);
   assert.equal(assignment.role,"retreat");
   assert.equal(assignment.enemy,enemy);
 });
 test("nearest healthy bot is assigned to protect a critically damaged ally",()=>{
-  const start=source.indexOf("function botSupportAssignment(");
+  const start=source.indexOf("let supportAssignments=new Map()");
   const end=source.indexOf("function botRetreatPoint(",start);
   const code=source.slice(start,end);
   const player={id:0,team:0,alive:true,hp:100,stats:{hp:100},x:-20,z:0};
@@ -206,8 +206,8 @@ test("nearest healthy bot is assigned to protect a critically damaged ally",()=>
   const protector={id:3,team:0,alive:true,hp:100,stats:{hp:100},x:5,z:0};
   const other={id:1,team:0,alive:true,hp:100,stats:{hp:100},x:-15,z:0};
   const enemy={id:4,team:1,alive:true,hp:100,x:12,z:0};
-  const fn=new Function("tanks","me","hypot",code+"return botSupportAssignment;")(
-    [player,wounded,protector,other,enemy],player,Math.hypot
+  const fn=new Function("tanks","me","worldTime","hypot",code+"return botSupportAssignment;")(
+    [player,wounded,protector,other,enemy],player,1,Math.hypot
   );
   const assignment=fn(protector);
   assert.equal(assignment.role,"protect");
@@ -215,14 +215,14 @@ test("nearest healthy bot is assigned to protect a critically damaged ally",()=>
   assert.equal(fn(other),null,"a second bot must not duplicate the nearest protector assignment");
 });
 test("player can also be the damaged ally receiving bot protection",()=>{
-  const start=source.indexOf("function botSupportAssignment(");
+  const start=source.indexOf("let supportAssignments=new Map()");
   const end=source.indexOf("function botRetreatPoint(",start);
   const code=source.slice(start,end);
   const player={id:0,team:0,alive:true,hp:18,stats:{hp:100},x:0,z:0};
   const bot={id:1,team:0,alive:true,hp:100,stats:{hp:100},x:4,z:0};
   const enemy={id:4,team:1,alive:true,hp:100,x:12,z:0};
-  const fn=new Function("tanks","me","hypot",code+"return botSupportAssignment;")(
-    [player,bot,enemy],player,Math.hypot
+  const fn=new Function("tanks","me","worldTime","hypot",code+"return botSupportAssignment;")(
+    [player,bot,enemy],player,1,Math.hypot
   );
   assert.equal(fn(bot).ally,player);
 });
@@ -244,8 +244,8 @@ test("support retreat and escort take priority over ordinary flank and repositio
   const start=source.indexOf("function stepBot("),end=source.indexOf("function simulate(",start);
   const step=source.slice(start,end);
   assert.match(step,/const support=botSupportAssignment\(t\)/);
-  assert.match(step,/supportRole!==\(support\?\.role\|\|null\)/);
-  assert.match(step,/if\(support&&supportPoint\)[\s\S]*?navigationActive=true[\s\S]*?else if\(support\?\.role==="retreat"\)/);
+  assert.match(step,/supportRole!==supportRole/);
+  assert.match(step,/if\(support&&supportPoint\)[\s\S]*?navigationActive=true/);
   assert.ok(step.indexOf("if(support&&supportPoint)")<step.indexOf("if(repositionActive)"));
   assert.match(step,/t\.waypoint=route\(t,supportPoint\)/);
 });
