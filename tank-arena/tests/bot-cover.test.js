@@ -104,3 +104,15 @@ test("support assignment refresh interval is bounded and does not run every fram
   assert.match(block,/supportAssignments=next/);
   assert.match(block,/return supportAssignments\.get\(t\)\|\|null/);
 });
+
+
+test("cover candidate validation uses a single nearby obstacle set instead of rescanning every map solid", () => {
+  const coverStart=source.indexOf("function botCoverPoint("),coverEnd=source.indexOf("function botRepositionPoint(",coverStart);
+  const cover=source.slice(coverStart,coverEnd);
+  assert.match(cover,/const localSolids=solids\.filter\(o=>hypot\(o\.x-t\.x,o\.z-t\.z\)<=86\+/);
+  assert.match(cover,/for\(const o of localSolids\)/);
+  assert.match(cover,/blocked\(x,z,2\.12,localSolids\)/);
+  assert.match(cover,/clearLine\(\{x,z\},other,0,1\.9,localSolids\)/);
+  assert.match(source,/function blocked\(x,z,pad,obstacles=solids\)/);
+  assert.match(source,/function rayObstacles\(x,z,dx,dz,limit,pad=0,height=1\.7,obstacles=solids\)/);
+});
