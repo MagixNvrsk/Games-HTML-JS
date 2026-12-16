@@ -452,7 +452,9 @@ const scene={},solids=[],shotSolids=[],mapObjects=[],flags=[];
 const brk=[];
 let breakableBatchDirty=true;
 const THEMES=window.TANK_ARENA_THEMES;
-if(!Array.isArray(THEMES)||THEMES.length!==4)throw new Error("Не загружены четыре темы биомов из js/themes.js");
+if(!Array.isArray(THEMES)||THEMES.length<7)throw new Error("Не загружены семь тем биомов из js/themes.js");
+const BIOME_THEME_INDEX={village:0,mixed:3,forest:4,city:5,industrial:6,desert:2,snow:1};
+function themeIndexForMapType(type){return BIOME_THEME_INDEX[type]??0}
 let themeIndex=0,T=THEMES[0],levelIndex=0,currentLevel=null;
 function validateLevel(level){
   if(!level||typeof level.id!=="string"||typeof level.name!=="string")throw new Error("Уровень должен иметь id и name");
@@ -2641,9 +2643,9 @@ function generateRandomArena(half){
   const seedValue=(Math.random()*4294967296)>>>0;let s=seedValue;
   const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296};
   const between=(a,b)=>a+(b-a)*rnd(),choose=a=>a[Math.floor(rnd()*a.length)];
-  const mapType=choose(["village","village","mixed","forest","city","industrial"]),density=choose([.78,1,1.18]),roadCount=1+Math.floor(rnd()*3);
-  const profile={village:{houses:11,roadWidth:6.2,tree:1.25,industrial:.65},city:{houses:20,roadWidth:7.2,tree:.55,industrial:.8},industrial:{houses:5,roadWidth:7.8,tree:.45,industrial:1.8},forest:{houses:4,roadWidth:5.2,tree:2.1,industrial:.35},mixed:{houses:12,roadWidth:6.6,tree:1,industrial:1}}[mapType];
-  const level={id:"generated-"+seedValue.toString(36),name:"Случайная арена",seed:seedValue,themeIndex:Math.floor(rnd()*THEMES.length),worldBounds:{min:-half,max:half},roads:[],terrainPatches:[],towers:[],buildings:[],trees:[],rocks:[],crates:[],fences:[],barrels:[],sandbags:[],barriers:[],containers:[],bunkers:[],wrecks:[],customModels:[]};
+  const mapType=choose(["village","village","mixed","forest","city","industrial","desert","snow"]),density=choose([.78,1,1.18]),roadCount=1+Math.floor(rnd()*3);
+  const profile={village:{houses:11,roadWidth:6.2,tree:1.25,industrial:.65},city:{houses:20,roadWidth:7.2,tree:.55,industrial:.8},industrial:{houses:5,roadWidth:7.8,tree:.45,industrial:1.8},forest:{houses:4,roadWidth:5.2,tree:2.1,industrial:.35},mixed:{houses:12,roadWidth:6.6,tree:1,industrial:1},desert:{houses:6,roadWidth:5.8,tree:.18,industrial:.45},snow:{houses:7,roadWidth:5.8,tree:1.65,industrial:.4}}[mapType];
+  const level={id:"generated-"+seedValue.toString(36),name:"Случайная арена",seed:seedValue,themeIndex:themeIndexForMapType(mapType),worldBounds:{min:-half,max:half},roads:[],terrainPatches:[],towers:[],buildings:[],trees:[],rocks:[],crates:[],fences:[],barrels:[],sandbags:[],barriers:[],containers:[],bunkers:[],wrecks:[],customModels:[]};
   const objects=[],roadHalf=Math.max(3.8,half*.038),spawnR=Math.max(15,half*.16),baseA={x:-half*.72,z:half*.72},baseB={x:half*.72,z:-half*.72};
   const axes=Array.from({length:roadCount},(_,i)=>roadCount===1?0:(i/(roadCount-1)*1.18-.59)*half);
   // Защищаем не только базы, но и все реальные точки возрождения обеих команд.
