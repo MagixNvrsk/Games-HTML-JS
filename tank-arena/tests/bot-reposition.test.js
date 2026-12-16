@@ -18,9 +18,9 @@ function segmentHitsBox(a,b,o){
 function helpers(obstacles,tanks=[]){
   const blocked=(x,z,pad)=>Math.abs(x)>100||Math.abs(z)>100||obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<(o.r||0)+pad);
   const clearLine=(a,b)=>!obstacles.some(o=>segmentHitsBox(a,b,o));
-  return new Function("solids","TAU","sin","cos","abs","hypot","blocked","clearLine","tanks",
+  return new Function("solids","TAU","sin","cos","abs","hypot","blocked","clearLine","tanks","tanks",
     source.slice(start,end)+"return {botCoverPoint,botRepositionPoint};")(
-      obstacles,Math.PI*2,Math.sin,Math.cos,Math.abs,Math.hypot,blocked,clearLine,tanks
+      obstacles,Math.PI*2,Math.sin,Math.cos,Math.abs,Math.hypot,blocked,clearLine,tanks,tanks
     );
 }
 test("after a shot the bot prefers a position hidden behind static cover",()=>{
