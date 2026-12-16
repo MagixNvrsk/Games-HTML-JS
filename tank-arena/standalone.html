@@ -558,6 +558,34 @@ window.TANK_ARENA_THEMES = [
 {name:"Каньон",seed:77107,g:[0xb96e42,0xcc8455],hills:[0xa25b35,0xb26a42,0x954f2d,0xbe7a4d],hillFar:[0x7e4527,0x8c5030,0x743c21,0x94582f],leaves:[0x5c7c38,0x6b8a42,0x4d6c2f,0x7a984a,0x44642a,0x86a052],leafMix:0x7c9a4a,leafStep:.14,trunks:[0x6e4a2c,0x5f3e24,0x7d5636],rocks:[0xb46a3f,0xa75f38,0xc47d4e,0x9d5733,0xd08c5f],tufts:[0x9a9a52,0xa8a75e,0x8c8c48,0xb5b36c,0x807f40],flowers:[0xd9b04f,0xe8c96f,0xbf8f3f],tuftCount:1000,mapBg:"#d99e6f",mapSpots:["#a0643a2d","#e5b1842c","#93582e2d","#dcae7d24"],mapTree:["#4e6d2e","#5a7838","#44622b","#617d3b"],mapTreeHi:"#7f9c4e",mapTreeSh:"#3e502899",dust:[0xd7a266,0xc89458,0xe4b579],tries:320,treeRate:.16,treeH:[4.4,8.6],rockR:[1.8,4.2],extraCrates:6}
 ];
 
+/* Дополнительные визуальные профили процедурных арен. */
+window.TANK_ARENA_THEMES.push(
+  Object.assign({}, window.TANK_ARENA_THEMES[0], {
+    name:"Лес",seed:284711,g:[0x355d39,0x66834a],hills:[0x416b43,0x527b49,0x365f3b,0x66864b],
+    hillFar:[0x294b36,0x315b3b,0x365c3b,0x416746],leaves:[0x174d32,0x205c38,0x2b6840,0x347447,0x24583a,0x3c7b43],
+    leafMix:0x5c8d48,trunks:[0x59432f,0x674a31,0x4c3b2b],rocks:[0x65756b,0x53675d,0x778477,0x58675f,0x718078],
+    tufts:[0x4b7738,0x5b8540,0x6a9148,0x3e6c35,0x78944a],tuftCount:1850,mapBg:"#496c45",
+    mapSpots:["#254d352d","#78945a2c","#345c3d2d","#a1a96a24"],mapTree:["#1f5738","#28613e","#326b43","#3c7548"],
+    mapTreeHi:"#67904d",mapTreeSh:"#183e2d99",dust:[0x776b4d,0x8c7b55,0x6e6848],tries:470,treeRate:.96,treeH:[7,14],rockR:[1.5,3.4],extraCrates:1
+  }),
+  Object.assign({}, window.TANK_ARENA_THEMES[0], {
+    name:"Город",seed:384913,g:[0x666b6d,0x858889],hills:[0x777d7e,0x898e8f,0x62696b,0x969a98],
+    hillFar:[0x454d51,0x555d61,0x4b5357,0x62696b],leaves:[0x52654b,0x5e7050,0x667951,0x71815a,0x4b6047,0x77845c],
+    leafMix:0x8c9670,trunks:[0x51483e,0x625448,0x49443b],rocks:[0x777c7d,0x686f72,0x898d8d,0x5d6669,0x929594],
+    tufts:[0x777d5b,0x8c8d65,0x99966b,0x6d7854,0xa19a70],tuftCount:420,mapBg:"#747a7c",
+    mapSpots:["#4e55582d","#a2a5a32c","#62696c2d","#b5b4aa24"],mapTree:["#53654a","#60724f","#6a7954","#77845d"],
+    mapTreeHi:"#9aa17b",mapTreeSh:"#414b4199",dust:[0x77736a,0x918b7d,0x696b68],tries:230,treeRate:.09,treeH:[5,8],rockR:[1.8,3.5],extraCrates:6
+  }),
+  Object.assign({}, window.TANK_ARENA_THEMES[3], {
+    name:"Промзона",seed:485117,g:[0x77766f,0x9a9585],hills:[0x716e65,0x858174,0x65645e,0x99917d],
+    hillFar:[0x484b49,0x565854,0x4c4e49,0x626159],leaves:[0x4c5d3d,0x586744,0x66734a,0x727c50,0x43583a,0x7d8558],
+    leafMix:0x8b8b68,trunks:[0x554536,0x62503b,0x4a4034],rocks:[0x77776f,0x686d69,0x89877b,0x5f6662,0x929084],
+    tufts:[0x77764e,0x8a8556,0x9a9060,0x6b7049,0xa39a69],tuftCount:180,mapBg:"#77776f",
+    mapSpots:["#5557502d","#aaa18a2c","#686b602d","#c0b38b24"],mapTree:["#4c5b3e","#586647","#64704a","#707b51"],
+    mapTreeHi:"#92906a",mapTreeSh:"#3d473799",dust:[0x8a806b,0x9a8b72,0x777365],tries:210,treeRate:.035,treeH:[4.5,7],rockR:[2,4],extraCrates:16
+  })
+);
+
 </script>
 <script>
 
@@ -1014,7 +1042,9 @@ const scene={},solids=[],shotSolids=[],mapObjects=[],flags=[];
 const brk=[];
 let breakableBatchDirty=true;
 const THEMES=window.TANK_ARENA_THEMES;
-if(!Array.isArray(THEMES)||THEMES.length!==4)throw new Error("Не загружены четыре темы биомов из js/themes.js");
+if(!Array.isArray(THEMES)||THEMES.length<7)throw new Error("Не загружены семь тем биомов из js/themes.js");
+const BIOME_THEME_INDEX={village:0,mixed:3,forest:4,city:5,industrial:6,desert:2,snow:1};
+function themeIndexForMapType(type){return BIOME_THEME_INDEX[type]??0}
 let themeIndex=0,T=THEMES[0],levelIndex=0,currentLevel=null;
 function validateLevel(level){
   if(!level||typeof level.id!=="string"||typeof level.name!=="string")throw new Error("Уровень должен иметь id и name");
@@ -3203,9 +3233,9 @@ function generateRandomArena(half){
   const seedValue=(Math.random()*4294967296)>>>0;let s=seedValue;
   const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296};
   const between=(a,b)=>a+(b-a)*rnd(),choose=a=>a[Math.floor(rnd()*a.length)];
-  const mapType=choose(["village","village","mixed","forest","city","industrial"]),density=choose([.78,1,1.18]),roadCount=1+Math.floor(rnd()*3);
-  const profile={village:{houses:11,roadWidth:6.2,tree:1.25,industrial:.65},city:{houses:20,roadWidth:7.2,tree:.55,industrial:.8},industrial:{houses:5,roadWidth:7.8,tree:.45,industrial:1.8},forest:{houses:4,roadWidth:5.2,tree:2.1,industrial:.35},mixed:{houses:12,roadWidth:6.6,tree:1,industrial:1}}[mapType];
-  const level={id:"generated-"+seedValue.toString(36),name:"Случайная арена",seed:seedValue,themeIndex:Math.floor(rnd()*THEMES.length),worldBounds:{min:-half,max:half},roads:[],terrainPatches:[],towers:[],buildings:[],trees:[],rocks:[],crates:[],fences:[],barrels:[],sandbags:[],barriers:[],containers:[],bunkers:[],wrecks:[],customModels:[]};
+  const mapType=choose(["village","village","mixed","forest","city","industrial","desert","snow"]),density=choose([.78,1,1.18]),roadCount=1+Math.floor(rnd()*3);
+  const profile={village:{houses:11,roadWidth:6.2,tree:1.25,industrial:.65},city:{houses:20,roadWidth:7.2,tree:.55,industrial:.8},industrial:{houses:5,roadWidth:7.8,tree:.45,industrial:1.8},forest:{houses:4,roadWidth:5.2,tree:2.1,industrial:.35},mixed:{houses:12,roadWidth:6.6,tree:1,industrial:1},desert:{houses:6,roadWidth:5.8,tree:.18,industrial:.45},snow:{houses:7,roadWidth:5.8,tree:1.65,industrial:.4}}[mapType];
+  const level={id:"generated-"+seedValue.toString(36),name:"Случайная арена",seed:seedValue,themeIndex:themeIndexForMapType(mapType),worldBounds:{min:-half,max:half},roads:[],terrainPatches:[],towers:[],buildings:[],trees:[],rocks:[],crates:[],fences:[],barrels:[],sandbags:[],barriers:[],containers:[],bunkers:[],wrecks:[],customModels:[]};
   const objects=[],roadHalf=Math.max(3.8,half*.038),spawnR=Math.max(15,half*.16),baseA={x:-half*.72,z:half*.72},baseB={x:half*.72,z:-half*.72};
   const axes=Array.from({length:roadCount},(_,i)=>roadCount===1?0:(i/(roadCount-1)*1.18-.59)*half);
   // Защищаем не только базы, но и все реальные точки возрождения обеих команд.
