@@ -24,21 +24,21 @@ test("front armor is thicker than side and rear armor", () => {
 });
 
 test("a direct hit on thick frontal armor can be non-penetrating", () => {
-  const result=resolve(tank(),36,0,1,impact(0,2.1,-2.62),90,.9);
+  const result=resolve(tank(),36,0,1,impact(0,1.5,-2.62),90,.9);
   assert.equal(result.zone,"front");
   assert.equal(result.kind,"non-penetration");
   assert.equal(result.module,null);
 });
 
 test("a high penetration shell penetrates the frontal plate", () => {
-  const result=resolve(tank(),36,0,1,impact(0,2.1,-2.62),180,.9);
+  const result=resolve(tank(),36,0,1,impact(0,1.5,-2.62),180,.9);
   assert.equal(result.zone,"front");
   assert.equal(result.kind,"penetration");
   assert.ok(result.damage>0);
 });
 
 test("an oblique hit on thick armor ricochets without hull damage", () => {
-  const result=resolve(tank(),36,.98,.2,impact(0,2.1,-2.62),180,.9);
+  const result=resolve(tank(),36,.98,.2,impact(0,1.5,-2.62),180,.9);
   assert.equal(result.kind,"ricochet");
   assert.equal(result.damage,0);
 });
@@ -68,8 +68,8 @@ test("penetrating an ammunition rack is classified as a catastrophic detonation"
 });
 
 test("critical penetrations increase damage and are distinct from ordinary penetrations", () => {
-  const critical=resolve(tank(),36,0,1,impact(0,2.1,-2.62),180,.01);
-  const normal=resolve(tank(),36,0,1,impact(0,2.1,-2.62),180,.9);
+  const critical=resolve(tank(),36,0,1,impact(0,1.5,-2.62),180,.01);
+  const normal=resolve(tank(),36,0,1,impact(0,1.5,-2.62),180,.9);
   assert.equal(critical.kind,"critical");
   assert.equal(critical.critical,true);
   assert.ok(critical.damage>normal.damage);
