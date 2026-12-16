@@ -116,3 +116,18 @@ test("cover candidate validation uses a single nearby obstacle set instead of re
   assert.match(source,/function blocked\(x,z,pad,obstacles=solids\)/);
   assert.match(source,/function rayObstacles\(x,z,dx,dz,limit,pad=0,height=1\.7,obstacles=solids\)/);
 });
+
+
+test("all damage-response AI searches use local obstacle sets for candidate checks", () => {
+  const retreat=source.slice(source.indexOf("function botRetreatPoint("),source.indexOf("function botGuardPoint("));
+  const guard=source.slice(source.indexOf("function botGuardPoint("),source.indexOf("function botFlankPoint("));
+  const reposition=source.slice(source.indexOf("function botRepositionPoint("),source.indexOf("function stepBot("));
+  assert.match(retreat,/const localSolids=solids\.filter/);
+  assert.match(retreat,/blocked\(x,z,2\.2,localSolids\)/);
+  assert.match(retreat,/clearLine\(\{x,z\},enemy,0,1\.9,localSolids\)/);
+  assert.match(guard,/const localSolids=solids\.filter/);
+  assert.match(guard,/blocked\(x,z,2\.2,localSolids\)/);
+  assert.match(reposition,/const localSolids=solids\.filter/);
+  assert.match(reposition,/blocked\(x,z,2\.2,localSolids\)/);
+  assert.match(reposition,/clearLine\(\{x,z\},other,0,1\.9,localSolids\)/);
+});
