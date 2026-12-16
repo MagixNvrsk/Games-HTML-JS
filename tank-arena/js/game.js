@@ -597,7 +597,7 @@ function roundSolid(x,z,r,h){solids.push({x,z,r,h,box:false})}
 function boxSolid(x,z,w,d,h){solids.push({x,z,w:w/2,d:d/2,h,box:true})}
 function tree(x,z,h,solid=true){
   const r=h*range(.225,.285),trunk=h*.04;
-  const mm=solid?new Mesh():props;
+  const mm=new Mesh();
   mm.tube([x,-.1,z],[x,h*.71,z],trunk*1.2,trunk*.57,7,pick(T.trunks));
   const base=pick(T.leaves);
   const lean=range(-.037,.037)*h;
@@ -622,11 +622,12 @@ function tree(x,z,h,solid=true){
     const so={x,z,r:Math.max(.28,trunk),h:h*.76,box:false,brk:o};solids.push(so);o.solid=so;
     mapObjects.push({type:"tree",x,z,r,brk:o})
   }else{
-    /* Декоративные деревья не мешают движению танка, но должны
-       останавливать снаряд, если их видимая крона пересекает траекторию. */
-    shotSolids.push({kind:"tree",x,z,r:r*1.05,h:h*1.03,yMin:0,box:false});
-    ambient.blob(x,z,r*1.2,r*1.2,.43);
-    mapObjects.push({type:"tree",x,z,r})
+    /* Дерево без коллизии движения всё равно остаётся отдельным
+       разрушаемым объектом: снаряд может попасть в его крону. */
+    const shadow=new Mesh();shadow.blob(x,z,r*1.2,r*1.2,.43);
+    const o={kind:"tree",x,z,h:h*.85,yMin:0,hp:2,rShot:Math.max(trunk*1.6,r*.7),alive:true,mesh:mm.done(),shadow:shadow.done()};
+    brk.push(o);
+    mapObjects.push({type:"tree",x,z,r,brk:o})
   }
 }
 function rock(x,z,r,h=r*.94,solid=true){
