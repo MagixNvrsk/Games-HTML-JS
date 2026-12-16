@@ -264,7 +264,10 @@ test("generated ponds are indexed and visibly drawn on the tactical map", () => 
   assert.match(gen,/if\(!level\.waterBodies\.length\)[\s\S]*?level\.waterBodies\.push/);
   const map=source.slice(source.indexOf("function makeMapBase("),source.indexOf("function rounded("));
   assert.match(map,/for\(const body of waterBodies\)/);
-  assert.match(map,/g\.arc\(body\.x,body\.z,radius,0,TAU\)/);
+  assert.match(map,/const shoreline=\[\]/);
+  assert.match(map,/waterRadiusAt\(angle,body\)/);
+  assert.match(map,/shoreline\.forEach\(\(p,i\)=>i\?g\.lineTo\(p\[0\],p\[1\]\):g\.moveTo\(p\[0\],p\[1\]\)\)/);
+  assert.doesNotMatch(map,/g\.arc\(body\.x,body\.z,radius,0,TAU\)/);
   assert.match(map,/for\(const bridge of bridges\)/);
   assert.match(map,/bridge\.style==="stone"/);
 });
