@@ -588,6 +588,11 @@ function configureTerrain(seedValue,half){
     terrainFeatures.push({x,z,r:half*(.17+next()*.09),h:.28+next()*.46});
   }
 }
+function shiftMeshY(mesh,offset,start=0){
+  if(!mesh||!offset)return;
+  for(let i=start+1;i<mesh.a.length;i+=9)mesh.a[i]+=offset
+}
+function terrainBaseAt(x,z){return terrainHeightAt(x,z)}
 function terrainHeightAt(x,z){
   let y=.105*sin(x*.031+z*.019)+.085*cos(z*.027-x*.023);
   for(const hill of terrainFeatures){
@@ -697,10 +702,10 @@ function makeGround(){
     hills.tube([x,y+h*.33,z],[x,y+h,z],h*.177,0,6,tint(col,1.13),false)
   }
 }
-function roundSolid(x,z,r,h){solids.push({x,z,r,h,box:false})}
-function boxSolid(x,z,w,d,h){solids.push({x,z,w:w/2,d:d/2,h,box:true})}
+function roundSolid(x,z,r,h,base=terrainBaseAt(x,z)){solids.push({x,z,r,h:base+h,yMin:base,box:false})}
+function boxSolid(x,z,w,d,h,base=terrainBaseAt(x,z)){solids.push({x,z,w:w/2,d:d/2,h:base+h,yMin:base,box:true})}
 function tree(x,z,h,solid=true){
-  const r=h*range(.225,.285),trunk=h*.04;
+  const base=terrainBaseAt(x,z),r=h*range(.225,.285),trunk=h*.04;
   const mm=new Mesh();
   mm.tube([x,-.1,z],[x,h*.71,z],trunk*1.2,trunk*.57,7,pick(T.trunks));
   const base=pick(T.leaves);
@@ -719,22 +724,24 @@ function tree(x,z,h,solid=true){
     mm.link(ring,mid,ax,az,col,.07);
     for(let i=0;i<n;i++)mm.tri(mid[i],mid[(i+1)%n],[ax+lean*.3,top,az],tint(col,range(.96,1.12)),[ring[i][0]-ax,0,ring[i][2]-az])
   }
+  shiftMeshY(mm,base);
   if(solid){
-    const shadow=new Mesh();shadow.blob(x,z,r*1.2,r*1.2,.43);
-    const o={kind:"tree",x,z,h:h*.85,yMin:0,hp:1,trunkRadius:Math.max(.28,trunk),trunkHeight:h*.76,rShot:Math.max(trunk*1.6,r*.7),alive:true,mesh:mm.done(),shadow:shadow.done()};
+    const shadow=new Mesh();shadow.blob(x,z,r*1.2,r*1.2,.43);shiftMeshY(shadow,base);
+    const o={kind:"tree",x,z,h:base+h*.85,yMin:base,hp:1,trunkRadius:Math.max(.28,trunk),trunkHeight:h*.76,rShot:Math.max(trunk*1.6,r*.7),alive:true,mesh:mm.done(),shadow:shadow.done()};
     brk.push(o);
-    const so={x,z,r:Math.max(.28,trunk),h:h*.76,box:false,brk:o};solids.push(so);o.solid=so;
+    const so={x,z,r:Math.max(.28,trunk),h:base+h*.76,yMin:base,box:false,brk:o};solids.push(so);o.solid=so;
     mapObjects.push({type:"tree",x,z,r,brk:o})
   }else{
     /* Дерево без коллизии движения всё равно остаётся отдельным
        разрушаемым объектом: снаряд может попасть в его крону. */
-    const shadow=new Mesh();shadow.blob(x,z,r*1.2,r*1.2,.43);
-    const o={kind:"tree",x,z,h:h*.85,yMin:0,hp:1,trunkRadius:Math.max(.28,trunk),trunkHeight:h*.76,rShot:Math.max(trunk*1.6,r*.7),alive:true,mesh:mm.done(),shadow:shadow.done()};
+    const shadow=new Mesh();shadow.blob(x,z,r*1.2,r*1.2,.43);shiftMeshY(shadow,base);
+    const o={kind:"tree",x,z,h:base+h*.85,yMin:base,hp:1,trunkRadius:Math.max(.28,trunk),trunkHeight:h*.76,rShot:Math.max(trunk*1.6,r*.7),alive:true,mesh:mm.done(),shadow:shadow.done()};
     brk.push(o);
     mapObjects.push({type:"tree",x,z,r,brk:o})
   }
 }
 function rock(x,z,r,h=r*.94,solid=true){
+  const base=terrainBaseAt(x,z),propsStart=props.a.length,ambientStart=ambient.a.length;
   const n=7,ang=rand()*TAU,rings=[],rz=r*range(.73,1.03);
   const base=pick(T.rocks);
   const skew=range(-.28,.28)*r;
@@ -750,9 +757,9 @@ function rock(x,z,r,h=r*.94,solid=true){
   props.link(rings[0],rings[1],x,z,tint(base,.85),.085);
   props.link(rings[1],rings[2],x,z,base,.09);
   for(let i=0;i<n;i++)props.tri(rings[2][i],rings[2][(i+1)%n],[x+skew,h*1.05,z],tint(base,range(1.03,1.18)),UP);
-  ambient.blob(x,z,r*1.38,r*1.25,.45);
-  if(solid)roundSolid(x,z,r*.88,h);
-  else shotSolids.push({x,z,r:r,h:h*1.05,box:false});
+  shiftMeshY(props,base,propsStart);shiftMeshY(ambient,base,ambientStart);
+  if(solid)roundSolid(x,z,r*.88,h,base);
+  else shotSolids.push({x,z,r:r,h:base+h*1.05,yMin:base,box:false});
   if(r>.55)mapObjects.push({type:"rock",x,z,r})
 }
 function rocks(x,z,r){
@@ -763,7 +770,7 @@ function rocks(x,z,r){
   }
 }
 function crate(x,z,size=1.85,base=0){
-  const s=size,b=s*.5,y=base+b,wood=pick([0xb77938,0xb88142,0xa87339]);
+  const ground=terrainBaseAt(x,z),objectBase=base+ground,s=size,b=s*.5,y=objectBase+b,wood=pick([0xb77938,0xb88142,0xa87339]);
   let host=null;
   if(base)host=solids.find(q=>q.box&&abs(q.x-x)<.4&&abs(q.z-z)<.4);
   const mm=new Mesh(),sm=new Mesh();
@@ -775,37 +782,39 @@ function crate(x,z,size=1.85,base=0){
     mm.box(x+i*b*.997,y+j*b*.91,z,.084,s*.126,s*.87,0xc68a46);
     mm.box(x+i*b*.86,base+s+.02,z+j*b*.86,.19,.07,.19,0x4b5350)
   }
+  shiftMeshY(sm,ground);shiftMeshY(mm,ground);
   for(let k of [-1,1]){
     mm.beam([x-b*.78,y-b*.76,z+k*(b+.039)],[x+b*.78,y+b*.76,z+k*(b+.039)],s*.115,.068,0xe0a75d);
     mm.beam([x+k*(b+.039),y-b*.76,z+b*.76],[x+k*(b+.039),y+b*.76,z-b*.76],s*.115,.068,0xd39b56)
   }
   if(!base){
     sm.blob(x,z,s,s,.5);
-    const o={kind:"crate",x,z,h:s,yMin:0,hp:1,rShot:s*.75+.3,alive:true,mesh:mm.done(),shadow:sm.done()};
+    const o={kind:"crate",x,z,h:objectBase+s,yMin:objectBase,hp:1,rShot:s*.75+.3,alive:true,mesh:mm.done(),shadow:sm.done()};
     brk.push(o);
-    const so={x,z,w:s/2,d:s/2,h:s,box:true,brk:o};solids.push(so);o.solid=so;
+    const so={x,z,w:s/2,d:s/2,h:objectBase+s,yMin:objectBase,box:true,brk:o};solids.push(so);o.solid=so;
     mapObjects.push({type:"crate",x,z,w:s,d:s,brk:o})
   }else if(host){
-    host.h=base+size;
-    const top={kind:"crate",x,z,h:base+size,yMin:base,hp:1,rShot:s*.75+.3,alive:true,mesh:mm.done(),shadow:null,stack:host.brk};
+    host.h=objectBase+size;
+    const top={kind:"crate",x,z,h:objectBase+size,yMin:objectBase,hp:1,rShot:s*.75+.3,alive:true,mesh:mm.done(),shadow:null,stack:host.brk};
     brk.push(top)
   }
 }
 function fence(x1,z1,x2,z2,n){
-  const mesh=new Mesh();let last=null;
+  const cx=(x1+x2)/2,cz=(z1+z2)/2,base=terrainBaseAt(cx,cz),mesh=new Mesh();let last=null;
   for(let i=0;i<=n;i++){
     const x=lerp(x1,x2,i/n),z=lerp(z1,z2,i/n),h=range(1.11,1.36),c=pick([0x996638,0x956039,0x82542e]);
     mesh.box(x,h/2,z,.22,h,.22,c);mesh.box(x,h+.022,z,.235,.045,.235,0xd1a16a);
     if(last)for(let y of [.43,.91])mesh.beam([last[0],y,last[1]],[x,y,z],.13,.16,0xb47b46);
     last=[x,z]
   }
-  const cx=(x1+x2)/2,cz=(z1+z2)/2,rx=Math.max(.55,hypot(x2-x1,z2-z1)/2+.22);
-  const o={kind:"fence",x:cx,z:cz,h:1.42,yMin:0,hp:2,rShot:rx,alive:true,mesh:mesh.done(),shadow:null};
-  brk.push(o);o.solid={x:cx,z:cz,w:Math.abs(x2-x1)/2+.22,d:Math.abs(z2-z1)/2+.22,h:1.42,box:true,brk:o};solids.push(o.solid);
+  shiftMeshY(mesh,base);
+  const rx=Math.max(.55,hypot(x2-x1,z2-z1)/2+.22);
+  const o={kind:"fence",x:cx,z:cz,h:base+1.42,yMin:base,hp:2,rShot:rx,alive:true,mesh:mesh.done(),shadow:null};
+  brk.push(o);o.solid={x:cx,z:cz,w:Math.abs(x2-x1)/2+.22,d:Math.abs(z2-z1)/2+.22,h:base+1.42,yMin:base,box:true,brk:o};solids.push(o.solid);
   mapObjects.push({type:"fence",x:cx,z:cz,r:rx,brk:o})
 }
 function building(x,z,w,d,h,roof=0x496070){
-  const b=w/2,l=d/2,wall=pick([0xb5aa88,0xb9b398,0xc1af8a,0xa49f85]);
+  const base=terrainBaseAt(x,z),propsStart=props.a.length,ambientStart=ambient.a.length,b=w/2,l=d/2,wall=pick([0xb5aa88,0xb9b398,0xc1af8a,0xa49f85]);
   props.box(x,h/2,z,w,h,d,wall);
   props.box(x,.45,z,w+.23,.9,d+.23,0x737e7c);
   for(let a of [-1,1]){
@@ -835,7 +844,8 @@ function building(x,z,w,d,h,roof=0x496070){
   props.box(x,h+2.01,z,.24,.15,d+1.4,0x354855);
   props.box(x-b*.6,h+1.1,z-d*.31,.75,2.6,.82,0x7b7466);
   props.box(x-b*.6,h+2.48,z-d*.31,.95,.22,1.02,0x4d5351);
-  boxSolid(x,z,w,d,h+1.55);ambient.blob(x,z,w*.93,d*.93,.61);
+  shiftMeshY(props,base,propsStart);shiftMeshY(ambient,base,ambientStart);
+  boxSolid(x,z,w,d,h+1.55,base);ambient.blob(x,z,w*.93,d*.93,.61);
   mapObjects.push({type:"house",x,z,w,d})
 }
 function makeFlag(team){
@@ -853,7 +863,7 @@ function makeFlag(team){
   return m.done()
 }
 function tower(x,z,team){
-  const wood=0x98683d,dark=0x60472e,l=1.88;
+  const base=terrainBaseAt(x,z),propsStart=props.a.length,ambientStart=ambient.a.length,wood=0x98683d,dark=0x60472e,l=1.88;
   for(let a of [-1,1])for(let b of [-1,1]){
     props.box(x+a*l,.52,z+b*l,.84,1.04,.84,0x858d87);
     props.beam([x+a*l,.56,z+b*l],[x+a*1.63,8.25,z+b*1.63],.37,.37,wood)
@@ -903,7 +913,8 @@ function tower(x,z,team){
   flags.push({x,z,y:15.94,team});
   for(let a of [-1,1])props.box(x+.49*a,4,z+1.97,.085,8,.1,0x594e37);
   for(let i=0;i<18;i++)props.box(x,.4+i*.43,z+2,.94,.082,.1,0xac8048);
-  boxSolid(x,z,4.2,4.2,12);ambient.blob(x,z,4.3,4.3,.5);mapObjects.push({type:"tower",x,z,w:5.5,d:5.5,team})
+  shiftMeshY(props,base,propsStart);shiftMeshY(ambient,base,ambientStart);
+  boxSolid(x,z,4.2,4.2,12,base);ambient.blob(x,z,4.3,4.3,.5);mapObjects.push({type:"tower",x,z,w:5.5,d:5.5,team})
 }
 function addTuft(x,z,size,flowers=false){
   const col=pick(T.tufts);
@@ -921,6 +932,8 @@ function addTuft(x,z,size,flowers=false){
 }
 
 function editorProp(type,x,z,r=3,base=0){
+ const ground=terrainBaseAt(x,z),propsStart=props.a.length,ambientStart=ambient.a.length;
+ base+=ground;
  const m=(type==="barrel"||type==="sandbag")?new Mesh():props;
  const palette={
   barrel:{body:0x9b5635,light:0xc27a4d,dark:0x49332b,metal:0x343d40,seam:0x49332b,paint:0xc27a4d},
@@ -1008,6 +1021,8 @@ function editorProp(type,x,z,r=3,base=0){
   m.beam([x-r*.77,1.13,z+r*.49],[x+r*.82,.42,z-r*.48],.14,.18,0x9a8064);
   m.box(x-r*.48,.94,z+r*.24,.32,.13,.18,dark);
  }
+ if(m===props)shiftMeshY(props,ground,propsStart);else shiftMeshY(m,ground);
+ shiftMeshY(ambient,ground,ambientStart);
  const dimensions={barrel:[r*1.5,r*1.5,1.64],sandbag:[r*2.2,r*1.75,2.0],barrier:[r*2.35,r*1.12,1.7],container:[r*2.5,r*1.1,2.9],bunker:[r*2.05,r*1.75,3.1],wreck:[r*2.1,r*1.1,1.45]}[type]||[r*1.7,r*1.5,1.7];
  if(type==="barrel"||type==="sandbag"){
   const radius=Math.max(dimensions[0],dimensions[1])*.48;
@@ -1025,7 +1040,7 @@ function renderCustomModel(entry){
  const mesh=new Mesh(),sc=clamp(Number(entry.scale)||1,.1,5),sy=clamp(Number(entry.height)||3,.2,30),ang=(Number(entry.rotation)||0)*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang),x0=Number(entry.x)||0,z0=Number(entry.z)||0,y0=Number(entry.elevation)||0;
  for(const b of model.boxes){const bx=Number(b.x)||0,by=Number(b.y)||0,bz=Number(b.z)||0,w=Number(b.w),h=Number(b.h),d=Number(b.d);if(![w,h,d].every(v=>Number.isFinite(v)&&v>0))continue;mesh.box(bx,by,bz,w,h,d,Number.isFinite(Number(b.color))?Number(b.color):parseInt(String(b.color||"#71818b").replace("#",""),16));}
  const a=mesh.a;for(let i=0;i<a.length;i+=9){const px=a[i],py=a[i+1],pz=a[i+2];a[i]=x0+(px*sc*c+pz*sc*s);a[i+1]=y0+py*sy/3;a[i+2]=z0+(-px*sc*s+pz*sc*c);const nx=a[i+3],ny=a[i+4],nz=a[i+5];a[i+3]=nx*c+nz*s;a[i+4]=ny;a[i+5]=-nx*s+nz*c;}
- for(let i=0;i<a.length;i++)props.a.push(a[i]);const radius=Math.max(1,Number(model.radius)||4)*sc;roundSolid(x0,z0,radius,sy);mapObjects.push({type:"custom-model",x:x0,z:z0,r:radius});
+ for(let i=0;i<a.length;i++)props.a.push(a[i]);const radius=Math.max(1,Number(model.radius)||4)*sc;roundSolid(x0,z0,radius,sy,y0);mapObjects.push({type:"custom-model",x:x0,z:z0,r:radius});
 }
 function makeWorld(){
   const level=validateLevel(currentLevel);
