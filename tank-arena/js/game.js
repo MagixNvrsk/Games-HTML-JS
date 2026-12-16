@@ -681,12 +681,24 @@ function terrainBlocksLine(a,b,height){
   }
   return false
 }
+function groundPerimeter(rows,N){
+  const edge=[];
+  for(let i=0;i<N;i++)edge.push(rows[0][i]);
+  for(let j=0;j<N;j++)edge.push(rows[j][N]);
+  for(let i=N;i>0;i--)edge.push(rows[N][i]);
+  for(let j=N;j>0;j--)edge.push(rows[j][0]);
+  return edge
+}
+function groundPerimeterRing(perimeter,half,offset=3){
+  const scale=(half+offset)/half;
+  return perimeter.map(p=>[p[0]*scale,-.6,p[2]*scale])
+}
 function makeGround(){
   const N=Math.max(34,Math.ceil(HALF*2/4)),size=HALF*2/N,rows=[];
   for(let j=0;j<=N;j++){
     let row=[];
     for(let i=0;i<=N;i++){
-      const x=(i-N/2)*size+range(-1.23,1.23),z=(j-N/2)*size+range(-1.23,1.23);
+      const x=i===0?-HALF:i===N?HALF:(i-N/2)*size+range(-1.23,1.23),z=j===0?-HALF:j===N?HALF:(j-N/2)*size+range(-1.23,1.23);
       row.push([x,terrainHeightAt(x,z),z])
     }
     rows.push(row)
@@ -694,6 +706,14 @@ function makeGround(){
   function grassCol(x,z){
     let f=.49+.22*sin(x*.126+z*.082)+.2*cos(z*.195-x*.08)+range(-.08,.08);
     return blend(T.g[0],T.g[1],clamp(f,0,1))
+  }
+  const perimeter=groundPerimeter(rows,N),outerRing=groundPerimeterRing(perimeter,HALF,3);
+  // Замыкаем край сетки грунта полосой до первого кольца фонового рельефа.
+  // Обе линии имеют одинаковую топологию, поэтому щели между краем карты и валом не возникают.
+  for(let i=0;i<perimeter.length;i++){
+    const j=(i+1)%perimeter.length,a=perimeter[i],b=perimeter[j],c=outerRing[j],d=outerRing[i];
+    const color=grassCol((a[0]+b[0])*.5,(a[2]+b[2])*.5);
+    ground.tri(a,b,c,color,UP);ground.tri(a,c,d,tint(color,.97),UP)
   }
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){
     let a=rows[j][i],b=rows[j][i+1],c=rows[j+1][i+1],d=rows[j+1][i];
@@ -766,14 +786,15 @@ function makeGround(){
   let ring=[];
   for(let level=0;level<4;level++){
     let r=[];
-    for(let i=0;i<88;i++){
-      let a=i*TAU/88,d=(HALF+3)/Math.max(abs(sin(a)),abs(cos(a)))+[0,10,25,40][level]+range(-1.5,1.5);
-      const y=level===0?-.6:level===1?range(1,4.5):level===2?range(5,12):range(6,18);
-      r.push([sin(a)*d,y,-cos(a)*d])
+    if(level===0)r=outerRing;
+    else for(const p of outerRing){
+      const offset=[0,10,25,40][level],scale=(HALF+3+offset)/(HALF+3),x=p[0]*scale,z=p[2]*scale;
+      const jitter=range(-1.5,1.5),len=hypot(x,z)||1,y=level===1?range(1,4.5):level===2?range(5,12):range(6,18);
+      r.push([x+x/len*jitter,y,z+z/len*jitter])
     }
     if(ring.length){
-      for(let i=0;i<88;i++){
-        let j=(i+1)%88,c=pick(T.hills);
+      for(let i=0;i<r.length;i++){
+        let j=(i+1)%r.length,c=pick(T.hills);
         hills.tri(ring[i],ring[j],r[j],c,UP);hills.tri(ring[i],r[j],r[i],tint(c,range(.92,1.06)),UP)
       }
     }
