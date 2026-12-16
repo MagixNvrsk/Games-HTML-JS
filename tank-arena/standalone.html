@@ -3740,7 +3740,7 @@ function generateRandomArena(half,seedOverride){
       for(const o of objects)clearance=Math.min(clearance,Math.hypot(x-o.x,z-o.z)-radius(o));
       if(clearance>bestClearance){bestClearance=clearance;site={x,z}}
     }
-    if(site&&bestClearance>reservedPondRadius+2){
+    if(site){
       const r=reservedPondRadius,shorePhase=rnd()*TAU;
       const shoreline=Array.from({length:40},(_,i)=>{const a=i*TAU/40;return clamp(1+.105*Math.sin(a*3+shorePhase)+.062*Math.cos(a*5-shorePhase*.7)+.028*Math.sin(a*9+shorePhase*1.4),.79,1.21)});
       level.waterBodies.push({x:site.x,z:site.z,r,depth:between(.78,1.05),shoreline,shoreType:choose(["cove","rocky","marsh","natural"])});
