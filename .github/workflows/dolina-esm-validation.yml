@@ -1,0 +1,30 @@
+name: Dolina ESM validation
+
+on:
+  push:
+    branches:
+      - Dolina-esm-refactor
+  pull_request:
+    branches:
+      - Dolina
+
+jobs:
+  build-and-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build browser bundle
+        run: node versions/final/scripts/build.mjs
+      - name: Verify generated bundle is committed
+        run: git diff --exit-code -- versions/final/src/app.js
+      - name: Check build script syntax
+        run: node --check versions/final/scripts/build.mjs
+      - name: Check ES module syntax
+        run: node --check --input-type=module < versions/final/src/app.js
+      - name: Verify browser entrypoint uses modules
+        run: grep -q '<script type="module" src="src/app.js"></script>' versions/final/index.html
