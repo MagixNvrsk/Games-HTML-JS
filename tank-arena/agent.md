@@ -742,3 +742,12 @@
 
 - GitHub Actions regression run `49947946429`: 149/149 tests passed, 0 failures; runtime syntax check passed. GitHub Pages run `49947944622`: build and deploy succeeded.
 - В `standalone.html` синхронизированы и третий script-блок, и полный встроенный CSS: ровно три script-блока, JS и CSS сверены на точное совпадение с `js/game.js` и `css/game.css`.
+
+## Последнее изменение — переключение видимости HUD (17.12.2026)
+
+- В `tank-arena/index.html` добавлена кнопка видимости интерфейса с двумя состояниями и SVG-иконками глаза.
+- В `js/game.js` добавлены `setHudVisible()`, обработчик кнопки и клавиша H. Скрытие HUD не отключает камеры, системные кнопки, меню настроек и мобильные кнопки управления.
+- В `css/game.css` добавлен режим `body.hud-hidden` для информационных панелей.
+- Добавлен `tests/hud-visibility.test.js`; `standalone.html` синхронизирован с HTML/CSS/runtime.
+- GitHub Actions run 49997969869 — success: syntax check и полный регрессионный набор прошли.
+- Ручная проверка браузера/телефона ещё не выполнена. Следующий шаг этапа 4: независимое управление камерой и проверка отсутствия перекрытия FPS-обзора.
