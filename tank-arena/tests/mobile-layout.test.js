@@ -9,7 +9,7 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const css = fs.readFileSync(path.join(root, "css/game.css"), "utf8");
 
 const start = game.indexOf("const MOBILE_LAYOUT_DEFAULTS=");
-const end = game.indexOf("\nfunction applyMobileLayout()", start);
+const end = game.indexOf(";\nconst MOBILE_LAYOUT=", start);
 assert.ok(start >= 0 && end > start, "mobile layout settings exist");
 const normalize = new Function(game.slice(start, end) + "; return normalizeMobileLayoutValue;")();
 
