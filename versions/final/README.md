@@ -58,3 +58,8 @@ node versions/final/scripts/build.mjs
 
 
 Подготовка потоков геометрии вынесена в `src/modules/core/geometry.js` и проверяется командой `node --test versions/final/tests/geometry.test.mjs`. Компиляция шейдеров и создание WebGL-программы изолированы в `src/modules/core/webgl-program.js`; создание и загрузка статических GPU-буферов — в `src/modules/core/webgl-buffer.js`. Получение WebGL-контекста вынесено в `src/modules/core/webgl-context.js` с сохранением 2D fallback. Тесты с mock WebGL context запускаются командами `node --test versions/final/tests/webgl-program.test.mjs` и `node --test versions/final/tests/webgl-buffer.test.mjs`, `node --test versions/final/tests/webgl-context.test.mjs`.
+
+
+### WebGL context lifecycle
+
+Добавлен тестируемый observer `src/modules/core/webgl-context-lifecycle.js` для событий потери и восстановления WebGL-контекста. Он управляет подписками и передаёт события callbacks, но пока не пересоздаёт GPU-ресурсы и намеренно не подключён к renderer до появления полного безопасного механизма восстановления. Проверка: `node --test versions/final/tests/webgl-context-lifecycle.test.mjs`.
