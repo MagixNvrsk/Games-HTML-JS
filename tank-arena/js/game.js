@@ -1947,7 +1947,7 @@ let state="menu",started=false,mode=2,opticActive=false,cameraLookActive=false,c
 let worldTime=0,realTime=0,look=0,shake=0,hurt=0,hurtAngle=0,hitMarker=0,killMarker=0,flash=0,shadowDirty=true;
 let mobile=matchMedia("(pointer:coarse)").matches;
 let playerContexts=[],primaryPlayerContext=null;
-let keys=Object.create(null),fireInput={fireInput.mouseDown:false,held:false,queued:0,gamepad:false},locked=false,joystick={x:0,y:0};
+let keys=Object.create(null),fireInput={mouseDown:false,held:false,queued:0,gamepad:false},locked=false,joystick={x:0,y:0};
 let padIdx=-1,padName="",padPrev=null,padMove={x:0,y:0},padLook={x:0,y:0};
 let padFocus=null,padNavAt=0,padNavDir=0;
 let pointer={x:W/2,y:H*.32,valid:false},drags=new Map(),stickID=null,fireID=null;
@@ -1955,7 +1955,7 @@ let pointer={x:W/2,y:H*.32,valid:false},drags=new Map(),stickID=null,fireID=null
    На этом шаге к нему привязан существующий одиночный ввод; второй контекст
    можно создать без разделения/перезаписи первого. */
 function createPlayerContext(tank,slot=1){
-  return {slot,tank,input:{keys:Object.create(null),move:{x:0,y:0},gamepadMove:{x:0,y:0},gamepadLook:{x:0,y:0},pointer:{x:W/2,y:H*.32,valid:false},fire:{fireInput.mouseDown:false,held:false,queued:0,gamepad:false}},camera:{look:0,yawOffset:0,pitchOffset:0,independent:false},hud:{visible:true}};
+  return {slot,tank,input:{keys:Object.create(null),move:{x:0,y:0},gamepadMove:{x:0,y:0},gamepadLook:{x:0,y:0},pointer:{x:W/2,y:H*.32,valid:false},fire:{mouseDown:false,held:false,queued:0,gamepad:false}},camera:{look:0,yawOffset:0,pitchOffset:0,independent:false},hud:{visible:true}};
 }
 function bindPrimaryPlayerContext(player){
   if(!player)return;
