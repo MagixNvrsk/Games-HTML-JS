@@ -50,7 +50,7 @@ function initRenderer(){
 }
 function pack(a){
  const {n,data}=createGeometryData(a),m={n};
- if(gl){m.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)}
+ if(gl){m.buffer=createStaticBuffer(gl,data)}
  else m.a=data;
  geometry.push(m);return m;
 }
