@@ -2231,13 +2231,54 @@ function createWorld(){
 }
 
 /* Управление и игровой процесс */
-const keys={},joy={x:0,y:0};
+const keys={},joy={x:0,y:0},gamepad={x:0,y:0,lookX:0,lookY:0,run:false};
+let gamepadPrev=[],gamepadConnected=false;
 let touchRun=false,jumpQueued=false,lookId=null,stickId=null,lookX=0,lookY=0,downX=0,downY=0;
 let particles=[],bannerTimer=0,wallTimer=0,ambientTimer=0,autoSave=0,helpedLock=false;
 function clearControls(){
  for(let k in keys)delete keys[k];
- joy.x=joy.y=0;stickId=null;lookId=null;touchRun=false;jumpQueued=false;
+ joy.x=joy.y=0;gamepad.x=gamepad.y=gamepad.lookX=gamepad.lookY=0;gamepad.run=false;stickId=null;lookId=null;touchRun=false;jumpQueued=false;
  $('knob').style.transform='';$('t-run').classList.remove('on');
+}
+function updateGamepad(){
+ const list=navigator.getGamepads?.();
+ let pad=null;
+ if(list)for(let i=0;i<list.length;i++){if(list[i]?.connected){pad=list[i];break}}
+ if(!pad){
+  gamepad.x=gamepad.y=gamepad.lookX=gamepad.lookY=0;gamepad.run=false;
+  gamepadPrev=[];gamepadConnected=false;return;
+ }
+ if(!gamepadConnected){gamepadConnected=true;if(active&&playing)toast('Геймпад подключён · управление готово',2200)}
+ const axis=v=>{v=Number(v)||0;const a=Math.abs(v);return a<.16?0:Math.sign(v)*Math.min(1,(a-.16)/.84)};
+ const b=pad.buttons||[],down=i=>!!(b[i]&&(b[i].pressed||b[i].value>.55));
+ const pressed=i=>down(i)&&!gamepadPrev[i];
+ gamepad.x=clamp(axis(pad.axes?.[0])+(down(15)?1:0)-(down(14)?1:0),-1,1);
+ gamepad.y=clamp(axis(pad.axes?.[1])+(down(13)?1:0)-(down(12)?1:0),-1,1);
+ gamepad.lookX=axis(pad.axes?.[2]);gamepad.lookY=axis(pad.axes?.[3]);
+ gamepad.run=down(4)||down(5)||down(7)||down(10);
+ if(active&&playing&&$('modal').hidden){
+  if(pressed(0))jumpQueued=true;       // A / крест: прыжок
+  if(pressed(2))use();                 // X / квадрат: действие
+  if(pressed(3))dropBread();           // Y / треугольник: хлеб
+  if(pressed(1))faceTarget();          // B / круг: цель
+  if(pressed(8))openMap(resume);       // View / Back: карта
+  if(pressed(9))pause();               // Menu / Start: пауза
+ }else if(active&&!$('modal').hidden){
+  const buttons=[...$('panel').querySelectorAll('button:not(:disabled)')].filter(el=>el.offsetParent!==null);
+  if(pressed(12)||pressed(13)){
+   if(buttons.length){
+    let idx=buttons.indexOf(document.activeElement);
+    idx=(idx<0?0:(idx+(pressed(13)?1:-1)+buttons.length)%buttons.length);
+    buttons[idx].focus();
+   }
+  }
+  if(pressed(0)){
+   const focused=$('panel').contains(document.activeElement)?document.activeElement:null;
+   if(focused?.tagName==='BUTTON')focused.click();else if(enterAction)enterAction();
+  }
+  if(pressed(1)){if(backAction)backAction();else closePanel()}
+ }
+ gamepadPrev=b.map(x=>!!(x&&(x.pressed||x.value>.55)));
 }
 function progress(msg){
  targetId='';persist();refreshHUD();toast(msg);
@@ -2368,11 +2409,11 @@ function faceTarget(){
 }
 function advancePlayer(dt){
  let p=player;
- p.yaw+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*dt*1.85;
- p.pitch=clamp(p.pitch+((keys.KeyI?1:0)-(keys.KeyK?1:0))*dt*1.4,-1.22,1.25);
- let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,iz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;
+ p.yaw+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*dt*1.85+gamepad.lookX*dt*2.35;
+ p.pitch=clamp(p.pitch+((keys.KeyI?1:0)-(keys.KeyK?1:0))*dt*1.4-gamepad.lookY*dt*1.7,-1.22,1.25);
+ let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x+gamepad.x,iz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y-gamepad.y;
  let len=hypot(ix,iz);if(len>1){ix/=len;iz/=len}
- const run=(keys.ShiftLeft||keys.ShiftRight||touchRun)&&len>.1&&!p.tired;
+ const run=(keys.ShiftLeft||keys.ShiftRight||touchRun||gamepad.run)&&len>.1&&!p.tired;
  if(run){p.stamina=Math.max(0,p.stamina-dt*(ride<0?17:7));if(p.stamina<=0)p.tired=true}
  else{p.stamina=Math.min(100,p.stamina+dt*(len>.1?10:18));if(p.stamina>24)p.tired=false}
  const wet=p.y<.01&&level!==4,sp=(ride<0?(run?9.8:5.55):vehicles[ride].kind==='horse'?(run?17:10.2):(run?19:11.8))*(wet?.54:1);
@@ -2785,6 +2826,7 @@ function openHelp(back=closePanel){
  <div><i class="key">B</i> Оставить хлеб</div><div><i class="key">Esc</i> Пауза или закрыть окно</div>
  <div><i class="key">M</i> Звук</div><div><i class="key">F</i> Во весь экран</div>
  </div>
+ <div class="help-block"><h3>Геймпад (Gamepad API)</h3><p>Левый стик или крестовина — движение; правый стик — обзор камеры. A / крест — прыжок; X / квадрат — действие и разговор; Y / треугольник — оставить хлеб; B / круг — повернуться к цели. LB / RB / RT / нажатие левого стика — бег или галоп. View / Back — карта и дневник; Start / Menu — пауза. В окнах A подтверждает выбранную кнопку, B возвращает назад.</p><p>Используется стандартная раскладка браузерного Gamepad API (Standard mapping).</p></div>
  <div class="help-block"><h3>На телефоне</h3><p>Передвигайтесь левым джойстиком. Ведите пальцем по свободной части экрана для обзора. Справа — действие, прыжок и переключатель бега. Нажмите на компас, чтобы повернуться к цели, или на хлеб, чтобы угостить гусей.</p></div>
  <div class="help-block"><h3>Три огонька</h3><p>В каждой долине есть шесть источников света. Возьмите любые три: фонарик на балконе мельницы, на скамье у колодца, в роще гусей или награды за три загадки. Принесите свет к центральному маяку. После этого поговорите с Элиасом за мостом и пройдите в северные ворота.</p></div>
  <div class="help-block"><h3>36 загадок</h3><p>Камень задаёт вопрос с тремя ответами. Круг статуй нужно обойти в правильном порядке — его знает хранитель. Третье испытание меняется: повторите мелодию, соедините путь луча, зажгите девять огней или уравновесьте весы. Каждая загадка даёт фонарик и 25 искр.</p>
@@ -3276,6 +3318,7 @@ function loop(now){
  requestAnimationFrame(loop);
  if(document.hidden)return;
  let dt=clamp((now-frameTime)/1000,0,.05);frameTime=now;
+ updateGamepad();
  if(!active){
   if(!reduceMotion&&now-lastCover>32&&$('modal').hidden){paintFx(now*.001);lastCover=now}
   return;
