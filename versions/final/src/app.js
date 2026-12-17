@@ -1,5 +1,6 @@
 import { PI, TAU, cos, sin, abs, hypot, clamp, mix, smooth, mod, diff } from './modules/core/math.js';
 import { createSaveStore } from './modules/core/save-store.js';
+import { SAVE_KEY, createBlankLevel, isCompatibleSave } from './modules/core/save-schema.js';
 
 (() => {
 'use strict';
@@ -204,13 +205,11 @@ const PAL=[
 const MECH=['Колокола ветра','Путь луча','Девять огней','Солнечные весы'];
 const BOOKS=['Погасшие маяки','Письма за горизонтом'];
 const groveNames=['Старый дуб','Древняя роща','Каменная арка','Пальмовая роща','Снежное иглу','Яблоневый сад','Лиловая роща','Роща у лагуны','Янтарный клён','Сад облаков','Синий кристалл','Золотая яблоня'];
-function blank(){return {started:false,lam:0,puz:0,page:0,coins:0,pet:0,hp:3,food:2,step:0,met:false,fire:false,watch:false,done:false,reveal:false,doors:0,time:0,pos:null,vehicles:null,tries:0}}
-function fresh(){return {version:4,seed:makeSeed(),current:0,sound:true,levels:CH.map(blank),ending:''}}
-const SAVE='valleys.dawn.letters.v4';
+function fresh(){return {version:4,seed:makeSeed(),current:0,sound:true,levels:CH.map(createBlankLevel),ending:''}}
 const saveStore=createSaveStore({
  getStorage:()=>window.localStorage,
- key:SAVE,
- validate:s=>!!(s&&s.version===4&&Array.isArray(s.levels)&&s.levels.length===12)
+ key:SAVE_KEY,
+ validate:isCompatibleSave
 });
 let save=saveStore.read(fresh),storageOK=saveStore.available;
 let level=clamp(save.current|0,0,11),D=save.levels[level],C=CH[level],B=PAL[level];
