@@ -8,6 +8,7 @@ function mockGL({ create = true, uploadError = null } = {}) {
   const gl = {
     ARRAY_BUFFER: 34962,
     STATIC_DRAW: 35044,
+    STREAM_DRAW: 35040,
     createBuffer: () => { calls.push(['createBuffer']); return create ? buffer : null; },
     bindBuffer: (target, value) => calls.push(['bindBuffer', target, value]),
     bufferData: (target, data, usage) => {
