@@ -1965,7 +1965,7 @@ let pointer={x:W/2,y:H*.32,valid:false},drags=new Map(),stickID=null,fireID=null
    На этом шаге к нему привязан существующий одиночный ввод; второй контекст
    можно создать без разделения/перезаписи первого. */
 function createPlayerContext(tank,slot=1){
-  return {slot,tank,input:{keys:Object.create(null),move:{x:0,y:0},gamepadMove:{x:0,y:0},gamepadLook:{x:0,y:0},pointer:{x:W/2,y:H*.32,valid:false},fire:{mouseDown:false,held:false,queued:0,gamepad:false}},camera:{look:0,yawOffset:0,pitchOffset:0,independent:false},hud:{visible:true,flash:0,shake:0,hitMarker:0,killMarker:0,hurt:0,hurtAngle:0}};
+  return {slot,tank,input:{keys:Object.create(null),move:{x:0,y:0},gamepadMove:{x:0,y:0},gamepadLook:{x:0,y:0},pointer:{x:W/2,y:H*.32,valid:false},fire:{mouseDown:false,held:false,queued:0,gamepad:false}},camera:{look:0,yawOffset:0,pitchOffset:0,independent:false},hud:{visible:true,flash:0,shake:0,hitMarker:0,killMarker:0,hurt:0,hurtAngle:0,notice:"",noticeUntil:0}};
 }
 function bindPrimaryPlayerContext(player){
   if(!player)return;
@@ -2042,6 +2042,12 @@ function clearInput(){
   drags.clear();stickID=fireID=null;
   $("stickKnob").style.transform="translate(0,0)";$("fireButton").classList.remove("pressed")
 }
+function playerContextForTank(tank){return playerContexts.find(player=>player.tank===tank)||null}
+function announcePlayer(player,text,duration=1.6){
+  if(!player)return;
+  player.hud.notice=text;player.hud.noticeUntil=realTime+duration;
+  if(player===primaryPlayerContext)announce(text,duration)
+}
 function announce(text,duration=1.6){
   $("notice").textContent=text;$("notice").classList.add("show");noticeUntil=realTime+duration
 }
@@ -2087,7 +2093,9 @@ function respawnTank(t){
   t.engineDisabled=t.trackDisabled=t.turretDisabled=t.criticalUntil=0;t.damageFx={engine:0,track:0,turret:0};t.ammoDetonated=false;
   t.gun=t.body=bearing(t.x,t.z,0,0);t.cd=t===me?.15:range(.66,1.9)*(t.stats?.reload||1);t.think=0;t.target=null;t.pathTime=0;t.lastHit=-100;
   pushOut(t);
-  if(t===me){look=0;shake=hurt=0;pointer.valid=false;announce("Защита после возрождения",1.7);soundFx("start",.55)}
+  const owner=playerContextForTank(t);
+  if(owner){owner.input.fire.queued=0;owner.input.fire.mouseDown=false;owner.input.fire.held=false;owner.input.pointer.valid=false;owner.hud.lookReset=true;owner.hud.shake=owner.hud.hurt=0;owner.hud.hitMarker=owner.hud.killMarker=0;announcePlayer(owner,"Защита после возрождения",1.7)}
+  if(t===me){look=0;shake=hurt=0;pointer.valid=false;soundFx("start",.55)}
 }
 function burst(x,y,z,scale,large=false){
   let count=large?22:9;
@@ -2144,6 +2152,7 @@ function emitDamageEffects(t,dt){
 }
 function hitTank(t,by,amount,shotX=0,shotZ=0,impact={}){
   if(!t.alive||t.inv>0)return null;
+  const victimPlayer=playerContextForTank(t),attackerPlayer=playerContextForTank(by);
   const result=resolveTankImpact(t,amount,shotX,shotZ,impact,impact.penetration||118,rand());
   t.lastHit=worldTime;t.flash=.14;
   let dealt=Math.min(t.hp,result.damage||0);t.hp-=dealt;by.damage+=dealt;
@@ -2157,22 +2166,30 @@ function hitTank(t,by,amount,shotX=0,shotZ=0,impact={}){
   else soundFx("hit",.78);
   const label=result.kind==="ricochet"?"РИКОШЕТ":result.kind==="non-penetration"?"НЕПРОБИТИЕ":result.module==="ammo"?"БОЕКОМПЛЕКТ!":result.module==="engine"?"ДВИГАТЕЛЬ":result.module==="track"?"ГУСЕНИЦА":result.module==="turret"?"БАШНЯ":result.critical?"КРИТИЧЕСКОЕ ПРОБИТИЕ":"ПРОБИТИЕ";
   const zoneLabel={front:"лоб",side:"борт",rear:"корма",turret:"башня",roof:"крыша",track:"гусеница",engine:"двигатель",ammo:"боекомплект"}[result.zone]||"броня";
-  if(t===me){
-    hurt=result.kind==="ricochet"?.25:.85;shake=Math.max(shake,result.kind==="ricochet"?.1:.26);hurtAngle=bearing(t.x,t.z,by.x,by.z);
-    if(result.module)announce(label+" · "+zoneLabel,1.25)
+  if(victimPlayer){
+    victimPlayer.hud.hurt=result.kind==="ricochet"?.25:.85;victimPlayer.hud.shake=Math.max(victimPlayer.hud.shake,result.kind==="ricochet"?.1:.26);victimPlayer.hud.hurtAngle=bearing(t.x,t.z,by.x,by.z);
+    if(result.module)announcePlayer(victimPlayer,label+" · "+zoneLabel,1.25)
+  }
+  if(t===me){hurt=victimPlayer?.hud.hurt??(result.kind==="ricochet"?.25:.85);shake=Math.max(shake,victimPlayer?.hud.shake||0);hurtAngle=bearing(t.x,t.z,by.x,by.z)}
+  if(attackerPlayer){
+    attackerPlayer.hud.hitMarker=.25;
+    const markerText=result.kind==="ricochet"?"РИКОШЕТ":result.kind==="non-penetration"?"НЕ ПРОБИЛ":result.module==="ammo"?"БОЕКОМПЛЕКТ":result.critical?"КРИТ!":"ПРОБИТИЕ";
+    attackerPlayer.hud.hitText=markerText;
   }
   if(by===me){
     hitMarker=.25;
-    const text=result.kind==="ricochet"?"РИКОШЕТ":result.kind==="non-penetration"?"НЕ ПРОБИЛ":result.module==="ammo"?"БОЕКОМПЛЕКТ":result.critical?"КРИТ!":"ПРОБИТИЕ";
-    floaters.push({x:t.x,z:t.z,y:3.7,age:0,life:1.05,text:text+(dealt>0?" −"+Math.round(dealt):"")})
+    const markerText=result.kind==="ricochet"?"РИКОШЕТ":result.kind==="non-penetration"?"НЕ ПРОБИЛ":result.module==="ammo"?"БОЕКОМПЛЕКТ":result.critical?"КРИТ!":"ПРОБИТИЕ";
+    floaters.push({x:t.x,z:t.z,y:3.7,age:0,life:1.05,text:markerText+(dealt>0?" −"+Math.round(dealt):"")})
   }
   if(t.hp<=0){
     t.hp=0;t.alive=false;t.dead=3.6;t.deaths++;t.speed=0;by.kills++;scores[by.team]++;scorePop(by.team);addFeed(by,t);
     if(!t.ammoDetonated)burst(t.x,1.6,t.z,1.55,true);
-    const distance=hypot(t.x-me.x,t.z-me.z);
+    const distance=hypot(t.x-by.x,t.z-by.z);
     soundFx("explode",clamp(1-distance/73,.14,1));
-    if(distance<15)shake=.38;
-    if(by===me){killMarker=.52;soundFx("kill");announce(t.ammoDetonated?"БОЕКОМПЛЕКТ ВЗОРВАН · +1":"Танк уничтожен  +1",1.6)}
+    if(distance<15&&attackerPlayer)attackerPlayer.hud.shake=Math.max(attackerPlayer.hud.shake,.38);
+    if(attackerPlayer){attackerPlayer.hud.killMarker=.52;announcePlayer(attackerPlayer,t.ammoDetonated?"БОЕКОМПЛЕКТ ВЗОРВАН · +1":"Танк уничтожен  +1",1.6)}
+    if(by===me){killMarker=.52;soundFx("kill");}
+    if(victimPlayer){victimPlayer.input.fire.queued=0;victimPlayer.input.fire.mouseDown=false;victimPlayer.input.fire.held=false;victimPlayer.input.pointer.valid=false}
     if(t===me){fireInput.queued=0;fireInput.mouseDown=false;look=0}
     if(scores[by.team]>=GOAL)endMatch()
   }
