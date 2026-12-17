@@ -52,7 +52,7 @@ test("local player contexts isolate keyboard, movement, gamepad and pointer stat
 
 test("two player contexts do not share any mutable input, camera or HUD state", () => {
   const start = game.indexOf("function createPlayerContext(");
-  const end = game.indexOf("\\nfunction bindPrimaryPlayerContext", start);
+  const end = game.indexOf("\nfunction bindPrimaryPlayerContext", start);
   assert.ok(start >= 0 && end > start, "player context factory can be isolated");
   const createPlayerContext = new Function("W", "H", game.slice(start, end) + "; return createPlayerContext;")(1280, 720);
   const first = createPlayerContext({ id: 1 }, 1);
