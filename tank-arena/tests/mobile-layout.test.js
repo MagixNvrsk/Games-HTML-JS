@@ -43,6 +43,8 @@ test("settings expose six independent sliders and a reset action", () => {
 test("touch control geometry uses configurable size and offsets while keeping aim zone clear", () => {
   assert.match(css, /width:var\(--ta-joystick-size,132px\);height:var\(--ta-joystick-size,132px\)/);
   assert.match(css, /width:var\(--ta-fire-size,100px\);height:var\(--ta-fire-size,100px\)/);
+  assert.match(css, /#stickKnob\{width:41%;height:41%/);
+  assert.match(css, /#fireButton \.icon\{width:52%;height:52%/);
   assert.match(css, /var\(--ta-joystick-x, 7px\)/);
   assert.match(css, /var\(--ta-fire-y, 18px\)/);
   assert.match(css, /max\(128px, var\(--ta-fire-y, 0px\) \+ var\(--ta-fire-size, 100px\) \+ 28px\)/);
@@ -50,6 +52,13 @@ test("touch control geometry uses configurable size and offsets while keeping ai
   assert.match(html, /id="fireButton"/);
 });
 
-test("standalone will be kept in sync with production game runtime", () => {
-  assert.match(game, /function resetMobileLayout\(\)/);
+test("standalone embeds the exact production CSS and JavaScript runtime", () => {
+  const standalone = fs.readFileSync(path.join(root, "standalone.html"), "utf8");
+  const scripts = [...standalone.matchAll(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi)];
+  assert.equal(scripts.length, 3);
+  const runtime = scripts[2][0].slice(scripts[2][0].indexOf(">") + 1, scripts[2][0].lastIndexOf("</script>")).trim();
+  const styleStart = standalone.indexOf("<style>");
+  const styleEnd = standalone.indexOf("</style>", styleStart);
+  assert.equal(standalone.slice(styleStart + 7, styleEnd), css);
+  assert.equal(runtime, game.trim());
 });
