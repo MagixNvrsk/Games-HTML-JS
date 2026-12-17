@@ -151,7 +151,7 @@ kbd{font-family:Arial,sans-serif;font-size:11px;font-weight:800;display:inline-f
 #stickKnob{width:41%;height:41%;border-radius:50%;border:2px solid #ffffffb0;background:#edf7ff56;box-shadow:0 4px 10px #12202e50;z-index:1}
 #fireButton{right:calc(var(--edge) + var(--ta-fire-x, 12px));width:var(--ta-fire-size,100px);height:var(--ta-fire-size,100px);bottom:calc(var(--edge) + var(--ta-fire-y, 18px));background:#ffca269c;border:3px solid #ffe58ae6;box-shadow:0 4px 16px #09142160,inset 0 0 30px #e8a11391}
 #fireButton:active,#fireButton.pressed{transform:scale(.94);background:#ffdb4edb}
-#fireButton .icon{width:52%;height:52px;stroke-width:1.6;filter:drop-shadow(0 2px 3px #4032136a)}
+#fireButton .icon{width:52%;height:52%;stroke-width:1.6;filter:drop-shadow(0 2px 3px #4032136a)}
 .touch #controlsHint{display:none}
 .touch #touchHint{display:flex}
 .touch.playing #mobileControls{display:block}
