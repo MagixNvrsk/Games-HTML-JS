@@ -387,3 +387,12 @@ body.editor-preview #world:active{cursor:grabbing}
 .sensitivityControl output{min-width:48px;color:#ffdc52;text-align:right;font-variant-numeric:tabular-nums}
 .sensitivityControl input{display:block;width:100%;margin:12px 0 5px;accent-color:#ffcf30;cursor:pointer;touch-action:pan-y}
 .sensitivityControl small{display:block;color:#9eb2c3;font-size:10px;font-weight:500;line-height:1.4}
+
+
+/* Отдельная сенсорная зона наведения башни справа от центра экрана. */
+#aimPad{position:absolute;z-index:1;top:22%;right:0;bottom:calc(var(--edge) + 128px);width:54%;display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;border-left:1px dashed #ffffff20;border-radius:20px 0 0 20px;background:linear-gradient(90deg,#ffffff00,#ffffff08);color:#ffffff42;font-size:9px;font-weight:900;letter-spacing:1.2px;text-align:center;user-select:none}
+#aimPad span{max-width:145px;padding:8px 12px;border:1px solid #ffffff16;border-radius:20px;background:#07152235}
+#aimPad:active{background:linear-gradient(90deg,#ffffff00,#ffffff12)}
+#fireButton{z-index:2}
+@media(max-height:550px) and (orientation:landscape){#aimPad{top:18%;bottom:calc(var(--edge) + 88px);width:50%}#aimPad span{font-size:8px}}
+@media(max-width:600px) and (orientation:portrait){#aimPad{top:24%;width:52%}}
