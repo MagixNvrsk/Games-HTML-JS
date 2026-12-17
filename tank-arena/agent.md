@@ -834,3 +834,15 @@
 - standalone.html synced with js/game.js; 3 inline scripts, runtime exact match.
 - Физическая проверка двух контроллеров и reconnect-сценариев ещё не выполнялась. Split-screen и активный матч P2 пока не реализованы.
 
+
+
+### Viewport-aware rendering / подготовка split-screen (17.12.2026)
+
+- `normalizeViewport(viewport)` задаёт единый контракт области рендеринга и проверяет положительные размеры.
+- `makeCamera(..., viewport)` теперь использует aspect ratio и высоту указанной области; `project()` учитывает смещение и локальный центр viewport. Без аргумента используется весь canvas.
+- WebGL backend принимает viewport восьмым аргументом `render()`, выставляет scissor/viewport с преобразованием Y из координат canvas в OpenGL, очищает только выбранный прямоугольник и выключает scissor по завершении.
+- Software backend создаёт буфер по размеру viewport и выполняет `putImageData(image, x, y)`; он не должен перезаписывать пиксели вне переданной области.
+- `renderWorld()` передаёт `camera.viewport`. Текущий вызов использует full-canvas viewport, поэтому одиночный режим не меняет внешний вид.
+- `standalone.html` синхронизирован с `js/game.js`: ровно три inline script-блока, третий совпадает с runtime.
+- Важно: это только renderer/camera foundation. Контекст P2 ещё не создаёт второй танк в матче, нет второго HUD, независимого цикла рендера и включённого split-screen. Не заявлять локальную дуэль как готовую.
+- Следом: тесты viewport-контракта; затем отдельные render contexts для двух игроков и split HUD; после этого browser/manual проверка WebGL и software fallback.
