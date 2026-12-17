@@ -3082,6 +3082,7 @@ function syncUI(){
   cameraButtons.forEach((b,i)=>{b.classList.toggle("active",i===mode);b.setAttribute("aria-pressed",String(i===mode))});
   const opticButton=$("opticButton");if(opticButton){opticButton.disabled=mode!==2||cameraLookActive;opticButton.classList.toggle("active",opticActive&&mode===2);opticButton.setAttribute("aria-pressed",String(opticActive&&mode===2));opticButton.title=mode===2?"Оптика 2,4× (V)":"Оптика доступна в режиме от первого лица"}
   const cameraLookButton=$("cameraLookButton");if(cameraLookButton){cameraLookButton.disabled=mode===0;cameraLookButton.classList.toggle("active",cameraLookActive);cameraLookButton.setAttribute("aria-pressed",String(cameraLookActive));cameraLookButton.title=mode===0?"Обзор доступен в 3D и FPS":cameraLookActive?"Обзор камеры включён (B)":"Независимый обзор камеры (B)"}
+  const aimPad=$("aimPad");if(aimPad){const label=cameraLookActive?"СВАЙП ДЛЯ ОБЗОРА КАМЕРЫ":"СВАЙП ДЛЯ ПОВОРОТА БАШНИ";aimPad.setAttribute("aria-label",label);const hint=aimPad.querySelector("span");if(hint)hint.textContent=label}
   updateMotor()
 }
 function tryLock(){
