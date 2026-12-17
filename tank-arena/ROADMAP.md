@@ -936,3 +936,13 @@
 - [ ] Создание P2 в resetMatch() и полноценный локальный матч только после выполнения предыдущих пунктов.
 
 GitHub Pages run 50060832252 — success.
+
+
+### Физические viewport в обоих renderer — 17.12.2026
+
+- [x] WebGL: CSS viewport масштабируется в физические пиксели canvas перед scissor/viewport.
+- [x] Software: ImageData создаётся в физических размерах viewport и ставится в физическую позицию canvas; локальные координаты rasterizer сохранены.
+- [x] Добавлен тест на использование physical viewport adapter в обоих renderer.
+- [x] Встроенный runtime standalone.html синхронизирован.
+- [ ] Regression workflow и Pages deployment после коммитов ожидают проверки.
+- [ ] Визуальная проверка software fallback и независимые 2D HUD/effects остаются следующими задачами; P2 пока не включать.
