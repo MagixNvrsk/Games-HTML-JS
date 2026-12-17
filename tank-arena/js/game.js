@@ -3046,6 +3046,18 @@ function updateHUD(force=false){
   if(!me.alive)$("respawnTime").textContent=Math.ceil(me.dead);
   if(realTime>noticeUntil)$("notice").classList.remove("show")
 }
+/* Переключение HUD: управление и мобильные кнопки остаются доступны. */
+let hudVisible=true;
+function setHudVisible(visible){
+  hudVisible=!!visible;
+  document.body.classList.toggle("hud-hidden",!hudVisible);
+  const button=$("hudToggleButton");
+  if(button){
+    const label=hudVisible?"Скрыть интерфейс":"Показать интерфейс";
+    button.title=label;button.setAttribute("aria-label",label);
+    $("hudToggleUse").setAttribute("href",hudVisible?"#i-eye-off":"#i-eye")
+  }
+}
 /* Интерфейс, управление и состояния матча. */
 function syncUI(){
   document.body.classList.toggle("touch",mobile);
@@ -3445,6 +3457,7 @@ function endMatch(){
 $("start").onclick=startMatch;
 cameraButtons.forEach(b=>b.onclick=()=>{if(state==="menu"||state==="run")changeMode(Number(b.dataset.mode))});
 $("pauseButton").onclick=()=>showPanel(started?"pause":"help");
+$("hudToggleButton").onclick=()=>setHudVisible(!hudVisible);
 $("miniFrame").onclick=()=>showPanel("map");
 $("overlay").addEventListener("click",e=>{if(e.target===$("overlay")&&state!=="end")closePanel()});
 $("soundButton").onclick=()=>{
@@ -3482,7 +3495,7 @@ window.addEventListener("keydown",e=>{
   if(editorPreview){const k=e.code,step=(e.shiftKey?2:1)*editorCamera.speed;let used=true;const fx=sin(editorCamera.yaw),fz=-cos(editorCamera.yaw),rx=cos(editorCamera.yaw),rz=sin(editorCamera.yaw);if(k==="KeyW"){editorCamera.x+=fx*step;editorCamera.z+=fz*step}else if(k==="KeyS"){editorCamera.x-=fx*step;editorCamera.z-=fz*step}else if(k==="KeyA"){editorCamera.x-=rx*step;editorCamera.z-=rz*step}else if(k==="KeyD"){editorCamera.x+=rx*step;editorCamera.z+=rz*step}else if(k==="KeyQ")editorCamera.y=Math.max(2,editorCamera.y-step);else if(k==="KeyE")editorCamera.y=Math.min(HALF*1.8,editorCamera.y+step);else if(k==="ArrowLeft")editorCamera.yaw-=.075;else if(k==="ArrowRight")editorCamera.yaw+=.075;else if(k==="ArrowUp")editorCamera.pitch=clamp(editorCamera.pitch+.045,-1.35,.35);else if(k==="ArrowDown")editorCamera.pitch=clamp(editorCamera.pitch-.045,-1.35,.35);else used=false;if(used){e.preventDefault();e.stopImmediatePropagation()}return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.code;
-  if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyW","KeyS","KeyA","KeyD","KeyC","KeyM","KeyP","Digit1","Digit2","Digit3","Enter"].includes(k))e.preventDefault();
+  if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyW","KeyS","KeyA","KeyD","KeyC","KeyH","KeyM","KeyP","Digit1","Digit2","Digit3","Enter"].includes(k))e.preventDefault();
   if(!e.repeat){
     if(k==="Escape"||k==="KeyP"){
       if(state==="run")showPanel("pause");
@@ -3497,6 +3510,7 @@ window.addEventListener("keydown",e=>{
       if(state==="pause"||state==="map"){closePanel();return}
     }
     if(state==="run"||state==="menu"){
+      if(k==="KeyH"){setHudVisible(!hudVisible);return}
       if(k==="KeyC"){changeMode((mode+1)%3);return}
       if(k==="Digit1"||k==="Digit2"||k==="Digit3"){changeMode(Number(k.slice(-1))-1);return}
     }
