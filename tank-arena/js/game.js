@@ -2387,7 +2387,7 @@ function stepPlayer(dt){
       /* В 3D корпус и башня управляются независимо. */
       const hullTurn=clamp(horizontal+joystick.x+padMove.x,-1,1);
       if(hullTurn)t.body=wrap(t.body+hullTurn*dt*1.72);
-      if(arrow)t.gun=wrap(t.gun+arrow*dt*2.26*CONTROL_SETTINGS.turret);
+      if(arrow){if(cameraLookActive)turnCameraLook(arrow*dt*420,0);else t.gun=wrap(t.gun+arrow*dt*2.26*CONTROL_SETTINGS.turret)}
     }
     forward=clamp(forward-joystick.y-padMove.y,-1,1);
     targetSpeed=forward*(forward>=0?CONFIG.playerForwardSpeed*(t.stats?.speed||1):CONFIG.playerReverseSpeed*(t.stats?.reverse||1));
@@ -2805,7 +2805,7 @@ function currentCamera(){
     const ray=rayObstacles(me.x,me.z,-sin(yaw),cos(yaw),d+.5,.25,5.1);
     d=clamp(ray-.5,5.1,d);
     let y=terrainHeightAt(me.x,me.z)+(me.alive?3.06+d*.306:9);
-    let p=-Math.atan2(y-1.38,d+17)+look*.66;
+    let p=-Math.atan2(y-1.38,d+17)+look*.66+cameraPitchOffset;
     if(d<10)p-=.022*(10-d);
     return makeCamera([me.x-sin(yaw)*d,y+bob*.045*sin(worldTime*10),me.z+cos(yaw)*d],yaw,p,false,tangent)
   }
@@ -3081,7 +3081,7 @@ function syncUI(){
   view.style.cursor=state==="run"?(mode===0?"none":locked?"none":"crosshair"):"default";
   cameraButtons.forEach((b,i)=>{b.classList.toggle("active",i===mode);b.setAttribute("aria-pressed",String(i===mode))});
   const opticButton=$("opticButton");if(opticButton){opticButton.disabled=mode!==2||cameraLookActive;opticButton.classList.toggle("active",opticActive&&mode===2);opticButton.setAttribute("aria-pressed",String(opticActive&&mode===2));opticButton.title=mode===2?"Оптика 2,4× (V)":"Оптика доступна в режиме от первого лица"}
-  const cameraLookButton=$("cameraLookButton");if(cameraLookButton){cameraLookButton.classList.toggle("active",cameraLookActive);cameraLookButton.setAttribute("aria-pressed",String(cameraLookActive));cameraLookButton.title=cameraLookActive?"Обзор камеры включён (B)":"Независимый обзор камеры (B)"}
+  const cameraLookButton=$("cameraLookButton");if(cameraLookButton){cameraLookButton.disabled=mode===0;cameraLookButton.classList.toggle("active",cameraLookActive);cameraLookButton.setAttribute("aria-pressed",String(cameraLookActive));cameraLookButton.title=mode===0?"Обзор доступен в 3D и FPS":cameraLookActive?"Обзор камеры включён (B)":"Независимый обзор камеры (B)"}
   updateMotor()
 }
 function tryLock(){
@@ -3094,6 +3094,7 @@ function exitLock(){
   if(document.pointerLockElement&&document.exitPointerLock)try{document.exitPointerLock()}catch(e){}
 }
 function toggleCameraLook(force){
+  if(mode===0)return;
   cameraLookActive=typeof force==="boolean"?force:!cameraLookActive;
   if(cameraLookActive)opticActive=false;
   syncUI();soundFx("click")
