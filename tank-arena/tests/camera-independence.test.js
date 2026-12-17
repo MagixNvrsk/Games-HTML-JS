@@ -20,6 +20,7 @@ test("independent camera look has its own yaw and pitch without changing turret 
   assert.match(css, /\.cam\.cameraLook\.active/);
   assert.match(game, /СВАЙП ДЛЯ ОБЗОРА КАМЕРЫ/);
   assert.match(game, /aimPad\.setAttribute\("aria-label",label\)/);
+  assert.match(game, /const hint=aimPad\.querySelector\("span"\);if\(hint\)hint\.textContent=label/);
 });
 
 test("camera look hides misleading reticle and optic overlays and resets on camera changes", () => {
