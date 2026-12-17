@@ -1948,7 +1948,7 @@ let worldTime=0,realTime=0,look=0,shake=0,hurt=0,hurtAngle=0,hitMarker=0,killMar
 let mobile=matchMedia("(pointer:coarse)").matches;
 let playerContexts=[],primaryPlayerContext=null;
 let keys=Object.create(null),fireInput={mouseDown:false,held:false,queued:0,gamepad:false},locked=false,joystick={x:0,y:0};
-let padIdx=-1,padName="",padPrev=null,padMove={x:0,y:0},padLook={x:0,y:0};
+let padIdx=-1,pad2Idx=-1,padName="",padPrev=null,padMove={x:0,y:0},padLook={x:0,y:0};
 let padFocus=null,padNavAt=0,padNavDir=0;
 let pointer={x:W/2,y:H*.32,valid:false},drags=new Map(),stickID=null,fireID=null;
 /* Каждый локальный игрок получает изолированное состояние ввода, камеры и HUD.
@@ -3677,6 +3677,27 @@ function pollPad(){
   if(press(8)&&(state==="run"||state==="menu"))showPanel("map");
   padPrev=bt
 }
+function pollSecondaryPad(){
+  if(editorPreview)return;
+  const player=playerContexts.find(item=>item.slot===2);
+  if(!player){pad2Idx=-1;return}
+  let gp=null;
+  if(navigator.getGamepads)for(const candidate of navigator.getGamepads())if(candidate&&candidate.connected&&candidate.index!==padIdx){gp=candidate;break}
+  const input=player.input;
+  if(!gp){
+    if(pad2Idx>=0)announce("Геймпад P2 отключён",1.8);
+    pad2Idx=-1;input.gamepadMove.x=input.gamepadMove.y=input.gamepadLook.x=input.gamepadLook.y=0;
+    input.fire.gamepad=false;return
+  }
+  if(pad2Idx!==gp.index){pad2Idx=gp.index;announce("Геймпад P2 подключён",1.8)}
+  const buttons=gp.buttons.map(button=>button.pressed||button.value>.5);
+  input.gamepadMove.x=clamp(padDead(gp.axes[0]||0)+(buttons[15]?1:0)-(buttons[14]?1:0),-1,1);
+  input.gamepadMove.y=clamp(padDead(gp.axes[1]||0)+(buttons[13]?1:0)-(buttons[12]?1:0),-1,1);
+  input.gamepadLook.x=padDead(gp.axes[2]||0);input.gamepadLook.y=padDead(gp.axes[3]||0);
+  const fire=!!(buttons[7]||buttons[0]||buttons[5]);
+  if(fire&&!input.fire.gamepad&&state==="run")input.fire.queued=.17;
+  input.fire.gamepad=fire
+}
 function setTouch(){
   if(!mobile){mobile=true;syncUI()}
 }
@@ -3857,7 +3878,7 @@ function loop(stamp){
     if(!first&&stamp-lastRender<frameInterval)return;
     first=false;lastRender=stamp;
     let dt=clamp((stamp-last)/1000,0,.095);last=stamp;realTime=stamp*.001;
-    pollPad();
+    pollPad();pollSecondaryPad();
     if(state==="run"){
       let pieces=Math.max(1,Math.ceil(dt/.019));
       for(let i=0;i<pieces&&state==="run";i++)simulate(dt/pieces)
