@@ -40,7 +40,7 @@ test("all camera modes retain their aiming paths and 3D mode separates hull and 
   const raycastStart = source.indexOf("function raycastShot(", shootStart);
   const shootSource = source.slice(shootStart, raycastStart);
   assert.match(shootSource, /if\(mode!==0&&view&&!view\.ortho\)/);
-  assert.match(shootSource, /const lockedOn=getAimTarget\(\)/);
+  assert.match(shootSource, /const lockedOn=getAimTarget\(human\)/);
   assert.match(shootSource, /else if\(pointer\.valid&&camera&&camera\.ortho\)/);
   const stepStart = source.indexOf("function stepPlayer(");
   const stepEnd = source.indexOf("function stepBot(", stepStart);
