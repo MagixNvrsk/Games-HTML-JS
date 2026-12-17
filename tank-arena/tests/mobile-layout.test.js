@@ -54,7 +54,7 @@ test("touch control geometry uses configurable size and offsets while keeping ai
 
 test("standalone embeds the exact production CSS and JavaScript runtime", () => {
   const standalone = fs.readFileSync(path.join(root, "standalone.html"), "utf8");
-  const scripts = [...standalone.matchAll(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi)];
+  const scripts = [...standalone.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)];
   assert.equal(scripts.length, 3);
   const runtime = scripts[2][0].slice(scripts[2][0].indexOf(">") + 1, scripts[2][0].lastIndexOf("</script>")).trim();
   const styleStart = standalone.indexOf("<style>");
