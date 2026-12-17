@@ -231,3 +231,30 @@ test("split-screen viewport layout covers the full surface without overlap", () 
   assert.throws(() => layout(1, 720), RangeError);
   assert.throws(() => layout(1280, 0), RangeError);
 });
+
+test("split-screen viewport conversion preserves shared physical pixel boundaries", () => {
+  const start = game.indexOf("function scaleViewport(");
+  const end = game.indexOf("\nfunction makeCamera(", start);
+  assert.ok(start >= 0 && end > start, "viewport scaling helper exists");
+  const scale = new Function(
+    "normalizeViewport",
+    game.slice(start, end) + "; return scaleViewport;"
+  )((viewport) => ({
+    x: viewport && Number.isFinite(viewport.x) ? viewport.x : 0,
+    y: viewport && Number.isFinite(viewport.y) ? viewport.y : 0,
+    width: viewport && Number.isFinite(viewport.width) ? viewport.width : 800,
+    height: viewport && Number.isFinite(viewport.height) ? viewport.height : 600
+  }));
+  const logical = [
+    { x: 0, y: 0, width: 400, height: 600 },
+    { x: 400, y: 0, width: 401, height: 600 }
+  ];
+  const physical = logical.map(v => scale(v, 1.25, 1.5));
+  assert.deepEqual(physical, [
+    { x: 0, y: 0, width: 500, height: 900 },
+    { x: 500, y: 0, width: 501, height: 900 }
+  ]);
+  assert.equal(physical[0].x + physical[0].width, physical[1].x);
+  assert.throws(() => scale(logical[0], 0, 1), RangeError);
+  assert.throws(() => scale({ x: 0, y: 0, width: .1, height: .1 }, .1, .1), RangeError);
+});
