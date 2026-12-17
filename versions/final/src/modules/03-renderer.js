@@ -48,8 +48,7 @@ function initRenderer(){
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
 }
 function pack(a){
- const m={n:a.length/7};
- const data=new Float32Array(a);
+ const {n,data}=createGeometryData(a),m={n};
  if(gl){m.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)}
  else m.a=data;
  geometry.push(m);return m;
