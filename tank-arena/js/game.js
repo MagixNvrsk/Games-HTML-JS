@@ -2017,8 +2017,20 @@ function resetMatch(){
   clearInput();updateHUD(true)
 }
 function clearInput(){
-  keys=Object.create(null);if(primaryPlayerContext)primaryPlayerContext.input.keys=keys;fireInput.mouseDown=fireInput.held=false;fireInput.queued=0;drags.clear();stickID=fireID=null;
-  joystick.x=joystick.y=0;$("stickKnob").style.transform="translate(0,0)";$("fireButton").classList.remove("pressed")
+  for(const player of playerContexts){
+    const input=player.input;
+    input.keys=Object.create(null);input.move.x=input.move.y=0;
+    input.gamepadMove.x=input.gamepadMove.y=input.gamepadLook.x=input.gamepadLook.y=0;
+    input.pointer.valid=false;
+    input.fire.mouseDown=input.fire.held=input.fire.gamepad=false;input.fire.queued=0
+  }
+  if(primaryPlayerContext){
+    keys=primaryPlayerContext.input.keys;fireInput=primaryPlayerContext.input.fire;
+    joystick=primaryPlayerContext.input.move;padMove=primaryPlayerContext.input.gamepadMove;
+    padLook=primaryPlayerContext.input.gamepadLook;pointer=primaryPlayerContext.input.pointer
+  }
+  drags.clear();stickID=fireID=null;
+  $("stickKnob").style.transform="translate(0,0)";$("fireButton").classList.remove("pressed")
 }
 function announce(text,duration=1.6){
   $("notice").textContent=text;$("notice").classList.add("show");noticeUntil=realTime+duration
