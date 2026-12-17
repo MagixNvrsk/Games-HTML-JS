@@ -29,3 +29,18 @@ test("camera look hides misleading reticle and optic overlays and resets on came
   assert.match(game, /mode=next;opticActive=false;cameraLookActive=false;cameraYawOffset=0;cameraPitchOffset=0/);
   assert.match(game, /if\(mode===0\)return;\s*cameraLookActive=/);
 });
+
+
+test("local player contexts isolate keyboard, movement, gamepad and pointer state", () => {
+  assert.match(game, /function createPlayerContext\(tank,slot=1\)/);
+  assert.match(game, /function bindPrimaryPlayerContext\(player\)/);
+  assert.match(game, /playerContexts=\[createPlayerContext\(me,1\)\];bindPrimaryPlayerContext\(playerContexts\[0\]\)/);
+  assert.match(game, /function stepPlayer\(dt,player=primaryPlayerContext\)/);
+  assert.match(game, /const t=player\.tank,input=player\.input/);
+  assert.match(game, /input\.keys\[k\]/);
+  assert.match(game, /input\.gamepadMove\.x/);
+  assert.match(game, /input\.gamepadLook\.x/);
+  assert.match(game, /input\.pointer\.x/);
+  assert.match(game, /if\(t===me\)stepPlayer\(dt,primaryPlayerContext\);else stepBot\(t,dt\)/);
+  assert.match(game, /if\(primaryPlayerContext\)primaryPlayerContext\.input\.keys=keys/);
+});
