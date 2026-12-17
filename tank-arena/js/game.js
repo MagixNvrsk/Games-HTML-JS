@@ -2834,42 +2834,46 @@ function simulate(dt){
   }
   for(let i=feed.length-1;i>=0;i--)if(feed[i].time<worldTime){feed[i].item.remove();feed.splice(i,1)}
 }
-function currentCamera(){
-  let aspect=W/H;
-  if(editorPreview)return makeCamera([editorCamera.x,editorCamera.y,editorCamera.z],editorCamera.yaw,editorCamera.pitch,false,.554*clamp(Math.pow(1.18/aspect,.63),1,1.92));
+function currentCamera(player=primaryPlayerContext,viewport=null){
+  const t=player?.tank||me,camState=player?.camera||{};
+  const vp=normalizeViewport(viewport),aspect=vp.width/vp.height;
+  const camLook=player===primaryPlayerContext?look:(camState.look||0);
+  const yawOffset=player===primaryPlayerContext?cameraYawOffset:(camState.yawOffset||0);
+  const pitchOffset=player===primaryPlayerContext?cameraPitchOffset:(camState.pitchOffset||0);
+  if(editorPreview)return makeCamera([editorCamera.x,editorCamera.y,editorCamera.z],editorCamera.yaw,editorCamera.pitch,false,.554*clamp(Math.pow(1.18/aspect,.63),1,1.92),vp);
   if(mode===0){
     let extent=clamp(22.8*Math.pow(1.25/aspect,.32),20.5,36.5);
     let halfX=extent*aspect;
-    let x=halfX>=HALF?0:clamp(me.x,-HALF+halfX,HALF-halfX);
-    let z=clamp(me.z,-HALF+extent,HALF-extent);
-    return makeCamera([x,100,z],0,-PI/2,true,extent)
+    let x=halfX>=HALF?0:clamp(t.x,-HALF+halfX,HALF-halfX);
+    let z=clamp(t.z,-HALF+extent,HALF-extent);
+    return makeCamera([x,100,z],0,-PI/2,true,extent,vp)
   }
-  let yaw=me.gun+cameraYawOffset,pitch=-.058+look+cameraPitchOffset;
-  let tangent=.554*clamp(Math.pow(1.18/aspect,.63),1,1.92)*(mode===2&&opticActive?.42:1);
-  let bob=abs(me.speed)/9;
+  let yaw=t.gun+yawOffset,pitch=-.058+camLook+pitchOffset;
+  let tangent=.554*clamp(Math.pow(1.18/aspect,.63),1,1.92)*(mode===2&&player===primaryPlayerContext&&opticActive?.42:1);
+  let bob=abs(t.speed)/9;
   if(state==="menu"||!started){pitch+=sin(realTime*.75)*.0014}
-  if(me.alive){
-    pitch+=shake*sin(realTime*84)*.032+me.recoil*.014;
+  if(t.alive){
+    pitch+=shake*sin(realTime*84)*.032+t.recoil*.014;
     yaw+=shake*sin(realTime*101)*.027
   }
-  if(mode===1||!me.alive){
+  if(mode===1||!t.alive){
     let d=13.4;
-    if(!me.alive){d=13.3;yaw=me.gun+(3.6-me.dead)*.12}
-    const ray=rayObstacles(me.x,me.z,-sin(yaw),cos(yaw),d+.5,.25,5.1);
+    if(!t.alive){d=13.3;yaw=t.gun+(3.6-t.dead)*.12}
+    const ray=rayObstacles(t.x,t.z,-sin(yaw),cos(yaw),d+.5,.25,5.1);
     d=clamp(ray-.5,5.1,d);
-    let y=terrainHeightAt(me.x,me.z)+(me.alive?3.06+d*.306:9);
-    let p=-Math.atan2(y-1.38,d+17)+look*.66+cameraPitchOffset;
+    let y=terrainHeightAt(t.x,t.z)+(t.alive?3.06+d*.306:9);
+    let p=-Math.atan2(y-1.38,d+17)+camLook*.66+pitchOffset;
     if(d<10)p-=.022*(10-d);
-    return makeCamera([me.x-sin(yaw)*d,y+bob*.045*sin(worldTime*10),me.z+cos(yaw)*d],yaw,p,false,tangent)
+    return makeCamera([t.x-sin(yaw)*d,y+bob*.045*sin(worldTime*10),t.z+cos(yaw)*d],yaw,p,false,tangent,vp)
   }
-  return makeCamera([me.x,terrainHeightAt(me.x,me.z)+3.18+bob*.066*sin(worldTime*12.8),me.z],yaw,pitch,false,tangent)
+  return makeCamera([t.x,terrainHeightAt(t.x,t.z)+3.18+bob*.066*sin(worldTime*12.8),t.z],yaw,pitch,false,tangent,vp)
 }
 function shotModel(x,y,z,angle,dy){
   const c=cos(angle),s=sin(angle),p=Math.atan(dy),cp=cos(p),sp=sin(p);
   return new Float32Array([c,0,s,0,-s*sp,cp,c*sp,0,-s*cp,-sp,c*cp,0,x,y,z,1])
 }
-function renderWorld(stamp){
-  camera=currentCamera();
+function renderWorld(stamp,player=primaryPlayerContext,viewport=null){
+  camera=currentCamera(player,viewport);
   let sky=[],batches=[],hands=[],handCam=null;
   function batch(mesh,mat=ID,kind=0,paint=WHITE,cast=false,hide=false){return {mesh,mat,kind,paint,cast,hide}}
   if(!camera.ortho){
@@ -2901,8 +2905,8 @@ function renderWorld(stamp){
   for(let t of tanks)if(t.alive)batches.push(batch(scene.tankAO,model(t.x,terrainHeightAt(t.x,t.z),t.z,t.body,t.stats?.scale||1),4));
   for(let t of tanks){
     if(!t.alive)continue;
-    const mesh=scene.tanks[t===me?2:t.team];
-    let hide=t===me&&mode===2;
+    const mesh=scene.tanks[t===player?.tank?2:t.team];
+    let hide=t===player?.tank&&mode===2;
     let c=t.flash>0?[1.82,1.41,1.31]:t.inv>0&&started?[1.03,1.13,1.17]:WHITE;
     const recoil=t.recoil*.47;
     batches.push(batch(mesh.body,model(t.x,terrainHeightAt(t.x,t.z),t.z,t.body,t.stats?.scale||1),0,c,true,hide));
@@ -2939,11 +2943,11 @@ function renderWorld(stamp){
   smokeMesh.count=smokeCount/9;sparkMesh.count=sparkCount/9;
   if(smokeCount){smokeMesh._version++;batches.push(batch(smokeMesh,ID,2))}
   if(sparkCount){sparkMesh._version++;batches.push(batch(sparkMesh,ID,3))}
-  if(mode===2&&me.alive){
-    let vel=abs(me.speed)/9,rf=me.recoil;
+  if(mode===2&&player?.tank?.alive){
+    let vel=abs(player.tank.speed)/9,rf=player.tank.recoil;
     let dY=vel*sin(worldTime*12.8)*.012+sin(realTime*1.2)*.0025;
     let dX=vel*sin(worldTime*6.4)*.016;
-    handCam=makeCamera([0,0,0],0,0,false,.554);
+    handCam=makeCamera([0,0,0],0,0,false,.554,camera.viewport);
     hands.push(batch(scene.deck,model(dX,dY,0),2));
     hands.push(batch(scene.fpGun,model(dX*.65,dY*.72+rf*.012,rf*.33),2))
   }
