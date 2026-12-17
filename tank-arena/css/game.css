@@ -46,6 +46,7 @@ button svg{pointer-events:none}
 .cam:hover:not(.active){background:rgba(255,255,255,.12)}
 .cam:active{transform:scale(.95)}
 .cam.active{background:linear-gradient(180deg,#ffdc52,#ffc326);color:#18232b;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 5px #05111b55}
+.cam.optic{border:1px solid #ffffff35;background:#172b3b;color:#d9e8ef}.cam.optic.active{background:linear-gradient(180deg,#b9d5a5,#83ad70);color:#17251a}.cam.optic:disabled{opacity:.42;cursor:not-allowed}
 #scoreboard{position:absolute;top:calc(var(--edge) - 3px);left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 5px 7px rgba(11,36,50,.25));font-family:var(--heavy);font-weight:900;font-variant-numeric:tabular-nums}
 .teamScore{position:relative;display:flex;align-items:center;justify-content:center;gap:16px;height:57px;width:116px;padding-bottom:3px;isolation:isolate}
 .teamScore:before{content:"";position:absolute;inset:0;z-index:-1;clip-path:polygon(3% 0,100% 0,100% 100%,16% 100%,12% 94%,0 9%);background:linear-gradient(113deg,rgba(255,255,255,.16),transparent 41%),linear-gradient(180deg,#3da4ff,#1476df);box-shadow:inset 0 2px #86ceff,inset 0 -4px #0754ae}
