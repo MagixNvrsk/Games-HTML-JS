@@ -30,6 +30,8 @@ jobs:
         run: node --test versions/final/tests/geometry.test.mjs
       - name: Test WebGL program factory
         run: node --test versions/final/tests/webgl-program.test.mjs
+      - name: Test WebGL buffer factory
+        run: node --test versions/final/tests/webgl-buffer.test.mjs
       - name: Check build script syntax
         run: node --check versions/final/scripts/build.mjs
       - name: Check ES module syntax
