@@ -4170,6 +4170,24 @@ function closePanel(){
   if(state==="run")tryLock();
   else if(state==="menu"&&padIdx>=0)focusPadTarget($("worldSize"))
 }
+function escapeResultText(value){
+  return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]))
+}
+function playerResultStatsHTML(){
+  const players=playerContexts.length?playerContexts:(me?[{tank:me,slot:1}]:[]);
+  if(!players.length)return "";
+  return `<div class="resultPlayerStats">${players.map((player,index)=>{
+    const tank=player.tank,slot=player.slot||index+1;
+    return `<section class="resultPlayerCard">
+      <h2>P${slot} · ${escapeResultText(tank.name)}</h2>
+      <div class="resultStats">
+        <div><b>${tank.kills||0}</b>Уничтожено</div>
+        <div><b>${Math.round(tank.damage||0)}</b>Урон</div>
+        <div><b>${tank.deaths||0}</b>Потери</div>
+      </div>
+    </section>`
+  }).join("")}</div>`
+}
 function endMatch(){
   if(state==="end")return;
   state="end";clearInput();exitLock();updateMotor();
@@ -4179,12 +4197,8 @@ function endMatch(){
   $("panel").innerHTML=`<div class="eyebrow">МАТЧ ЗАВЕРШЁН</div>
     <h1>${title}</h1>
     <div class="resultScore"><span>${scores[0]}</span><small>:</small><span>${scores[1]}</span></div>
-    <p>${draw?"Команды оказались равны.":win?"Ваша команда выиграла бой!":"Красная команда выиграла бой."}</p>
-    <div class="resultStats">
-      <div><b>${me.kills}</b>Уничтожено</div>
-      <div><b>${Math.round(me.damage)}</b>Урон</div>
-      <div><b>${me.deaths}</b>Потери</div>
-    </div>
+    <p>${draw?"Команды оказались равны.":win?"Синяя команда выиграла бой!":"Красная команда выиграла бой."}</p>
+    ${playerResultStatsHTML()}
     <button id="panelMain" class="primary"><svg class="icon"><use href="#i-play"/></svg><span>ЕЩЁ БОЙ</span></button>
     <button id="panelMenu" class="secondary">В главное меню</button>`;
   $("panelMain").onclick=startMatch;$("panelMenu").onclick=toMenu;
