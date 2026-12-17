@@ -47,10 +47,6 @@ function initRenderer(){
  gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
 }
-function rgb(n){return [(n>>>16&255)/255,(n>>>8&255)/255,(n&255)/255]}
-function hex(n){return '#'+(n&0xffffff).toString(16).padStart(6,'0')}
-function cssRGB(a){return `rgb(${a.map(x=>Math.round(clamp(x,0,1)*255)).join(',')})`}
-function blend(a,b,t){return ((mix(a>>16&255,b>>16&255,t)|0)<<16)|((mix(a>>8&255,b>>8&255,t)|0)<<8)|(mix(a&255,b&255,t)|0)}
 function pack(a){
  const m={n:a.length/7};
  const data=new Float32Array(a);
