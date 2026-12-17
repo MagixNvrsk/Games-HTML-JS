@@ -613,6 +613,7 @@ window.TANK_ARENA_THEMES.push(
 );
 </script>
 <script>
+
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
@@ -764,15 +765,21 @@ const lightVP=projection(lightEye,lightR,lightU,lightF,true,89,1,.1,330);
 let W=innerWidth,H=innerHeight,screenScale=1,pixelRatio=1,uiScale=1;
 let camera=null;
 const editorCamera={x:0,y:32,z:-150,yaw:Math.PI,pitch:-.42,speed:5,drag:null};
-function makeCamera(e,yaw,pitch,ortho,extent){
-  const r=[cos(yaw),0,sin(yaw)],f=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],u=cross(r,f);
-  return {e,r,u,f,yaw,pitch,ortho,extent,scale:H*.5/extent,vp:projection(e,r,u,f,ortho,extent,W/H,.115,950)}
+function normalizeViewport(viewport){
+  const x=viewport&&Number.isFinite(viewport.x)?viewport.x:0,y=viewport&&Number.isFinite(viewport.y)?viewport.y:0;
+  const width=viewport&&Number.isFinite(viewport.width)?viewport.width:W,height=viewport&&Number.isFinite(viewport.height)?viewport.height:H;
+  if(width<=0||height<=0)throw new RangeError("Viewport должен иметь положительную ширину и высоту");
+  return {x,y,width,height}
+}
+function makeCamera(e,yaw,pitch,ortho,extent,viewport=null){
+  const r=[cos(yaw),0,sin(yaw)],f=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],u=cross(r,f),vp=normalizeViewport(viewport);
+  return {e,r,u,f,yaw,pitch,ortho,extent,viewport:vp,scale:vp.height*.5/extent,vp:projection(e,r,u,f,ortho,extent,vp.width/vp.height,.115,950)}
 }
 function project(x,y,z,c=camera){
   const dx=x-c.e[0],dy=y-c.e[1],dz=z-c.e[2],d=dx*c.f[0]+dy*c.f[1]+dz*c.f[2];
   if(d<.12)return null;
-  let k=c.scale/(c.ortho?1:d);
-  return {x:W/2+(dx*c.r[0]+dy*c.r[1]+dz*c.r[2])*k,y:H/2-(dx*c.u[0]+dy*c.u[1]+dz*c.u[2])*k,d,k}
+  const vp=c.viewport||{x:0,y:0,width:W,height:H};let k=c.scale/(c.ortho?1:d);
+  return {x:vp.x+vp.width/2+(dx*c.r[0]+dy*c.r[1]+dz*c.r[2])*k,y:vp.y+vp.height/2-(dx*c.u[0]+dy*c.u[1]+dz*c.u[2])*k,d,k}
 }
 class Mesh{
   constructor(){this.a=[];this.art=false}
@@ -995,10 +1002,12 @@ function webRenderer(gl){
     }
     if(blending){gl.depthMask(true);gl.disable(gl.BLEND)}
   }
-  return {software:false,render(cam,sky,batches,hands,handCam,stamp,dirty){
+  return {software:false,render(cam,sky,batches,hands,handCam,stamp,dirty,viewport=null){
     gl.activeTexture(gl.TEXTURE0);
     if(res&&(dirty||lastShadow<0||(state==="run"&&stamp-lastShadow>34))){shadowPass(batches);lastShadow=stamp}
-    gl.viewport(0,0,view.width,view.height);
+    const vp=normalizeViewport(viewport||cam.viewport);
+    gl.enable(gl.SCISSOR_TEST);gl.scissor(vp.x,view.height-vp.y-vp.height,vp.width,vp.height);
+    gl.viewport(vp.x,view.height-vp.y-vp.height,vp.width,vp.height);
     gl.clearColor(.66,.81,.91,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.useProgram(main.p);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.enableVertexAttribArray(2);
     gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(main.depthMap,0);gl.uniform1f(main.res,res);
@@ -1012,6 +1021,7 @@ function webRenderer(gl){
       gl.uniformMatrix4fv(main.vp,false,handCam.vp);gl.uniform3fv(main.eye,handCam.e);
       drawList(hands)
     }
+    gl.disable(gl.SCISSOR_TEST)
   }}
 }
 /* Автономный резервный растеризатор для браузеров без WebGL. */
@@ -1080,9 +1090,10 @@ function softwareRenderer(){
       }
     }
   }
-  return {software:true,render(cam,sky,batches,hands,handCam){
-    if(w!==view.width||h!==view.height){
-      w=view.width;h=view.height;image=g.createImageData(w,h);buf=new Uint32Array(image.data.buffer);depth=new Float32Array(w*h)
+  return {software:true,render(cam,sky,batches,hands,handCam,stamp,dirty,viewport=null){
+    const vp=normalizeViewport(viewport||cam.viewport);
+    if(w!==vp.width||h!==vp.height){
+      w=vp.width;h=vp.height;image=g.createImageData(w,h);buf=new Uint32Array(image.data.buffer);depth=new Float32Array(w*h)
     }
     for(let y=0;y<h;y++){
       let f=clamp(y/h*2.3,0,1);
@@ -1091,7 +1102,7 @@ function softwareRenderer(){
     depth.fill(2);for(let b of sky)draw(b,cam);
     depth.fill(2);for(let b of batches)draw(b,cam);
     if(hands.length){depth.fill(2);for(let b of hands)draw(b,handCam)}
-    g.putImageData(image,0,0)
+    g.putImageData(image,vp.x,vp.y)
   }}
 }
 let engine;
@@ -3552,7 +3563,7 @@ function renderWorld(stamp){
     hands.push(batch(scene.fpGun,model(dX*.65,dY*.72+rf*.012,rf*.33),2))
   }
   }
-  engine.render(camera,sky,batches,hands,handCam,stamp,shadowDirty);
+  engine.render(camera,sky,batches,hands,handCam,stamp,shadowDirty,camera.viewport);
   shadowDirty=false
 }
 /* Проекционные метки команд и прицел. */
@@ -4510,6 +4521,7 @@ function loop(stamp){
 }
 loop(performance.now());
 })();
+
 </script>
 </body>
 </html>
