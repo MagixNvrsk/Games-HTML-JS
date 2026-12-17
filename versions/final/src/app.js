@@ -4,6 +4,7 @@ import { SAVE_KEY, createBlankLevel, isCompatibleSave } from './modules/core/sav
 import { rgb, hex, cssRGB, blend } from './modules/core/color.js';
 import { createGeometryData } from './modules/core/geometry.js';
 import { createWebGLProgram } from './modules/core/webgl-program.js';
+import { createStaticBuffer } from './modules/core/webgl-buffer.js';
 
 (() => {
 'use strict';
@@ -762,7 +763,7 @@ function initRenderer(){
 }
 function pack(a){
  const {n,data}=createGeometryData(a),m={n};
- if(gl){m.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)}
+ if(gl){m.buffer=createStaticBuffer(gl,data)}
  else m.a=data;
  geometry.push(m);return m;
 }
