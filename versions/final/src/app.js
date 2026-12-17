@@ -6,7 +6,6 @@ import { createGeometryData } from './modules/core/geometry.js';
 import { createWebGLProgram } from './modules/core/webgl-program.js';
 import { createStaticBuffer } from './modules/core/webgl-buffer.js';
 import { createWebGLContext } from './modules/core/webgl-context.js';
-import { observeWebGLContext } from './modules/core/webgl-context-lifecycle.js';
 
 (() => {
 'use strict';
