@@ -52,6 +52,36 @@ test("camera helpers mutate only the selected player's camera and turret", () =>
   assert.equal(api.read().cameraPitchOffset, first.camera.pitchOffset);
 });
 
+test("target selection and firing use the human player's own tank and input context", () => {
+  assert.match(game, /function getAimTarget\(player=primaryPlayerContext\)/);
+  assert.match(game, /const shooter=player\?\.tank\|\|me,camLook=player\?\.camera\?\.look\|\|0/);
+  assert.match(game, /function shoot\(t,botTarget=null,player=null\)/);
+  assert.match(game, /const human=player\|\|playerContexts\.find\(item=>item\.tank===t\)\|\|null,isHuman=!!human/);
+  assert.match(game, /const view=human\?\(human===primaryPlayerContext\?camera:currentCamera\(human\)\):null/);
+  assert.match(game, /const pointerState=human\?\.input\?\.pointer\|\|pointer/);
+  assert.match(game, /const lockedOn=getAimTarget\(human\)/);
+  assert.match(game, /shoot\(t,null,player\)/);
+  assert.match(game, /if\(!isHuman&&botTarget\)/);
+  assert.match(game, /if\(human\)human\.hud\.flash=\.114/);
+
+  const start = game.indexOf("function getAimTarget(");
+  const end = game.indexOf("function shotSpawnDistance(", start);
+  const getAimTarget = new Function(
+    "primaryPlayerContext", "me", "tanks", "sin", "cos", "abs", "mode", "clearLine",
+    game.slice(start, end) + ";return getAimTarget;"
+  );
+  const firstTank = { team: 0, alive: true, x: 0, z: 0, gun: 0 };
+  const secondTank = { team: 1, alive: true, x: 20, z: 20, gun: 0 };
+  const firstTarget = { team: 1, alive: true, x: 0, z: -12 };
+  const secondTarget = { team: 0, alive: true, x: 20, z: 8 };
+  const first = { tank: firstTank, camera: { look: 0 } };
+  const second = { tank: secondTank, camera: { look: 0 } };
+  const select = getAimTarget(first, firstTank, [firstTank, secondTank, firstTarget, secondTarget],
+    Math.sin, Math.cos, Math.abs, 0, () => true);
+  assert.equal(select(first), firstTarget);
+  assert.equal(select(second), secondTarget);
+});
+
 test("camera look hides misleading reticle and optic overlays and resets on camera changes", () => {
   assert.match(game, /if\(me\.alive&&!cameraLookActive\)/);
   assert.match(game, /if\(opticActive&&mode===2&&me\.alive&&!cameraLookActive\)/);
