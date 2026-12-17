@@ -167,6 +167,16 @@ function splitScreenViewports(width,height){
   const first=Math.floor(h/2);
   return [{x:0,y:0,width:w,height:first},{x:0,y:first,width:w,height:h-first}]
 }
+/* Перевод логических CSS-координат viewport в физические пиксели canvas.
+   Общие границы округляются одинаково, поэтому соседние области не имеют щелей. */
+function scaleViewport(viewport,scaleX,scaleY){
+  const vp=normalizeViewport(viewport),sx=Number(scaleX),sy=Number(scaleY);
+  if(!Number.isFinite(sx)||!Number.isFinite(sy)||sx<=0||sy<=0)throw new RangeError("Масштаб viewport должен быть положительным");
+  const left=Math.round(vp.x*sx),top=Math.round(vp.y*sy);
+  const right=Math.round((vp.x+vp.width)*sx),bottom=Math.round((vp.y+vp.height)*sy);
+  if(right<=left||bottom<=top)throw new RangeError("Viewport слишком мал для выбранного масштаба");
+  return {x:left,y:top,width:right-left,height:bottom-top}
+}
 function makeCamera(e,yaw,pitch,ortho,extent,viewport=null){
   const r=[cos(yaw),0,sin(yaw)],f=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],u=cross(r,f),vp=normalizeViewport(viewport);
   return {e,r,u,f,yaw,pitch,ortho,extent,viewport:vp,scale:vp.height*.5/extent,vp:projection(e,r,u,f,ortho,extent,vp.width/vp.height,.115,950)}
