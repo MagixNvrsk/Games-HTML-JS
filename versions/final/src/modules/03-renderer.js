@@ -38,12 +38,13 @@ function initRenderer(){
   float a=smoothstep(24.0,horizon,distanceToEye);
   gl_FragColor=vec4(mix(color,fogColor,a*.97),1.);
  }`;
- function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
- program=gl.createProgram();
- gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));
- gl.bindAttribLocation(program,0,'aPosition');gl.bindAttribLocation(program,1,'aColor');
- gl.linkProgram(program);gl.useProgram(program);
- for(let k of ['eye','axisR','axisU','axisF','offset','light','lens','turn','scale','clock','fogColor','horizon'])U[k]=gl.getUniformLocation(program,k);
+ const linked=createWebGLProgram(gl,{
+  vertexSource:vs,
+  fragmentSource:fs,
+  attributes:[{name:'aPosition',location:0},{name:'aColor',location:1}],
+  uniforms:['eye','axisR','axisU','axisF','offset','light','lens','turn','scale','clock','fogColor','horizon']
+ });
+ program=linked.program;U=linked.uniforms;
  gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
 }
