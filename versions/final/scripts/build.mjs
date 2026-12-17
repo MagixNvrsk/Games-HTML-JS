@@ -26,6 +26,7 @@ import { SAVE_KEY, createBlankLevel, isCompatibleSave } from './modules/core/sav
 import { rgb, hex, cssRGB, blend } from './modules/core/color.js';
 import { createGeometryData } from './modules/core/geometry.js';
 import { createWebGLProgram } from './modules/core/webgl-program.js';
+import { createStaticBuffer } from './modules/core/webgl-buffer.js';
 
 `;
 const bundle = imports + parts.join('');
