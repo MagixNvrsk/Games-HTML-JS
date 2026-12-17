@@ -1965,7 +1965,7 @@ let pointer={x:W/2,y:H*.32,valid:false},drags=new Map(),stickID=null,fireID=null
    На этом шаге к нему привязан существующий одиночный ввод; второй контекст
    можно создать без разделения/перезаписи первого. */
 function createPlayerContext(tank,slot=1){
-  return {slot,tank,input:{keys:Object.create(null),move:{x:0,y:0},gamepadMove:{x:0,y:0},gamepadLook:{x:0,y:0},pointer:{x:W/2,y:H*.32,valid:false},fire:{mouseDown:false,held:false,queued:0,gamepad:false}},camera:{look:0,yawOffset:0,pitchOffset:0,independent:false},hud:{visible:true}};
+  return {slot,tank,input:{keys:Object.create(null),move:{x:0,y:0},gamepadMove:{x:0,y:0},gamepadLook:{x:0,y:0},pointer:{x:W/2,y:H*.32,valid:false},fire:{mouseDown:false,held:false,queued:0,gamepad:false}},camera:{look:0,yawOffset:0,pitchOffset:0,independent:false},hud:{visible:true,flash:0,shake:0,hitMarker:0,killMarker:0,hurt:0,hurtAngle:0}};
 }
 function bindPrimaryPlayerContext(player){
   if(!player)return;
@@ -2178,20 +2178,21 @@ function hitTank(t,by,amount,shotX=0,shotZ=0,impact={}){
   }
   return result
 }
-function getAimTarget(){
-  if(!me||!me.alive)return null;
-  let sx=sin(me.gun),sz=-cos(me.gun),target=null,best=105;
-  for(let t of tanks)if(t.team!==me.team&&t.alive){
-    const xx=t.x-me.x,zz=t.z-me.z,d=xx*sx+zz*sz,side=abs(xx*sz-zz*sx);
+function getAimTarget(player=primaryPlayerContext){
+  const shooter=player?.tank||me,camLook=player?.camera?.look||0;
+  if(!shooter||!shooter.alive)return null;
+  let sx=sin(shooter.gun),sz=-cos(shooter.gun),target=null,best=105;
+  for(let t of tanks)if(t.team!==shooter.team&&t.alive){
+    const xx=t.x-shooter.x,zz=t.z-shooter.z,d=xx*sx+zz*sz,side=abs(xx*sz-zz*sx);
     if(d<1||d>=best||side>2.14+Math.min(.4,d*.009))continue;
     if(mode===2){
-      const y=3.18+Math.tan(-.058+look)*d;
+      const y=3.18+Math.tan(-.058+camLook)*d;
       if(y<-.82||y>4.12)continue
-    }else if(mode===1&&abs(look)>.12){
-      let y=7.1+Math.tan(-.18+look*.66)*(d+13.4);
+    }else if(mode===1&&abs(camLook)>.12){
+      let y=7.1+Math.tan(-.18+camLook*.66)*(d+13.4);
       if(y<-.92||y>4.25)continue
     }
-    if(!clearLine(me,t,0,2.05))continue;
+    if(!clearLine(shooter,t,0,2.05))continue;
     best=d;target=t
   }
   return target
@@ -2199,43 +2200,43 @@ function getAimTarget(){
 function shotSpawnDistance(muzzle,blockedAt){
   return blockedAt===null?muzzle:Math.max(0,blockedAt-.22)
 }
-function shoot(t,botTarget=null){
+function shoot(t,botTarget=null,player=null){
   if(!t.alive||t.cd>0)return false;
-  let angle=t.gun,dy=0,vel=t.stats?.shellSpeed||(t===me?65:43),damage=t===me?(t.stats?.damage||36):Math.round((t.stats?.damage||24)*.62);
-  if(t===me){
-    /* Луч камеры задаёт направление прицела. Отдельно строим траекторию
-       от дула к точке на этом луче, чтобы параллакс третьего лица не уводил снаряд. */
-    if(mode!==0&&camera&&!camera.ortho){
-      angle=Math.atan2(camera.f[0],-camera.f[2]);
-      /* Если прицел опущен, берём точку пересечения луча камеры с
-         плоскостью центра цели. Это не даёт лучу продолжаться под землёй. */
-      const aimDistance=camera.f[1]<-.0001
-        ?clamp((1.6-camera.e[1])/camera.f[1],1,110):110;
-      const aimX=camera.e[0]+camera.f[0]*aimDistance;
-      const aimY=camera.e[1]+camera.f[1]*aimDistance;
-      const aimZ=camera.e[2]+camera.f[2]*aimDistance;
+  const human=player||playerContexts.find(item=>item.tank===t)||null,isHuman=!!human;
+  const view=human?(human===primaryPlayerContext?camera:currentCamera(human)):null;
+  const pointerState=human?.input?.pointer||pointer;
+  let angle=t.gun,dy=0,vel=t.stats?.shellSpeed||(isHuman?65:43),damage=isHuman?(t.stats?.damage||36):Math.round((t.stats?.damage||24)*.62);
+  if(isHuman){
+    /* Каждый человек целится по лучу собственной камеры и собственного указателя. */
+    if(mode!==0&&view&&!view.ortho){
+      angle=Math.atan2(view.f[0],-view.f[2]);
+      const aimDistance=view.f[1]<-.0001
+        ?clamp((1.6-view.e[1])/view.f[1],1,110):110;
+      const aimX=view.e[0]+view.f[0]*aimDistance;
+      const aimY=view.e[1]+view.f[1]*aimDistance;
       const mx=t.x+sin(angle)*5.15,mz=t.z-cos(angle)*5.15;
       const horizontal=hypot(aimX-mx,aimZ-mz);
       if(horizontal>.001)dy=(aimY-2.48)/horizontal
     }else{
-      const lockedOn=getAimTarget();
+      const lockedOn=getAimTarget(human);
       const muzzleX=t.x+sin(angle)*5.15,muzzleZ=t.z-cos(angle)*5.15;
       if(lockedOn){
         angle=bearing(t.x,t.z,lockedOn.x,lockedOn.z);
         const mx=t.x+sin(angle)*5.15,mz=t.z-cos(angle)*5.15;
         const d=hypot(lockedOn.x-mx,lockedOn.z-mz);
         dy=(1.64-2.48)/Math.max(3,d)
-      }else if(pointer.valid&&camera&&camera.ortho){
-        const aimX=camera.e[0]+(pointer.x-W/2)/camera.scale;
-        const aimZ=camera.e[2]+(pointer.y-H/2)/camera.scale;
+      }else if(pointerState.valid&&view&&view.ortho){
+        const aimX=view.e[0]+(pointerState.x-W/2)/view.scale;
+        const aimZ=view.e[2]+(pointerState.y-H/2)/view.scale;
         const d=hypot(aimX-muzzleX,aimZ-muzzleZ);
-        /* Наводим снаряд в нижнюю часть видимой цели/укрытия, а не над ней. */
         dy=(1.2-2.48)/Math.max(3,d)
       }else{
         dy=-.035
       }
     }
-    t.cd=RELOAD*(t.stats?.reload||1);shake=.105;soundFx("shoot",.87)
+    t.cd=RELOAD*(t.stats?.reload||1);
+    if(human===primaryPlayerContext)shake=.105;else human.hud.shake=.105;
+    soundFx("shoot",.87)
   }else{
     const d=botTarget?hypot(botTarget.x-t.x,botTarget.z-t.z):27;
     /* Разброс соразмерен габариту танка: прежняя ошибка до 4.7 м
@@ -2254,7 +2255,7 @@ function shoot(t,botTarget=null){
      внутри среза, будет найдено единым 3D raycast на первом шаге полёта. */
   const sx=t.x+dx*5.15,sz=t.z+dz*5.15,shotY=groundY+2.48;
   const penetration=t.stats?.penetration||SHELL_PENETRATION[t.tankClass]||118;
-  if(t!==me&&botTarget){
+  if(!isHuman&&botTarget){
     t.repositionTarget=botTarget;
     t.repositionPoint=botRepositionPoint(t,botTarget);
     t.repositionUntil=worldTime+1.7;
@@ -2264,6 +2265,7 @@ function shoot(t,botTarget=null){
   /* Экранная вспышка относится только к выстрелу игрока.
      Выстрелы ботов создают частицы у своего дула, но не засвечивают FPS-камеру. */
   if(t===me)flash=.114;
+  if(human)human.hud.flash=.114;
   for(let i=0;i<5;i++)addParticle({x:sx,y:sy,z:sz,vx:dx*4+range(-2,2),vz:dz*4+range(-2,2),vy:range(-1.1,1.1),age:0,life:range(.12,.23),
     size:range(.22,.58),smoke:false,c:pick([0xffce4b,0xff8c22,0xffffc5]),rot:rand()*TAU})
   return true
@@ -2456,7 +2458,7 @@ function stepPlayer(dt,player=primaryPlayerContext){
   t.speed*=clamp(1-grade*.62,.78,1.08);
   t.x+=sin(t.body)*t.speed*dt;t.z-=cos(t.body)*t.speed*dt;
   if((input.keys.Space||input.fire.mouseDown||input.fire.held||input.fire.gamepad||input.fire.queued>0)&&t.cd<=0){
-    shoot(t);input.fire.queued=0
+    shoot(t,null,player);input.fire.queued=0
   }
 }
 /* Tactical AI: shared target scoring and deadlock recovery. */
