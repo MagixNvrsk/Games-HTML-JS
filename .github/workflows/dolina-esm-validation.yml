@@ -26,6 +26,8 @@ jobs:
         run: node --test versions/final/tests/save-store.test.mjs
       - name: Test color utilities
         run: node --test versions/final/tests/color.test.mjs
+      - name: Test geometry utilities
+        run: node --test versions/final/tests/geometry.test.mjs
       - name: Check build script syntax
         run: node --check versions/final/scripts/build.mjs
       - name: Check ES module syntax
