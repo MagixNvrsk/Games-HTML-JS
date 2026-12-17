@@ -175,3 +175,14 @@ test("second gamepad is isolated to player two and polled only when P2 exists", 
   assert.match(game, /pollPad\(\);pollSecondaryPad\(\)/);
   assert.match(game, /pads\.find\(item=>item&&item\.connected&&item\.index===padIdx\)/);
 });
+
+
+test("damage and respawn route feedback through the owning local player context", () => {
+  assert.match(game, /function playerContextForTank\(tank\)/);
+  assert.match(game, /const victimPlayer=playerContextForTank\(t\),attackerPlayer=playerContextForTank\(by\)/);
+  assert.match(game, /victimPlayer\.hud\.hurt=/);
+  assert.match(game, /attackerPlayer\.hud\.hitMarker=/);
+  assert.match(game, /attackerPlayer\.hud\.killMarker=/);
+  assert.match(game, /const owner=playerContextForTank\(t\)/);
+  assert.match(game, /owner\.input\.pointer\.valid=false/);
+});
