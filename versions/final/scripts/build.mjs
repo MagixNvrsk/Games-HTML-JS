@@ -24,6 +24,7 @@ const imports = `import { PI, TAU, cos, sin, abs, hypot, clamp, mix, smooth, mod
 import { createSaveStore } from './modules/core/save-store.js';
 import { SAVE_KEY, createBlankLevel, isCompatibleSave } from './modules/core/save-schema.js';
 import { rgb, hex, cssRGB, blend } from './modules/core/color.js';
+import { createGeometryData } from './modules/core/geometry.js';
 
 `;
 const bundle = imports + parts.join('');
