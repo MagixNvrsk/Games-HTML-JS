@@ -23,6 +23,35 @@ test("independent camera look has its own yaw and pitch without changing turret 
   assert.match(game, /const hint=aimPad\.querySelector\("span"\);if\(hint\)hint\.textContent=label/);
 });
 
+test("camera helpers mutate only the selected player's camera and turret", () => {
+  const start = game.indexOf("function turnCameraLook(");
+  const end = game.indexOf("function toggleOptic(", start);
+  assert.ok(start >= 0 && end > start, "player camera helpers can be isolated");
+  const createApi = new Function(
+    "CONTROL_SETTINGS", "clamp", "wrap", "H", "primaryPlayerContext", "me",
+    "let look=0,cameraYawOffset=0,cameraPitchOffset=0;" +
+    game.slice(start, end) +
+    ";return {turnCameraLook,turnPlayerLook,read:()=>({look,cameraYawOffset,cameraPitchOffset})};"
+  );
+  const first = { tank: { alive: true, gun: 0 }, camera: { look: 0, yawOffset: 0, pitchOffset: 0 } };
+  const second = { tank: { alive: true, gun: 0 }, camera: { look: 0, yawOffset: 0, pitchOffset: 0 } };
+  const api = createApi({ look: 1 }, (v, lo, hi) => Math.max(lo, Math.min(hi, v)),
+    value => Math.atan2(Math.sin(value), Math.cos(value)), 720, first, first.tank);
+  api.turnCameraLook(100, -80, 1, second);
+  assert.notEqual(second.camera.yawOffset, 0);
+  assert.notEqual(second.camera.pitchOffset, 0);
+  assert.equal(first.camera.yawOffset, 0);
+  assert.equal(api.read().cameraYawOffset, 0);
+  assert.equal(second.tank.gun, 0, "camera look must not rotate the turret");
+  api.turnPlayerLook(second, 100, 100, 1);
+  assert.notEqual(second.tank.gun, 0);
+  assert.notEqual(second.camera.look, 0);
+  assert.equal(first.tank.gun, 0);
+  api.turnCameraLook(100, -80, 1, first);
+  assert.equal(api.read().cameraYawOffset, first.camera.yawOffset);
+  assert.equal(api.read().cameraPitchOffset, first.camera.pitchOffset);
+});
+
 test("camera look hides misleading reticle and optic overlays and resets on camera changes", () => {
   assert.match(game, /if\(me\.alive&&!cameraLookActive\)/);
   assert.match(game, /if\(opticActive&&mode===2&&me\.alive&&!cameraLookActive\)/);
