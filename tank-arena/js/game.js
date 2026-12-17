@@ -3078,8 +3078,12 @@ function crosshair(x,y){
   }
   ctx.restore()
 }
-function drawEffects(){
-  ctx.clearRect(0,0,W,H);
+function drawEffects(viewport=null){
+  /* Каждый 2D pass очищает и рисует только внутри своей логической области.
+     Это не даёт эффектам одного игрока стирать соседний viewport. */
+  const vp=normalizeViewport(viewport||camera?.viewport);
+  ctx.save();ctx.beginPath();ctx.rect(vp.x,vp.y,vp.width,vp.height);ctx.clip();
+  ctx.clearRect(vp.x,vp.y,vp.width,vp.height);
   if(mode===0&&me.alive){
     const p=project(me.x,0,me.z);
     ctx.save();ctx.translate(p.x,p.y);
@@ -3130,8 +3134,9 @@ function drawEffects(){
     ctx.fillStyle="#e7f2df";ctx.font="700 "+Math.round(12*uiScale)+"px Arial";ctx.textAlign="center";ctx.fillText("ОПТИКА · 2.4×",W/2,H/2+radius+22*uiScale);ctx.restore()
   }
   if(!me.alive&&started){
-    ctx.fillStyle="#07132158";ctx.fillRect(0,0,W,H)
+    ctx.fillStyle="#07132158";ctx.fillRect(vp.x,vp.y,vp.width,vp.height)
   }
+  ctx.restore()
 }
 let oldHP=-1,oldTimer="",oldSpeed=-1,oldReload="",oldKills=-1;
 function updateHUD(force=false){
