@@ -53,7 +53,7 @@ button svg{pointer-events:none}
 .cam:hover:not(.active){background:rgba(255,255,255,.12)}
 .cam:active{transform:scale(.95)}
 .cam.active{background:linear-gradient(180deg,#ffdc52,#ffc326);color:#18232b;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 5px #05111b55}
-.cam.optic{border:1px solid #ffffff35;background:#172b3b;color:#d9e8ef}.cam.optic.active{background:linear-gradient(180deg,#b9d5a5,#83ad70);color:#17251a}.cam.optic:disabled{opacity:.42;cursor:not-allowed}
+.cam.optic{border:1px solid #ffffff35;background:#172b3b;color:#d9e8ef}.cam.optic.active{background:linear-gradient(180deg,#b9d5a5,#83ad70);color:#17251a}.cam.optic:disabled{opacity:.42;cursor:not-allowed}.cam.cameraLook{border:1px solid #ffffff35;background:#172b3b;color:#d9e8ef}.cam.cameraLook.active{background:linear-gradient(180deg,#9cc8f1,#5598cf);color:#10283b}
 #scoreboard{position:absolute;top:calc(var(--edge) - 3px);left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 5px 7px rgba(11,36,50,.25));font-family:var(--heavy);font-weight:900;font-variant-numeric:tabular-nums}
 .teamScore{position:relative;display:flex;align-items:center;justify-content:center;gap:16px;height:57px;width:116px;padding-bottom:3px;isolation:isolate}
 .teamScore:before{content:"";position:absolute;inset:0;z-index:-1;clip-path:polygon(3% 0,100% 0,100% 100%,16% 100%,12% 94%,0 9%);background:linear-gradient(113deg,rgba(255,255,255,.16),transparent 41%),linear-gradient(180deg,#3da4ff,#1476df);box-shadow:inset 0 2px #86ceff,inset 0 -4px #0754ae}
@@ -472,6 +472,7 @@ body.editor-preview #world:active{cursor:grabbing}
         <button class="cam" data-mode="1" title="Вид от третьего лица (2)" aria-pressed="false"><svg class="icon"><use href="#i-cube"/></svg>3D</button>
         <button class="cam active" data-mode="2" title="Вид от первого лица (3)" aria-pressed="true"><svg class="icon"><use href="#i-aim"/></svg>1-е лицо</button>
         <button id="opticButton" class="cam optic" type="button" title="Оптика 2,4× (V)" aria-label="Включить оптику 2,4×" aria-pressed="false"><svg class="icon"><use href="#i-aim"/></svg>Оптика</button>
+        <button id="cameraLookButton" class="cam cameraLook" type="button" title="Независимый обзор камеры (B)" aria-label="Переключить независимый обзор камеры" aria-pressed="false"><svg class="icon"><use href="#i-eye"/></svg>Обзор</button>
       </div>
     </div>
     <div id="scoreboard" aria-label="Счёт команд">
@@ -2556,7 +2557,7 @@ function updateMotor(){
   motor.frequency.setTargetAtTime(43+v*37,now,.12)
 }
 /* Состояние матча. */
-let state="menu",started=false,mode=2,opticActive=false,remaining=ROUND,scores=[0,0],me,tanks=[],shots=[],particles=[],floaters=[],selectedTankClass="medium";
+let state="menu",started=false,mode=2,opticActive=false,cameraLookActive=false,cameraYawOffset=0,cameraPitchOffset=0,remaining=ROUND,scores=[0,0],me,tanks=[],shots=[],particles=[],floaters=[],selectedTankClass="medium";
 let worldTime=0,realTime=0,look=0,shake=0,hurt=0,hurtAngle=0,hitMarker=0,killMarker=0,flash=0,shadowDirty=true;
 let mobile=matchMedia("(pointer:coarse)").matches;
 let keys=Object.create(null),mouseDown=false,fireHeld=false,fireQueue=0,locked=false,joystick={x:0,y:0};
@@ -2566,6 +2567,7 @@ let pointer={x:W/2,y:H*.32,valid:false},drags=new Map(),stickID=null,fireID=null
 let aimTarget=null,noticeUntil=0,feed=[],returnState="menu",mapPause=false;
 const cameraButtons=[...document.querySelectorAll(".cam")];
 $("opticButton")?.addEventListener("click",()=>toggleOptic());
+$("cameraLookButton")?.addEventListener("click",()=>toggleCameraLook());
 const hpSegments=[];
 for(let i=0;i<10;i++){
   let a=document.createElement("span"),b=document.createElement("i");
@@ -2581,7 +2583,7 @@ function actor(id,name,team,x,z,body,gun){
     waypoint:null,side:rand()>.5?1:-1,phase:range(0,TAU),wander:range(.6,2.1),stuck:0,aiX:x,aiZ:z,dust:0,damageFx:{engine:0,track:0,turret:0}}
 }
 function resetMatch(){
-  scores=[0,0];remaining=ROUND;worldTime=0;look=0;shake=hurt=hitMarker=killMarker=flash=0;
+  scores=[0,0];remaining=ROUND;worldTime=0;look=0;cameraLookActive=false;cameraYawOffset=0;cameraPitchOffset=0;shake=hurt=hitMarker=killMarker=flash=0;
   shots=[];particles=[];floaters=[];feed=[];$("feed").replaceChildren();noticeUntil=0;$("notice").classList.remove("show");
   tanks=[
     actor(0,"Вы",0,0,42,0,0),
@@ -2988,18 +2990,18 @@ function stepPlayer(dt){
   }else{
     if(padLook.x||padLook.y){
       /* Правый стик во всех 3D-режимах управляет только наведением башни/орудия. */
-      turnLook(padLook.x*dt*1070,padLook.y*dt*1050,1);
+      if(cameraLookActive)turnCameraLook(padLook.x*dt*1070,padLook.y*dt*1050,1);else turnLook(padLook.x*dt*1070,padLook.y*dt*1050,1);
     }
     if(mode===2){
       /* FPS: левый стик и A/D поворачивают корпус, правый стик/мышь/свайп и стрелки — башню. */
       const hullTurn=clamp(horizontal+joystick.x+padMove.x,-1,1);
       if(hullTurn)t.body=wrap(t.body+hullTurn*dt*1.72);
-      if(arrow)t.gun=wrap(t.gun+arrow*dt*2.26*CONTROL_SETTINGS.turret);
+      if(arrow){if(cameraLookActive)turnCameraLook(arrow*dt*420,0);else t.gun=wrap(t.gun+arrow*dt*2.26*CONTROL_SETTINGS.turret)}
     }else{
       /* В 3D корпус и башня управляются независимо. */
       const hullTurn=clamp(horizontal+joystick.x+padMove.x,-1,1);
       if(hullTurn)t.body=wrap(t.body+hullTurn*dt*1.72);
-      if(arrow)t.gun=wrap(t.gun+arrow*dt*2.26*CONTROL_SETTINGS.turret);
+      if(arrow){if(cameraLookActive)turnCameraLook(arrow*dt*420,0);else t.gun=wrap(t.gun+arrow*dt*2.26*CONTROL_SETTINGS.turret)}
     }
     forward=clamp(forward-joystick.y-padMove.y,-1,1);
     targetSpeed=forward*(forward>=0?CONFIG.playerForwardSpeed*(t.stats?.speed||1):CONFIG.playerReverseSpeed*(t.stats?.reverse||1));
@@ -3403,7 +3405,7 @@ function currentCamera(){
     let z=clamp(me.z,-HALF+extent,HALF-extent);
     return makeCamera([x,100,z],0,-PI/2,true,extent)
   }
-  let yaw=me.gun,pitch=-.058+look;
+  let yaw=me.gun+cameraYawOffset,pitch=-.058+look+cameraPitchOffset;
   let tangent=.554*clamp(Math.pow(1.18/aspect,.63),1,1.92)*(mode===2&&opticActive?.42:1);
   let bob=abs(me.speed)/9;
   if(state==="menu"||!started){pitch+=sin(realTime*.75)*.0014}
@@ -3417,7 +3419,7 @@ function currentCamera(){
     const ray=rayObstacles(me.x,me.z,-sin(yaw),cos(yaw),d+.5,.25,5.1);
     d=clamp(ray-.5,5.1,d);
     let y=terrainHeightAt(me.x,me.z)+(me.alive?3.06+d*.306:9);
-    let p=-Math.atan2(y-1.38,d+17)+look*.66;
+    let p=-Math.atan2(y-1.38,d+17)+look*.66+cameraPitchOffset;
     if(d<10)p-=.022*(10-d);
     return makeCamera([me.x-sin(yaw)*d,y+bob*.045*sin(worldTime*10),me.z+cos(yaw)*d],yaw,p,false,tangent)
   }
@@ -3625,7 +3627,7 @@ function drawEffects(){
     ctx.globalAlpha=clamp(hurt*2,0,1);ctx.strokeStyle="#ff4539";ctx.lineWidth=7*uiScale;
     ctx.beginPath();ctx.arc(0,0,90*uiScale,-PI/2-.42,-PI/2+.42);ctx.stroke();ctx.restore()
   }
-  if(me.alive){
+  if(me.alive&&!cameraLookActive){
     let x=W/2,y=H/2;
     if(mode===0){
       const p=project(me.x,1.7,me.z);
@@ -3634,7 +3636,7 @@ function drawEffects(){
     }
     crosshair(x,y)
   }
-  if(opticActive&&mode===2&&me.alive){
+  if(opticActive&&mode===2&&me.alive&&!cameraLookActive){
     const radius=Math.min(W,H)*.39;
     ctx.save();ctx.fillStyle="#02070c9c";ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(W/2,H/2,radius,0,TAU,true);ctx.fill("evenodd");
     ctx.strokeStyle="#d8e6d5";ctx.lineWidth=Math.max(2,uiScale*2);ctx.beginPath();ctx.arc(W/2,H/2,radius,0,TAU);ctx.stroke();
@@ -3692,7 +3694,8 @@ function syncUI(){
   $("soundButton").setAttribute("aria-label",sound?"Выключить звук":"Включить звук");
   view.style.cursor=state==="run"?(mode===0?"none":locked?"none":"crosshair"):"default";
   cameraButtons.forEach((b,i)=>{b.classList.toggle("active",i===mode);b.setAttribute("aria-pressed",String(i===mode))});
-  const opticButton=$("opticButton");if(opticButton){opticButton.disabled=mode!==2;opticButton.classList.toggle("active",opticActive&&mode===2);opticButton.setAttribute("aria-pressed",String(opticActive&&mode===2));opticButton.title=mode===2?"Оптика 2,4× (V)":"Оптика доступна в режиме от первого лица"}
+  const opticButton=$("opticButton");if(opticButton){opticButton.disabled=mode!==2||cameraLookActive;opticButton.classList.toggle("active",opticActive&&mode===2);opticButton.setAttribute("aria-pressed",String(opticActive&&mode===2));opticButton.title=mode===2?"Оптика 2,4× (V)":"Оптика доступна в режиме от первого лица"}
+  const cameraLookButton=$("cameraLookButton");if(cameraLookButton){cameraLookButton.disabled=mode===0;cameraLookButton.classList.toggle("active",cameraLookActive);cameraLookButton.setAttribute("aria-pressed",String(cameraLookActive));cameraLookButton.title=mode===0?"Обзор доступен в 3D и FPS":cameraLookActive?"Обзор камеры включён (B)":"Независимый обзор камеры (B)"}
   updateMotor()
 }
 function tryLock(){
@@ -3704,14 +3707,25 @@ function tryLock(){
 function exitLock(){
   if(document.pointerLockElement&&document.exitPointerLock)try{document.exitPointerLock()}catch(e){}
 }
+function toggleCameraLook(force){
+  if(mode===0)return;
+  cameraLookActive=typeof force==="boolean"?force:!cameraLookActive;
+  if(cameraLookActive)opticActive=false;
+  syncUI();soundFx("click")
+}
+function turnCameraLook(dx,dy,sensitivity=1){
+  const sx=sensitivity*CONTROL_SETTINGS.look*clamp(860/H,.8,1.44);
+  cameraYawOffset=wrap(cameraYawOffset+dx*.00281*sx);
+  cameraPitchOffset=clamp(cameraPitchOffset-dy*.00171*sx,-.48,.42)
+}
 function toggleOptic(force){
-  if(mode!==2||!me?.alive)return;
+  if(mode!==2||cameraLookActive||!me?.alive)return;
   opticActive=typeof force==="boolean"?force:!opticActive;
   shadowDirty=true;syncUI();soundFx("click")
 }
 function changeMode(next){
   if(next===mode)return;
-  mode=next;opticActive=false;look=0;pointer.valid=false;shadowDirty=true;
+  mode=next;opticActive=false;cameraLookActive=false;cameraYawOffset=0;cameraPitchOffset=0;look=0;pointer.valid=false;shadowDirty=true;
   if(mode===0)exitLock();
   else if(state==="run"&&!mobile)tryLock();
   syncUI();soundFx("click")
@@ -4139,6 +4153,7 @@ window.addEventListener("keydown",e=>{
     if(state==="run"||state==="menu"){
       if(k==="KeyH"){setHudVisible(!hudVisible);return}
       if(k==="KeyV"){toggleOptic();return}
+      if(k==="KeyB"){toggleCameraLook();return}
       if(k==="KeyC"){changeMode((mode+1)%3);return}
       if(k==="Digit1"||k==="Digit2"||k==="Digit3"){changeMode(Number(k.slice(-1))-1);return}
     }
@@ -4266,7 +4281,7 @@ view.addEventListener("pointermove",e=>{
   if(state!=="run"||e.pointerType==="mouse")return;
   let a=drags.get(e.pointerId);if(!a)return;
   let dx=e.clientX-a.x,dy=e.clientY-a.y;a.x=e.clientX;a.y=e.clientY;a.dist+=hypot(dx,dy);
-  if(mode===0)aimPointerEvent(e);else turnLook(dx,dy,1.68)
+  if(mode===0)aimPointerEvent(e);else if(cameraLookActive)turnCameraLook(dx,dy,1.68);else turnLook(dx,dy,1.68)
 });
 let lastAimMouse=null;
 document.addEventListener("mousemove",e=>{
@@ -4284,8 +4299,8 @@ document.addEventListener("mousemove",e=>{
     let dy=locked?(e.movementY||0):(fallback?e.clientY-fallback.y:0);
     lastAimMouse={x:e.clientX,y:e.clientY};
     dx=clamp(dx,-180,180);dy=clamp(dy,-180,180);
-    if(locked||mouseDown)turnLook(dx,dy,1);
-    else turnLook(dx,dy,.79)
+    if(locked||mouseDown){if(cameraLookActive)turnCameraLook(dx,dy,1);else turnLook(dx,dy,1)}
+    else if(cameraLookActive)turnCameraLook(dx,dy,.79);else turnLook(dx,dy,.79)
   }else lastAimMouse={x:e.clientX,y:e.clientY}
 });
 function pointUp(e){
