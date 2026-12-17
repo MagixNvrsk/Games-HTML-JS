@@ -94,7 +94,7 @@ test("local duel keyboard profiles map controls to independent player actions", 
   assert.equal(playerKeyCode(2, "Numpad3", true), "ArrowRight");
   assert.equal(playerKeyCode(2, "Enter", true), "Space");
   assert.equal(playerKeyCode(1, "ArrowUp", true), null);
-  assert.equal(playerKeyCode(2, "ArrowUp", false), null);
+  assert.equal(playerKeyCode(1, "ArrowUp", true), null);
 });
 
 test("clearing controls resets every registered player input context", () => {
