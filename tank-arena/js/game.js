@@ -3744,7 +3744,7 @@ function turnLook(dx,dy,sensitivity=1){
   const sx=sensitivity*CONTROL_SETTINGS.look*clamp(860/H,.8,1.44);
   me.gun=wrap(me.gun+dx*.00281*sx);
   look=clamp(look-dy*.00171*sx,-.42,.48);
-  if(primaryPlayerContext)primaryPlayerContext.camera.look=look
+  if(typeof primaryPlayerContext!=="undefined"&&primaryPlayerContext)primaryPlayerContext.camera.look=look
 }
 function aimPointer(x,y){pointer.x=x;pointer.y=y;pointer.valid=true}
 function aimPointerEvent(e){
