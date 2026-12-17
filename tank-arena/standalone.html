@@ -3028,8 +3028,8 @@ function stepPlayer(dt,player=primaryPlayerContext){
   const grade=(terrainHeightAt(t.x+sin(t.body),t.z-cos(t.body))-terrainHeightAt(t.x,t.z));
   t.speed*=clamp(1-grade*.62,.78,1.08);
   t.x+=sin(t.body)*t.speed*dt;t.z-=cos(t.body)*t.speed*dt;
-  if((input.keys.Space||fireInput.mouseDown||fireInput.held||fireInput.gamepad||fireInput.queued>0)&&t.cd<=0){
-    shoot(t);fireInput.queued=0
+  if((input.keys.Space||input.fire.mouseDown||input.fire.held||input.fire.gamepad||input.fire.queued>0)&&t.cd<=0){
+    shoot(t);input.fire.queued=0
   }
 }
 /* Tactical AI: shared target scoring and deadlock recovery. */
@@ -3395,7 +3395,7 @@ function simulate(dt){
     }
   }
   stepShots(dt);
-  fireInput.queued=Math.max(0,fireInput.queued-dt);
+  for(const player of playerContexts)player.input.fire.queued=Math.max(0,player.input.fire.queued-dt);
   for(let i=particles.length-1;i>=0;i--){
     let p=particles[i];p.age+=dt;
     if(p.age>=p.life){particles[i]=particles[particles.length-1];particles.pop();continue}
