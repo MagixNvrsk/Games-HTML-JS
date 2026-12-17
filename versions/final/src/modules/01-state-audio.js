@@ -1,8 +1,12 @@
 function blank(){return {started:false,lam:0,puz:0,page:0,coins:0,pet:0,hp:3,food:2,step:0,met:false,fire:false,watch:false,done:false,reveal:false,doors:0,time:0,pos:null,vehicles:null,tries:0}}
 function fresh(){return {version:4,seed:makeSeed(),current:0,sound:true,levels:CH.map(blank),ending:''}}
 const SAVE='valleys.dawn.letters.v4';
-let save=fresh(),storageOK=true;
-try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&s.version===4&&s.levels.length===12)save=s}catch(e){storageOK=false}
+const saveStore=createSaveStore({
+ getStorage:()=>window.localStorage,
+ key:SAVE,
+ validate:s=>!!(s&&s.version===4&&Array.isArray(s.levels)&&s.levels.length===12)
+});
+let save=saveStore.read(fresh),storageOK=saveStore.available;
 let level=clamp(save.current|0,0,11),D=save.levels[level],C=CH[level],B=PAL[level];
 let active=false,playing=false,loading=false,player=null,ride=-1;
 let W=innerWidth,H=innerHeight,DPR=1,frameTime=0,time=0;
@@ -18,7 +22,7 @@ function persist(){
   D.pos=[player.x,player.z,player.yaw,player.pitch];
   if(vehicles.length)D.vehicles=vehicles.map(v=>[v.x,v.z]);
  }
- try{localStorage.setItem(SAVE,JSON.stringify(save));storageOK=true}catch(e){storageOK=false}
+ storageOK=saveStore.write(save);
 }
 let toastTimer=0;
 function toast(text,ms=3300){
