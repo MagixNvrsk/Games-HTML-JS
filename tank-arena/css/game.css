@@ -397,5 +397,5 @@ body.editor-preview #world:active{cursor:grabbing}
 #aimPad span{max-width:145px;padding:8px 12px;border:1px solid #ffffff16;border-radius:20px;background:#07152235}
 #aimPad:active{background:linear-gradient(90deg,#ffffff00,#ffffff12)}
 #fireButton{z-index:2}
-@media(max-height:550px) and (orientation:landscape){#aimPad{top:18%;bottom:calc(var(--edge) + 88px);width:50%}#aimPad span{font-size:8px}}
+@media(max-height:550px) and (orientation:landscape){#aimPad{top:18%;bottom:calc(var(--edge) + max(88px, var(--ta-fire-y, 0px) + var(--ta-fire-size, 100px) + 28px));width:50%}#aimPad span{font-size:8px}}
 @media(max-width:600px) and (orientation:portrait){#aimPad{top:24%;width:52%}}
