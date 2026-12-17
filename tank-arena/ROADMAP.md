@@ -866,6 +866,6 @@
 - [x] Добавлен тест независимого выбора цели P1/P2 и проверка маршрутизации собственного указателя/камеры при стрельбе.
 - [x] Регрессионные проверки turret rotation обновлены для контекстной камеры и указателя.
 - [x] GitHub Actions run 50050901004 — runtime syntax check и полный regression suite success.
-- [x] standalone.html синхронизирован с актуальным js/game.js; GitHub Pages build ранее прошёл успешно, публикация актуальной версии проверяется workflow 50050896311.
+- [x] standalone.html синхронизирован с актуальным js/game.js; GitHub Pages run 50050896311 — build/deploy success.
 - [ ] P2 пока не создаётся в resetMatch; матчевые результаты, получаемый урон и respawn ещё нужно отвязать от глобального me.
 - [ ] Следом: P2 spawn/режим дуэли → раздельные HUD/эффекты → два render-прохода и split layout.
