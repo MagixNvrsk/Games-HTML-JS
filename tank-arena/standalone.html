@@ -610,6 +610,28 @@ try{
     CONTROL_SETTINGS.turret=normalizeControlSensitivity(saved.turret)
   }
 }catch(e){}
+/* Настраиваемая мобильная раскладка: смещения отсчитываются от безопасных краёв. */
+const MOBILE_LAYOUT_DEFAULTS={joystickSize:132,joystickX:0,joystickY:0,fireSize:100,fireX:0,fireY:0};
+const normalizeMobileLayoutValue=(key,value)=>{
+  const limits={joystickSize:[88,176],joystickX:[0,140],joystickY:[0,140],fireSize:[72,144],fireX:[0,140],fireY:[0,140]};
+  const range=limits[key],n=Number(value);
+  return range&&Number.isFinite(n)?Math.round(Math.max(range[0],Math.min(range[1],n))):MOBILE_LAYOUT_DEFAULTS[key]
+};
+const MOBILE_LAYOUT={...MOBILE_LAYOUT_DEFAULTS};
+try{
+  const saved=JSON.parse(localStorage.getItem("ta_mobile_layout")||"null");
+  if(saved&&typeof saved==="object")for(const key of Object.keys(MOBILE_LAYOUT))MOBILE_LAYOUT[key]=normalizeMobileLayoutValue(key,saved[key])
+}catch(e){}
+function applyMobileLayout(){
+  const root=document.documentElement.style;
+  root.setProperty("--ta-joystick-size",MOBILE_LAYOUT.joystickSize+"px");
+  root.setProperty("--ta-joystick-x",(7+MOBILE_LAYOUT.joystickX)+"px");
+  root.setProperty("--ta-joystick-y",(6+MOBILE_LAYOUT.joystickY)+"px");
+  root.setProperty("--ta-fire-size",MOBILE_LAYOUT.fireSize+"px");
+  root.setProperty("--ta-fire-x",(12+MOBILE_LAYOUT.fireX)+"px");
+  root.setProperty("--ta-fire-y",(18+MOBILE_LAYOUT.fireY)+"px")
+}
+applyMobileLayout();
 let HALF=CONFIG.worldHalfSize;
 let terrainFeatures=[],terrainPads=[],waterBodies=[],bridges=[];
 const {scoreLimit:GOAL,roundDurationSeconds:ROUND,reloadSeconds:RELOAD,randomSeed}=CONFIG;
@@ -3886,7 +3908,12 @@ function guideHTML(){
 }
 function controlSettingsHTML(){
   const percent=value=>Math.round(value*100)+"%";
-  return `<section class="controlSettings" aria-label="Чувствительность управления">
+  const layoutControl=(key,label,min,max,help)=>`<label class="sensitivityControl layoutControl" for="layout_${key}">
+    <span>${label} <output id="layout_${key}Value">${MOBILE_LAYOUT[key]}${key.endsWith("Size")?" px":" px"}</output></span>
+    <input id="layout_${key}" type="range" min="${min}" max="${max}" step="2" value="${MOBILE_LAYOUT[key]}">
+    <small>${help}</small>
+  </label>`;
+  return `<section class="controlSettings" aria-label="Настройки управления">
     <div class="settingsTitle">ЧУВСТВИТЕЛЬНОСТЬ УПРАВЛЕНИЯ</div>
     <label class="sensitivityControl" for="lookSensitivity">
       <span>Прицел и обзор <output id="lookSensitivityValue">${percent(CONTROL_SETTINGS.look)}</output></span>
@@ -3898,6 +3925,14 @@ function controlSettingsHTML(){
       <input id="turretSensitivity" type="range" min=".5" max="2" step=".05" value="${CONTROL_SETTINGS.turret}">
       <small>Клавиши поворота и автоматическое наведение башни</small>
     </label>
+    <div class="settingsTitle layoutSettingsTitle">РАСКЛАДКА ЭКРАННЫХ КНОПОК</div>
+    ${layoutControl("joystickSize","Размер джойстика",88,176,"Диаметр виртуального стика")}
+    ${layoutControl("joystickX","Джойстик: отступ слева",0,140,"Сдвиг вправо от края экрана")}
+    ${layoutControl("joystickY","Джойстик: отступ снизу",0,140,"Сдвиг вверх от нижнего края")}
+    ${layoutControl("fireSize","Размер кнопки огня",72,144,"Диаметр кнопки выстрела")}
+    ${layoutControl("fireX","Огонь: отступ справа",0,140,"Сдвиг влево от края экрана")}
+    ${layoutControl("fireY","Огонь: отступ снизу",0,140,"Сдвиг вверх от нижнего края")}
+    <button class="secondary layoutReset" id="resetMobileLayout" type="button">Сбросить раскладку</button>
   </section>`
 }
 function setControlSensitivity(key,value,persist=false){
@@ -3907,6 +3942,24 @@ function setControlSensitivity(key,value,persist=false){
   if(output)output.textContent=Math.round(CONTROL_SETTINGS[key]*100)+"%";
   if(persist)try{localStorage.setItem("ta_control_sensitivity",JSON.stringify(CONTROL_SETTINGS))}catch(e){}
 }
+function setMobileLayout(key,value,persist=false){
+  if(!Object.prototype.hasOwnProperty.call(MOBILE_LAYOUT,key))return;
+  MOBILE_LAYOUT[key]=normalizeMobileLayoutValue(key,value);
+  applyMobileLayout();
+  const output=$("layout_"+key+"Value");
+  if(output)output.textContent=MOBILE_LAYOUT[key]+" px";
+  if(persist)try{localStorage.setItem("ta_mobile_layout",JSON.stringify(MOBILE_LAYOUT))}catch(e){}
+}
+function resetMobileLayout(){
+  Object.assign(MOBILE_LAYOUT,MOBILE_LAYOUT_DEFAULTS);
+  applyMobileLayout();
+  for(const key of Object.keys(MOBILE_LAYOUT)){
+    const input=$("layout_"+key),output=$("layout_"+key+"Value");
+    if(input)input.value=String(MOBILE_LAYOUT[key]);
+    if(output)output.textContent=MOBILE_LAYOUT[key]+" px"
+  }
+  try{localStorage.setItem("ta_mobile_layout",JSON.stringify(MOBILE_LAYOUT))}catch(e){}
+}
 function bindControlSettings(){
   for(const key of ["look","turret"]){
     const input=$(key+"Sensitivity");
@@ -3914,6 +3967,14 @@ function bindControlSettings(){
     input.addEventListener("input",()=>setControlSensitivity(key,input.value));
     input.addEventListener("change",()=>setControlSensitivity(key,input.value,true))
   }
+  for(const key of Object.keys(MOBILE_LAYOUT)){
+    const input=$("layout_"+key);
+    if(!input)continue;
+    input.addEventListener("input",()=>setMobileLayout(key,input.value));
+    input.addEventListener("change",()=>setMobileLayout(key,input.value,true))
+  }
+  const reset=$("resetMobileLayout");
+  if(reset)reset.addEventListener("click",resetMobileLayout)
 }
 const closeHTML='<button class="closePanel" id="closePanel" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>';
 function showPanel(kind){
