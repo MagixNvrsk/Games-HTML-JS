@@ -83,7 +83,7 @@ test("two player contexts do not share any mutable input, camera or HUD state", 
 
 test("local duel keyboard profiles map controls to independent player actions", () => {
   const start = game.indexOf("const LOCAL_KEY_MAPS=");
-  const end = game.indexOf("\\nfunction routePlayerKey", start);
+  const end = game.indexOf("\nfunction routePlayerKey", start);
   assert.ok(start >= 0 && end > start, "local keyboard profiles exist");
   const playerKeyCode = new Function(game.slice(start, end) + "; return playerKeyCode;")();
   assert.equal(playerKeyCode(1, "KeyQ", true), "ArrowLeft");
