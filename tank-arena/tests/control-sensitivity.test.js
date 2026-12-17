@@ -25,11 +25,11 @@ test("aim sensitivity is shared by mouse, touch and gamepad look input", () => {
   assert.match(turnLook, /CONTROL_SETTINGS\.look\*clamp\(860\/H/);
   assert.match(source, /turnLook\(dx,dy,1\.68\)/);
   assert.match(source, /turnLook\(dx,dy,1\)/);
-  assert.match(source, /turnLook\(padLook\.x\*dt\*1070,padLook\.y\*dt\*1050,1\)/);
+  assert.match(source, /turnLook\(input\.gamepadLook\.x\*dt\*1070,input\.gamepadLook\.y\*dt\*1050,1\)/);
 });
 
 test("turret sensitivity changes turret rotation without scaling tank movement", () => {
-  const start = source.indexOf("function stepPlayer(dt)");
+  const start = source.indexOf("function stepPlayer(dt,player=primaryPlayerContext)");
   const end = source.indexOf("function stepBot(", start);
   const player = source.slice(start, end);
   assert.match(player, /arrow\*dt\*2\.26\*CONTROL_SETTINGS\.turret/);
