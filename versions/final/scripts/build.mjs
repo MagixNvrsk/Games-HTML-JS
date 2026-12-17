@@ -20,7 +20,7 @@ const modules = [
   "10-input-loop.js"
 ];
 const parts = await Promise.all(modules.map(name => readFile(path.join(srcDir, 'modules', name), 'utf8')));
-const imports = `import { PI, TAU, cos, sin, abs, hypot, clamp, mix, smooth, mod, diff } from './modules/core/math.js';\nimport { createSaveStore } from './modules/core/save-store.js';\n\n`;
+const imports = `import { PI, TAU, cos, sin, abs, hypot, clamp, mix, smooth, mod, diff } from './modules/core/math.js';\nimport { createSaveStore } from './modules/core/save-store.js';\nimport { SAVE_KEY, createBlankLevel, isCompatibleSave } from './modules/core/save-schema.js';\n\n`;
 const bundle = imports + parts.join('');
 await writeFile(path.join(srcDir, 'app.js'), bundle, 'utf8');
 console.log(`Built src/app.js from ${modules.length} source fragments (${bundle.length} characters).`);
