@@ -45,6 +45,12 @@ test("local player contexts isolate keyboard, movement, gamepad and pointer stat
   assert.match(game, /fireInput=player\.input\.fire/);
   assert.match(game, /fireInput\.queued/);
   assert.match(game, /fireInput\.gamepad/);
+  const stepStart = game.indexOf("function stepPlayer(dt,player=primaryPlayerContext)");
+  const stepEnd = game.indexOf("/* Tactical AI", stepStart);
+  const playerStep = game.slice(stepStart, stepEnd);
+  assert.match(playerStep, /input\.fire\.mouseDown/);
+  assert.match(playerStep, /input\.fire\.queued=0/);
+  assert.match(game, /for\(const player of playerContexts\)player\.input\.fire\.queued=Math\.max/);
   assert.match(game, /if\(t===me\)stepPlayer\(dt,primaryPlayerContext\);else stepBot\(t,dt\)/);
   assert.match(game, /if\(primaryPlayerContext\)primaryPlayerContext\.input\.keys=keys/);
 });
