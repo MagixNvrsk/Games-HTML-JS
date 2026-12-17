@@ -53,3 +53,22 @@ test('handles unavailable storage without throwing', () => {
   assert.equal(store.write({ version: 4 }), false);
   assert.equal(store.available, false);
 });
+
+
+import { SAVE_KEY, createBlankLevel, isCompatibleSave } from '../src/modules/core/save-schema.js';
+
+test('save schema creates a fresh level with expected defaults', () => {
+  const level = createBlankLevel();
+  assert.equal(SAVE_KEY, 'valleys.dawn.letters.v4');
+  assert.equal(level.hp, 3);
+  assert.equal(level.food, 2);
+  assert.equal(level.started, false);
+  assert.equal(level.pos, null);
+});
+
+test('save schema accepts only version 4 with twelve levels', () => {
+  assert.equal(isCompatibleSave({ version: 4, levels: Array(12).fill({}) }), true);
+  assert.equal(isCompatibleSave({ version: 3, levels: Array(12).fill({}) }), false);
+  assert.equal(isCompatibleSave({ version: 4, levels: Array(11).fill({}) }), false);
+  assert.equal(isCompatibleSave(null), false);
+});
