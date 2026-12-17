@@ -2429,18 +2429,18 @@ function stepPlayer(dt,player=primaryPlayerContext){
   }else{
     if(input.gamepadLook.x||input.gamepadLook.y){
       /* Правый стик во всех 3D-режимах управляет только наведением башни/орудия. */
-      if(cameraLookActive)turnCameraLook(input.gamepadLook.x*dt*1070,input.gamepadLook.y*dt*1050,1);else turnLook(input.gamepadLook.x*dt*1070,input.gamepadLook.y*dt*1050,1);
+      if(player.camera.independent)turnPlayerCameraLook(player,input.gamepadLook.x*dt*1070,input.gamepadLook.y*dt*1050,1);else turnPlayerLook(player,input.gamepadLook.x*dt*1070,input.gamepadLook.y*dt*1050,1);
     }
     if(mode===2){
       /* FPS: левый стик и A/D поворачивают корпус, правый стик/мышь/свайп и стрелки — башню. */
       const hullTurn=clamp(horizontal+input.move.x+input.gamepadMove.x,-1,1);
       if(hullTurn)t.body=wrap(t.body+hullTurn*dt*1.72);
-      if(arrow){if(cameraLookActive)turnCameraLook(arrow*dt*420,0);else t.gun=wrap(t.gun+arrow*dt*2.26*CONTROL_SETTINGS.turret)}
+      if(arrow){if(player.camera.independent)turnPlayerCameraLook(player,arrow*dt*420,0);else t.gun=wrap(t.gun+arrow*dt*2.26*CONTROL_SETTINGS.turret)}
     }else{
       /* В 3D корпус и башня управляются независимо. */
       const hullTurn=clamp(horizontal+input.move.x+input.gamepadMove.x,-1,1);
       if(hullTurn)t.body=wrap(t.body+hullTurn*dt*1.72);
-      if(arrow){if(cameraLookActive)turnCameraLook(arrow*dt*420,0);else t.gun=wrap(t.gun+arrow*dt*2.26*CONTROL_SETTINGS.turret)}
+      if(arrow){if(player.camera.independent)turnPlayerCameraLook(player,arrow*dt*420,0);else t.gun=wrap(t.gun+arrow*dt*2.26*CONTROL_SETTINGS.turret)}
     }
     forward=clamp(forward-input.move.y-input.gamepadMove.y,-1,1);
     targetSpeed=forward*(forward>=0?CONFIG.playerForwardSpeed*(t.stats?.speed||1):CONFIG.playerReverseSpeed*(t.stats?.reverse||1));
@@ -2797,7 +2797,8 @@ function simulate(dt){
     const maxHp=t.stats?.hp||100;
     if(worldTime-t.lastHit>8.5&&t.hp<maxHp)t.hp=Math.min(maxHp,t.hp+dt*(t===me?3.3:1.26));
     let ox=t.x,oz=t.z;
-    if(t===me)stepPlayer(dt,primaryPlayerContext);else stepBot(t,dt);
+    const humanContext=playerContexts.find(player=>player.tank===t);
+    if(humanContext)stepPlayer(dt,humanContext);else stepBot(t,dt);
     pushOut(t);
     if(isWaterAt(t.x,t.z)){t.x=ox;t.z=oz;t.speed=0}
     t.vx=(t.x-ox)/dt;t.vz=(t.z-oz)/dt;
@@ -2837,9 +2838,9 @@ function simulate(dt){
 function currentCamera(player=primaryPlayerContext,viewport=null){
   const t=player?.tank||me,camState=player?.camera||{};
   const vp=normalizeViewport(viewport),aspect=vp.width/vp.height;
-  const camLook=player===primaryPlayerContext?look:(camState.look||0);
-  const yawOffset=player===primaryPlayerContext?cameraYawOffset:(camState.yawOffset||0);
-  const pitchOffset=player===primaryPlayerContext?cameraPitchOffset:(camState.pitchOffset||0);
+  const camLook=camState.look||0;
+  const yawOffset=camState.yawOffset||0;
+  const pitchOffset=camState.pitchOffset||0;
   if(editorPreview)return makeCamera([editorCamera.x,editorCamera.y,editorCamera.z],editorCamera.yaw,editorCamera.pitch,false,.554*clamp(Math.pow(1.18/aspect,.63),1,1.92),vp);
   if(mode===0){
     let extent=clamp(22.8*Math.pow(1.25/aspect,.32),20.5,36.5);
@@ -3154,13 +3155,26 @@ function exitLock(){
 function toggleCameraLook(force){
   if(mode===0)return;
   cameraLookActive=typeof force==="boolean"?force:!cameraLookActive;
+  if(primaryPlayerContext)primaryPlayerContext.camera.independent=cameraLookActive;
   if(cameraLookActive)opticActive=false;
   syncUI();soundFx("click")
 }
-function turnCameraLook(dx,dy,sensitivity=1){
+function turnCameraLook(dx,dy,sensitivity=1,player=primaryPlayerContext){
+  if(!player)return;
+  const sx=sensitivity*CONTROL_SETTINGS.look*clamp(860/H,.8,1.44),cam=player.camera;
+  cam.yawOffset=wrap((cam.yawOffset||0)+dx*.00281*sx);
+  cam.pitchOffset=clamp((cam.pitchOffset||0)-dy*.00171*sx,-.48,.42);
+  if(player===primaryPlayerContext){cameraYawOffset=cam.yawOffset;cameraPitchOffset=cam.pitchOffset}
+}
+function turnPlayerCameraLook(player,dx,dy,sensitivity=1){
+  turnCameraLook(dx,dy,sensitivity,player)
+}
+function turnPlayerLook(player,dx,dy,sensitivity=1){
+  if(!player?.tank?.alive)return;
   const sx=sensitivity*CONTROL_SETTINGS.look*clamp(860/H,.8,1.44);
-  cameraYawOffset=wrap(cameraYawOffset+dx*.00281*sx);
-  cameraPitchOffset=clamp(cameraPitchOffset-dy*.00171*sx,-.48,.42)
+  player.camera.look=clamp((player.camera.look||0)-dy*.00171*sx,-.42,.48);
+  player.tank.gun=wrap(player.tank.gun+dx*.00281*sx);
+  if(player===primaryPlayerContext)look=player.camera.look
 }
 function toggleOptic(force){
   if(mode!==2||cameraLookActive||!me?.alive)return;
@@ -3169,7 +3183,9 @@ function toggleOptic(force){
 }
 function changeMode(next){
   if(next===mode)return;
-  mode=next;opticActive=false;cameraLookActive=false;cameraYawOffset=0;cameraPitchOffset=0;look=0;pointer.valid=false;shadowDirty=true;
+  mode=next;opticActive=false;cameraLookActive=false;cameraYawOffset=0;cameraPitchOffset=0;look=0;
+  for(const player of playerContexts){player.camera.independent=false;player.camera.yawOffset=0;player.camera.pitchOffset=0;player.camera.look=0}
+  pointer.valid=false;shadowDirty=true;
   if(mode===0)exitLock();
   else if(state==="run"&&!mobile)tryLock();
   syncUI();soundFx("click")
@@ -3722,10 +3738,7 @@ function setTouch(){
   if(!mobile){mobile=true;syncUI()}
 }
 function turnLook(dx,dy,sensitivity=1){
-  if(!me.alive)return;
-  const sx=sensitivity*CONTROL_SETTINGS.look*clamp(860/H,.8,1.44);
-  me.gun=wrap(me.gun+dx*.00281*sx);
-  look=clamp(look-dy*.00171*sx,-.42,.48)
+  turnPlayerLook(primaryPlayerContext,dx,dy,sensitivity)
 }
 function aimPointer(x,y){pointer.x=x;pointer.y=y;pointer.valid=true}
 function aimPointerEvent(e){
