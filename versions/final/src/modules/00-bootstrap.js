@@ -1,11 +1,7 @@
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
-const PI=Math.PI,TAU=PI*2,cos=Math.cos,sin=Math.sin,abs=Math.abs,hypot=Math.hypot;
-const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
-const smooth=(a,b,x)=>{let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-const mod=(x,n)=>((x%n)+n)%n;
-const diff=(a,b)=>mod(a-b+PI,TAU)-PI;
+// Pure math helpers are imported by the generated ES-module entrypoint.
 const mobile=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.body.classList.toggle('touch-mode',mobile);
