@@ -4190,6 +4190,26 @@ function pointUp(e){
 }
 window.addEventListener("pointerup",pointUp);window.addEventListener("pointercancel",pointUp);
 view.addEventListener("contextmenu",e=>e.preventDefault());
+/* Отдельная правая сенсорная зона: свайп здесь управляет только башней/углом орудия. */
+let aimTouch=null;
+$("aimPad").addEventListener("pointerdown",e=>{
+  if(state!=="run"||e.pointerType==="mouse")return;
+  e.preventDefault();e.stopPropagation();setTouch();
+  aimTouch={id:e.pointerId,x:e.clientX,y:e.clientY};
+  try{$("aimPad").setPointerCapture(e.pointerId)}catch(err){}
+});
+$("aimPad").addEventListener("pointermove",e=>{
+  if(!aimTouch||e.pointerId!==aimTouch.id)return;
+  e.preventDefault();
+  const dx=e.clientX-aimTouch.x,dy=e.clientY-aimTouch.y;
+  aimTouch.x=e.clientX;aimTouch.y=e.clientY;
+  turnLook(dx,dy,1.68)
+});
+function endAimTouch(e){
+  if(aimTouch&&e.pointerId===aimTouch.id)aimTouch=null
+}
+$("aimPad").addEventListener("pointerup",endAimTouch);
+$("aimPad").addEventListener("pointercancel",endAimTouch);
 function setStick(e){
   let r=$("joystick").getBoundingClientRect(),rad=r.width*.34;
   let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=hypot(x,y);
