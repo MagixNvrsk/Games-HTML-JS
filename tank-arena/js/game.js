@@ -1947,20 +1947,20 @@ let state="menu",started=false,mode=2,opticActive=false,cameraLookActive=false,c
 let worldTime=0,realTime=0,look=0,shake=0,hurt=0,hurtAngle=0,hitMarker=0,killMarker=0,flash=0,shadowDirty=true;
 let mobile=matchMedia("(pointer:coarse)").matches;
 let playerContexts=[],primaryPlayerContext=null;
-let keys=Object.create(null),mouseDown=false,fireHeld=false,fireQueue=0,locked=false,joystick={x:0,y:0};
-let padIdx=-1,padName="",padPrev=null,padFire=false,padMove={x:0,y:0},padLook={x:0,y:0};
+let keys=Object.create(null),fireInput={fireInput.mouseDown:false,held:false,queued:0,gamepad:false},locked=false,joystick={x:0,y:0};
+let padIdx=-1,padName="",padPrev=null,padMove={x:0,y:0},padLook={x:0,y:0};
 let padFocus=null,padNavAt=0,padNavDir=0;
 let pointer={x:W/2,y:H*.32,valid:false},drags=new Map(),stickID=null,fireID=null;
 /* Каждый локальный игрок получает изолированное состояние ввода, камеры и HUD.
    На этом шаге к нему привязан существующий одиночный ввод; второй контекст
    можно создать без разделения/перезаписи первого. */
 function createPlayerContext(tank,slot=1){
-  return {slot,tank,input:{keys:Object.create(null),move:{x:0,y:0},gamepadMove:{x:0,y:0},gamepadLook:{x:0,y:0},pointer:{x:W/2,y:H*.32,valid:false}},camera:{look:0,yawOffset:0,pitchOffset:0,independent:false},hud:{visible:true}};
+  return {slot,tank,input:{keys:Object.create(null),move:{x:0,y:0},gamepadMove:{x:0,y:0},gamepadLook:{x:0,y:0},pointer:{x:W/2,y:H*.32,valid:false},fire:{fireInput.mouseDown:false,held:false,queued:0,gamepad:false}},camera:{look:0,yawOffset:0,pitchOffset:0,independent:false},hud:{visible:true}};
 }
 function bindPrimaryPlayerContext(player){
   if(!player)return;
   primaryPlayerContext=player;
-  keys=player.input.keys;joystick=player.input.move;padMove=player.input.gamepadMove;padLook=player.input.gamepadLook;pointer=player.input.pointer;
+  keys=player.input.keys;fireInput=player.input.fire;joystick=player.input.move;padMove=player.input.gamepadMove;padLook=player.input.gamepadLook;pointer=player.input.pointer;
 }
 let aimTarget=null,noticeUntil=0,feed=[],returnState="menu",mapPause=false;
 const cameraButtons=[...document.querySelectorAll(".cam")];
@@ -2000,7 +2000,7 @@ function resetMatch(){
   clearInput();updateHUD(true)
 }
 function clearInput(){
-  keys=Object.create(null);if(primaryPlayerContext)primaryPlayerContext.input.keys=keys;mouseDown=fireHeld=false;fireQueue=0;drags.clear();stickID=fireID=null;
+  keys=Object.create(null);if(primaryPlayerContext)primaryPlayerContext.input.keys=keys;fireInput.mouseDown=fireInput.held=false;fireInput.queued=0;drags.clear();stickID=fireID=null;
   joystick.x=joystick.y=0;$("stickKnob").style.transform="translate(0,0)";$("fireButton").classList.remove("pressed")
 }
 function announce(text,duration=1.6){
@@ -2134,7 +2134,7 @@ function hitTank(t,by,amount,shotX=0,shotZ=0,impact={}){
     soundFx("explode",clamp(1-distance/73,.14,1));
     if(distance<15)shake=.38;
     if(by===me){killMarker=.52;soundFx("kill");announce(t.ammoDetonated?"БОЕКОМПЛЕКТ ВЗОРВАН · +1":"Танк уничтожен  +1",1.6)}
-    if(t===me){fireQueue=0;mouseDown=false;look=0}
+    if(t===me){fireInput.queued=0;fireInput.mouseDown=false;look=0}
     if(scores[by.team]>=GOAL)endMatch()
   }
   return result
@@ -2414,8 +2414,8 @@ function stepPlayer(dt,player=primaryPlayerContext){
   const grade=(terrainHeightAt(t.x+sin(t.body),t.z-cos(t.body))-terrainHeightAt(t.x,t.z));
   t.speed*=clamp(1-grade*.62,.78,1.08);
   t.x+=sin(t.body)*t.speed*dt;t.z-=cos(t.body)*t.speed*dt;
-  if((input.keys.Space||mouseDown||fireHeld||padFire||fireQueue>0)&&t.cd<=0){
-    shoot(t);fireQueue=0
+  if((input.keys.Space||fireInput.mouseDown||fireInput.held||fireInput.gamepad||fireInput.queued>0)&&t.cd<=0){
+    shoot(t);fireInput.queued=0
   }
 }
 /* Tactical AI: shared target scoring and deadlock recovery. */
@@ -2781,7 +2781,7 @@ function simulate(dt){
     }
   }
   stepShots(dt);
-  fireQueue=Math.max(0,fireQueue-dt);
+  fireInput.queued=Math.max(0,fireInput.queued-dt);
   for(let i=particles.length-1;i>=0;i--){
     let p=particles[i];p.age+=dt;
     if(p.age>=p.life){particles[i]=particles[particles.length-1];particles.pop();continue}
@@ -3558,7 +3558,7 @@ window.addEventListener("keydown",e=>{
       if(k==="KeyC"){changeMode((mode+1)%3);return}
       if(k==="Digit1"||k==="Digit2"||k==="Digit3"){changeMode(Number(k.slice(-1))-1);return}
     }
-    if(state==="run"&&k==="Space")fireQueue=.17
+    if(state==="run"&&k==="Space")fireInput.queued=.17
   }
   if(state==="run")keys[k]=true
 });
@@ -3602,7 +3602,7 @@ function pollPad(){
     if(state==="menu")focusPadTarget($("worldSize"));
     else if(state!=="run")focusPadTarget($("panelMain")||$("closePanel"))
   }else if(!gp&&padIdx>=0){
-    padIdx=-1;padPrev=null;padFire=false;padMove.x=padMove.y=padLook.x=padLook.y=0;
+    padIdx=-1;padPrev=null;fireInput.gamepad=false;padMove.x=padMove.y=padLook.x=padLook.y=0;
     focusPadTarget(null);syncUI();
     if(state==="run")announce("Геймпад отключён")
   }
@@ -3612,8 +3612,8 @@ function pollPad(){
   padMove.y=clamp(padDead(gp.axes[1]||0)+(bt[13]?1:0)-(bt[12]?1:0),-1,1);
   padLook.x=padDead(gp.axes[2]||0);padLook.y=padDead(gp.axes[3]||0);
   const fire=bt[7]||bt[0]||bt[5];
-  if(fire&&!padFire&&state==="run")fireQueue=.17;
-  padFire=!!fire;
+  if(fire&&!fireInput.gamepad&&state==="run")fireInput.queued=.17;
+  fireInput.gamepad=!!fire;
   const press=i=>bt[i]&&!(padPrev&&padPrev[i]);
   if(state!=="run"){
     const nx=padDead(gp.axes[0]||0),ny=padDead(gp.axes[1]||0);
@@ -3670,7 +3670,7 @@ view.addEventListener("pointerdown",e=>{
   if(e.pointerType==="mouse"){
     if(mode===0)aimPointerEvent(e);
     lastAimMouse={x:e.clientX,y:e.clientY};
-    mouseDown=true;fireQueue=.14;
+    fireInput.mouseDown=true;fireInput.queued=.14;
     if(!locked&&mode!==0)tryLock()
   }else{
     drags.set(e.pointerId,{x:e.clientX,y:e.clientY,dist:0,start:performance.now()});
@@ -3692,7 +3692,7 @@ document.addEventListener("mousemove",e=>{
     lastAimMouse={x:e.clientX,y:e.clientY};
     return
   }
-  if(locked||mouseDown||e.target===view){
+  if(locked||fireInput.mouseDown||e.target===view){
     /* Pointer Lock отдаёт movementX/Y. В обычном режиме берём разницу
        clientX/Y: некоторые браузеры возвращают movementX=0 без Pointer Lock. */
     const fallback=lastAimMouse;
@@ -3700,22 +3700,22 @@ document.addEventListener("mousemove",e=>{
     let dy=locked?(e.movementY||0):(fallback?e.clientY-fallback.y:0);
     lastAimMouse={x:e.clientX,y:e.clientY};
     dx=clamp(dx,-180,180);dy=clamp(dy,-180,180);
-    if(locked||mouseDown){if(cameraLookActive)turnCameraLook(dx,dy,1);else turnLook(dx,dy,1)}
+    if(locked||fireInput.mouseDown){if(cameraLookActive)turnCameraLook(dx,dy,1);else turnLook(dx,dy,1)}
     else if(cameraLookActive)turnCameraLook(dx,dy,.79);else turnLook(dx,dy,.79)
   }else lastAimMouse={x:e.clientX,y:e.clientY}
 });
 function pointUp(e){
-  if(e.pointerType==="mouse"&&e.button===0)mouseDown=false;
+  if(e.pointerType==="mouse"&&e.button===0)fireInput.mouseDown=false;
   let a=drags.get(e.pointerId);
   if(a){
-    if(e.type!=="pointercancel"&&a.dist<11&&performance.now()-a.start<320&&state==="run")fireQueue=.17;
+    if(e.type!=="pointercancel"&&a.dist<11&&performance.now()-a.start<320&&state==="run")fireInput.queued=.17;
     drags.delete(e.pointerId)
   }
   if(e.pointerId===stickID){
     stickID=null;joystick.x=joystick.y=0;$("stickKnob").style.transform="translate(0,0)"
   }
   if(e.pointerId===fireID){
-    fireID=null;fireHeld=false;$("fireButton").classList.remove("pressed")
+    fireID=null;fireInput.held=false;$("fireButton").classList.remove("pressed")
   }
 }
 window.addEventListener("pointerup",pointUp);window.addEventListener("pointercancel",pointUp);
@@ -3756,7 +3756,7 @@ let fireLast={x:0,y:0};
 $("fireButton").addEventListener("pointerdown",e=>{
   if(state!=="run")return;
   e.preventDefault();fireID=e.pointerId;fireLast={x:e.clientX,y:e.clientY};
-  $("fireButton").setPointerCapture(fireID);$("fireButton").classList.add("pressed");fireHeld=true;fireQueue=.16
+  $("fireButton").setPointerCapture(fireID);$("fireButton").classList.add("pressed");fireInput.held=true;fireInput.queued=.16
 });
 $("fireButton").addEventListener("pointermove",e=>{
   if(e.pointerId!==fireID||mode===0)return;
