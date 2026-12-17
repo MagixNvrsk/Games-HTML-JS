@@ -846,3 +846,14 @@
 - `standalone.html` синхронизирован с `js/game.js`: ровно три inline script-блока, третий совпадает с runtime.
 - Важно: это только renderer/camera foundation. Контекст P2 ещё не создаёт второй танк в матче, нет второго HUD, независимого цикла рендера и включённого split-screen. Не заявлять локальную дуэль как готовую.
 - Следом: тесты viewport-контракта; затем отдельные render contexts для двух игроков и split HUD; после этого browser/manual проверка WebGL и software fallback.
+
+
+### Независимые камеры и render contexts (17.12.2026)
+
+- `currentCamera(player=primaryPlayerContext, viewport=null)` теперь строит камеру от `player.tank`, применяет viewport-specific aspect ratio и отдельные `player.camera.look/yawOffset/pitchOffset` для дополнительных игроков. P1 продолжает использовать прежние глобальные переменные обзора, чтобы не менять существующий режим.
+- `renderWorld(stamp, player=primaryPlayerContext, viewport=null)` готовит и выполняет сценический проход для выбранного контекста. По умолчанию аргументы прежнего вызова не меняются.
+- В FPS скрывается танк активного контекста, а не всегда глобальный `me`. Камера рук создаётся с viewport активного прохода.
+- Частицы отсекаются по прямоугольнику viewport до подготовки вершин.
+- Регрессионный тест `tests/player-render-context.test.js` проверяет контракт камеры, передачи контекста и изоляцию offsets.
+- `standalone.html` должен совпадать с runtime третьим inline script-блоком после каждого изменения.
+- Ограничение: два прохода ещё не подключены к главному циклу, P2 не создан в матче, HUD не разделён. Это подготовка API, не готовый локальный режим.
