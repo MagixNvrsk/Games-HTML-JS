@@ -79,3 +79,28 @@ test("two player contexts do not share any mutable input, camera or HUD state", 
   assert.equal(second.hud.visible, true);
   assert.notEqual(first.tank, second.tank);
 });
+
+
+test("local duel keyboard profiles map controls to independent player actions", () => {
+  const start = game.indexOf("const LOCAL_KEY_MAPS=");
+  const end = game.indexOf("\\nfunction routePlayerKey", start);
+  assert.ok(start >= 0 && end > start, "local keyboard profiles exist");
+  const playerKeyCode = new Function(game.slice(start, end) + "; return playerKeyCode;")();
+  assert.equal(playerKeyCode(1, "KeyQ", true), "ArrowLeft");
+  assert.equal(playerKeyCode(1, "KeyE", true), "ArrowRight");
+  assert.equal(playerKeyCode(2, "ArrowUp", true), "KeyW");
+  assert.equal(playerKeyCode(2, "ArrowLeft", true), "KeyA");
+  assert.equal(playerKeyCode(2, "Numpad1", true), "ArrowLeft");
+  assert.equal(playerKeyCode(2, "Numpad3", true), "ArrowRight");
+  assert.equal(playerKeyCode(2, "Enter", true), "Space");
+  assert.equal(playerKeyCode(1, "ArrowUp", true), null);
+  assert.equal(playerKeyCode(2, "ArrowUp", false), null);
+});
+
+test("clearing controls resets every registered player input context", () => {
+  assert.match(game, /for\(const player of playerContexts\)\{\s*const input=player\.input;\s*input\.keys=Object\.create\(null\)/);
+  assert.match(game, /input\.fire\.mouseDown=input\.fire\.held=input\.fire\.gamepad=false/);
+  assert.match(game, /window\.addEventListener\("keydown",e=>\{/);
+  assert.match(game, /if\(state==="run"\)routePlayerKey\(k,true\)/);
+  assert.match(game, /window\.addEventListener\("keyup",e=>\{if\(!editorPreview\)routePlayerKey\(e\.code,false\)\}\)/);
+});
