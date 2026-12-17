@@ -25,6 +25,7 @@ import { createSaveStore } from './modules/core/save-store.js';
 import { SAVE_KEY, createBlankLevel, isCompatibleSave } from './modules/core/save-schema.js';
 import { rgb, hex, cssRGB, blend } from './modules/core/color.js';
 import { createGeometryData } from './modules/core/geometry.js';
+import { createWebGLProgram } from './modules/core/webgl-program.js';
 
 `;
 const bundle = imports + parts.join('');
