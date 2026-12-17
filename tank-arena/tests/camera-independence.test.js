@@ -260,6 +260,10 @@ test("split-screen viewport conversion preserves shared physical pixel boundarie
   assert.throws(() => scale({ x: 0, y: 0, width: .1, height: .1 }, .1, .1), RangeError);
 });
 
+test("2D effects clear and clip only their assigned logical viewport", () => {
+  assert.match(game, /function drawEffects\\(viewport=null\\)[\\s\\S]*?const vp=normalizeViewport\\(viewport\\|\\|camera\\?\\.viewport\\);[\\s\\S]*?ctx\\.rect\\(vp\\.x,vp\\.y,vp\\.width,vp\\.height\\);ctx\\.clip\\(\\);[\\s\\S]*?ctx\\.clearRect\\(vp\\.x,vp\\.y,vp\\.width,vp\\.height\\);[\\s\\S]*?ctx\\.restore\\(\\)\\s*}\\s*let oldHP/);
+});
+
 test("WebGL and software renderers convert logical viewports to physical canvas pixels", () => {
   assert.match(game, /const logicalVp=normalizeViewport\(viewport\|\|cam\.viewport\),vp=scaleViewport\(logicalVp,view\.width\/W,view\.height\/H\);\s*gl\.enable\(gl\.SCISSOR_TEST\);gl\.scissor\(vp\.x,view\.height-vp\.y-vp\.height,vp\.width,vp\.height\);\s*gl\.viewport\(vp\.x,view\.height-vp\.y-vp\.height,vp\.width,vp\.height\)/);
   assert.match(game, /const logicalVp=normalizeViewport\(viewport\|\|cam\.viewport\),vp=scaleViewport\(logicalVp,view\.width\/W,view\.height\/H\);\s*if\(w!==vp\.width\|\|h!==vp\.height\)/);
