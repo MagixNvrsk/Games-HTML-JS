@@ -3535,8 +3535,8 @@ function renderWorld(stamp,player=primaryPlayerContext,viewport=null){
   const smokeMesh=scene.particleSmoke,sparkMesh=scene.particleSparks,base=scene.particle.data;
   let smokeCount=0,sparkCount=0;
   for(let p of particles){
-    const screen=project(p.x,p.y,p.z);
-    if(!screen||screen.x<-24||screen.x>W+24||screen.y<-24||screen.y>H+24)continue;
+    const screen=project(p.x,p.y,p.z),clip=camera.viewport||{x:0,y:0,width:W,height:H};
+    if(!screen||screen.x<clip.x-24||screen.x>clip.x+clip.width+24||screen.y<clip.y-24||screen.y>clip.y+clip.height+24)continue;
     const f=p.age/p.life,size=p.size*(p.smoke?(1-f)*(.8+f*2.4):1-f*.9);
     const angle=p.rot+p.age*3,c=cos(angle),sn=sin(angle),tintColor=rgb(p.c);
     const target=p.smoke?smokeMesh:sparkMesh,offset=p.smoke?smokeCount:sparkCount;
