@@ -1962,6 +1962,23 @@ function bindPrimaryPlayerContext(player){
   primaryPlayerContext=player;
   keys=player.input.keys;fireInput=player.input.fire;joystick=player.input.move;padMove=player.input.gamepadMove;padLook=player.input.gamepadLook;pointer=player.input.pointer;
 }
+const LOCAL_KEY_MAPS={
+  single:{KeyW:"KeyW",KeyA:"KeyA",KeyS:"KeyS",KeyD:"KeyD",ArrowUp:"ArrowUp",ArrowDown:"ArrowDown",ArrowLeft:"ArrowLeft",ArrowRight:"ArrowRight",Space:"Space",KeyR:"KeyR"},
+  player1:{KeyW:"KeyW",KeyA:"KeyA",KeyS:"KeyS",KeyD:"KeyD",KeyQ:"ArrowLeft",KeyE:"ArrowRight",Space:"Space",KeyR:"KeyR"},
+  player2:{ArrowUp:"KeyW",ArrowLeft:"KeyA",ArrowDown:"KeyS",ArrowRight:"KeyD",Numpad1:"ArrowLeft",Numpad3:"ArrowRight",Enter:"Space"}
+};
+function playerKeyCode(slot,code,duel=false){
+  const map=duel?(slot===2?LOCAL_KEY_MAPS.player2:LOCAL_KEY_MAPS.player1):LOCAL_KEY_MAPS.single;
+  return map[code]||null;
+}
+function routePlayerKey(code,pressed){
+  if(!primaryPlayerContext)return;
+  const secondary=playerContexts.find(player=>player.slot===2);
+  if(!secondary){const mapped=playerKeyCode(1,code,false);if(mapped)primaryPlayerContext.input.keys[mapped]=pressed;return}
+  const firstKey=playerKeyCode(1,code,true),secondKey=playerKeyCode(2,code,true);
+  if(firstKey)primaryPlayerContext.input.keys[firstKey]=pressed;
+  if(secondKey)secondary.input.keys[secondKey]=pressed;
+}
 let aimTarget=null,noticeUntil=0,feed=[],returnState="menu",mapPause=false;
 const cameraButtons=[...document.querySelectorAll(".cam")];
 $("opticButton")?.addEventListener("click",()=>toggleOptic());
@@ -3560,10 +3577,10 @@ window.addEventListener("keydown",e=>{
     }
     if(state==="run"&&k==="Space")fireInput.queued=.17
   }
-  if(state==="run")keys[k]=true
+  if(state==="run")routePlayerKey(k,true)
 });
 window.addEventListener("message",e=>{if(!editorPreview||e.origin!==location.origin||!e.data||e.data.type!=="TA_EDITOR_PREVIEW_KEY")return;const code=e.data.code;if(!["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(code))return;window.dispatchEvent(new KeyboardEvent("keydown",{code,shiftKey:!!e.data.shiftKey,bubbles:true,cancelable:true}))});
-window.addEventListener("keyup",e=>{if(!editorPreview)keys[e.code]=false});
+window.addEventListener("keyup",e=>{if(!editorPreview)routePlayerKey(e.code,false)});
 window.addEventListener("blur",()=>{clearInput();if(state==="run")showPanel("pause")});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="run")showPanel("pause")});
 function padDead(v){return abs(v)>CONFIG.gamepadDeadzone?v:0}
