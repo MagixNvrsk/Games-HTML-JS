@@ -35,7 +35,7 @@ test("settings expose six independent sliders and a reset action", () => {
   for (const key of ["joystickSize","joystickX","joystickY","fireSize","fireX","fireY"]) {
     assert.match(game, new RegExp('layoutControl\\("' + key + '"'));
   }
-  assert.match(game, /id="layout_\\$\\{key\\}" type="range"/);
+  assert.match(game, /id="layout_\$\{key\}" type="range"/);
   assert.match(game, /id="resetMobileLayout"/);
   assert.match(game, /addEventListener\("click",resetMobileLayout\)/);
 });
