@@ -402,3 +402,11 @@ body.editor-preview #world:active{cursor:grabbing}
 #fireButton{z-index:2}
 @media(max-height:550px) and (orientation:landscape){#aimPad{top:18%;bottom:calc(var(--edge) + max(88px, var(--ta-fire-y, 0px) + var(--ta-fire-size, 100px) + 28px));width:50%}#aimPad span{font-size:8px}}
 @media(max-width:600px) and (orientation:portrait){#aimPad{top:24%;width:52%}}
+
+/* Итоговая статистика всех локальных участников, а не только первого игрока. */
+.resultPlayerStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:9px;max-height:30vh;overflow:auto;padding:2px 3px}
+.resultPlayerCard{min-width:0;padding:9px;border:1px solid #ffffff12;border-radius:12px;background:#0a172744}
+.resultPlayerCard h2{margin:0 0 7px;color:#dceaf5;font-size:13px;font-weight:800;letter-spacing:.2px}
+.resultPlayerCard .resultStats{padding:9px 3px}
+.resultPlayerCard .resultStats div{font-size:11px}
+.resultPlayerCard .resultStats b{font-size:20px}
