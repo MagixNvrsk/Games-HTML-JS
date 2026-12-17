@@ -7,7 +7,7 @@ test('creates a Float32Array while preserving the renderer vertex count', () => 
   const result = createGeometryData(vertices);
   assert.equal(result.n, 2);
   assert.ok(result.data instanceof Float32Array);
-  assert.deepEqual(Array.from(result.data), vertices);
+  assert.deepEqual(result.data, new Float32Array(vertices));
 });
 
 test('supports empty geometry', () => {
