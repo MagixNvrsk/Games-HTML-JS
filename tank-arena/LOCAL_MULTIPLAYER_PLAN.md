@@ -137,3 +137,12 @@
 - [x] GitHub Actions regression run `50057828286` — success после синхронизации встроенных CSS/JS в `standalone.html`.
 - [x] Проверка `standalone embeds the exact production CSS and JavaScript runtime` прошла; оба встроенных блока совпадают с исходниками.
 - [ ] Pages deployment run `50057826325` ещё выполнялся при последней проверке.
+
+### Основа split-screen viewport — 17.12.2026
+
+- [x] Добавлена чистая функция `splitScreenViewports(width, height)`: landscape делит экран на левую/правую области, portrait — на верхнюю/нижнюю.
+- [x] Разделение использует целочисленные границы без щелей и перекрытий; размеры меньше 2×2 отклоняются.
+- [x] Добавлены тесты для landscape, portrait, нечётных размеров и некорректного ввода.
+- [x] Встроенный runtime `standalone.html` синхронизирован с `js/game.js`.
+- [ ] Функция пока является проверенной основой: два viewport ещё не включены в игровой loop.
+- [ ] Следом требуется раздельный 2D overlay/HUD/прицел/эффекты и только после этого создание P2 в матче.
