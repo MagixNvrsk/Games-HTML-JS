@@ -13,7 +13,7 @@ test("independent camera look has its own yaw and pitch without changing turret 
   assert.match(game, /function turnCameraLook\(dx,dy,sensitivity=1\)/);
   assert.match(game, /cameraYawOffset=wrap\(cameraYawOffset\+dx\*\.00281\*sx\)/);
   assert.match(game, /cameraPitchOffset=clamp\(cameraPitchOffset-dy\*\.00171\*sx,-\.48,\.42\)/);
-  assert.match(game, /if\(cameraLookActive\)turnCameraLook\(padLook\.x\*dt\*1070,padLook\.y\*dt\*1050,1\);else turnLook/);
+  assert.match(game, /if\(cameraLookActive\)turnCameraLook\(input\.gamepadLook\.x\*dt\*1070,input\.gamepadLook\.y\*dt\*1050,1\);else turnLook/);
   assert.match(game, /else if\(cameraLookActive\)turnCameraLook\(dx,dy,1\.68\);else turnLook\(dx,dy,1\.68\)/);
   assert.match(game, /if\(k==="KeyB"\)\{toggleCameraLook\(\);return\}/);
   assert.match(html, /id="cameraLookButton"/);
