@@ -72,6 +72,8 @@ button svg{pointer-events:none}
 .goal{display:flex;gap:5px;align-items:center;justify-content:center;font:800 11px Arial,sans-serif;letter-spacing:1px;color:#b8c8d6}
 .goal svg{color:var(--gold);height:13px;width:13px;stroke-width:2.4}
 #utilities{position:absolute;top:var(--edge);right:var(--edge);display:flex;gap:9px;align-items:center}
+/* Скрываем только информационные панели; камеры, настройки и сенсорное управление остаются доступны. */
+body.hud-hidden #brand,body.hud-hidden #scoreboard,body.hud-hidden #status,body.hud-hidden #miniFrame,body.hud-hidden #combatInfo,body.hud-hidden #feed,body.hud-hidden #notice{display:none!important}
 .utility{height:46px;width:46px;border-radius:11px;display:flex;align-items:center;justify-content:center;transition:transform .15s,background .15s}
 .utility:hover{transform:translateY(-2px);background:#2c4354}
 .utility:active{transform:scale(.92)}
@@ -417,6 +419,8 @@ body.editor-preview #world:active{cursor:grabbing}
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
   <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></symbol>
   <symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
   <symbol id="i-full" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></symbol>
@@ -476,6 +480,7 @@ body.editor-preview #world:active{cursor:grabbing}
     <div id="utilities">
       <button id="soundButton" class="utility glass" aria-label="Выключить звук" title="Звук"><svg class="icon"><use id="soundUse" href="#i-sound"/></svg></button>
       <button id="fullButton" class="utility glass" aria-label="На весь экран" title="На весь экран"><svg class="icon"><use id="fullUse" href="#i-full"/></svg></button>
+      <button id="hudToggleButton" class="utility glass" aria-label="Скрыть интерфейс" title="Скрыть интерфейс"><svg class="icon"><use id="hudToggleUse" href="#i-eye-off"/></svg></button>
       <button id="pauseButton" class="utility glass" aria-label="Управление" title="Управление"><svg class="icon"><use id="pauseUse" href="#i-help"/></svg></button>
     </div>
     <div id="status" class="glass">
@@ -607,8 +612,7 @@ window.TANK_ARENA_THEMES.push(
 );
 
 </script>
-<script>
-(()=>{
+<script>(()=>{
 "use strict";
 const $=id=>document.getElementById(id);
 const editorPreview=new URLSearchParams(location.search).has("editorPreview");
@@ -3655,6 +3659,18 @@ function updateHUD(force=false){
   if(!me.alive)$("respawnTime").textContent=Math.ceil(me.dead);
   if(realTime>noticeUntil)$("notice").classList.remove("show")
 }
+/* Переключение HUD: управление и мобильные кнопки остаются доступны. */
+let hudVisible=true;
+function setHudVisible(visible){
+  hudVisible=!!visible;
+  document.body.classList.toggle("hud-hidden",!hudVisible);
+  const button=$("hudToggleButton");
+  if(button){
+    const label=hudVisible?"Скрыть интерфейс":"Показать интерфейс";
+    button.title=label;button.setAttribute("aria-label",label);
+    $("hudToggleUse").setAttribute("href",hudVisible?"#i-eye-off":"#i-eye")
+  }
+}
 /* Интерфейс, управление и состояния матча. */
 function syncUI(){
   document.body.classList.toggle("touch",mobile);
@@ -4054,6 +4070,7 @@ function endMatch(){
 $("start").onclick=startMatch;
 cameraButtons.forEach(b=>b.onclick=()=>{if(state==="menu"||state==="run")changeMode(Number(b.dataset.mode))});
 $("pauseButton").onclick=()=>showPanel(started?"pause":"help");
+$("hudToggleButton").onclick=()=>setHudVisible(!hudVisible);
 $("miniFrame").onclick=()=>showPanel("map");
 $("overlay").addEventListener("click",e=>{if(e.target===$("overlay")&&state!=="end")closePanel()});
 $("soundButton").onclick=()=>{
@@ -4091,7 +4108,7 @@ window.addEventListener("keydown",e=>{
   if(editorPreview){const k=e.code,step=(e.shiftKey?2:1)*editorCamera.speed;let used=true;const fx=sin(editorCamera.yaw),fz=-cos(editorCamera.yaw),rx=cos(editorCamera.yaw),rz=sin(editorCamera.yaw);if(k==="KeyW"){editorCamera.x+=fx*step;editorCamera.z+=fz*step}else if(k==="KeyS"){editorCamera.x-=fx*step;editorCamera.z-=fz*step}else if(k==="KeyA"){editorCamera.x-=rx*step;editorCamera.z-=rz*step}else if(k==="KeyD"){editorCamera.x+=rx*step;editorCamera.z+=rz*step}else if(k==="KeyQ")editorCamera.y=Math.max(2,editorCamera.y-step);else if(k==="KeyE")editorCamera.y=Math.min(HALF*1.8,editorCamera.y+step);else if(k==="ArrowLeft")editorCamera.yaw-=.075;else if(k==="ArrowRight")editorCamera.yaw+=.075;else if(k==="ArrowUp")editorCamera.pitch=clamp(editorCamera.pitch+.045,-1.35,.35);else if(k==="ArrowDown")editorCamera.pitch=clamp(editorCamera.pitch-.045,-1.35,.35);else used=false;if(used){e.preventDefault();e.stopImmediatePropagation()}return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.code;
-  if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyW","KeyS","KeyA","KeyD","KeyC","KeyM","KeyP","Digit1","Digit2","Digit3","Enter"].includes(k))e.preventDefault();
+  if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyW","KeyS","KeyA","KeyD","KeyC","KeyH","KeyM","KeyP","Digit1","Digit2","Digit3","Enter"].includes(k))e.preventDefault();
   if(!e.repeat){
     if(k==="Escape"||k==="KeyP"){
       if(state==="run")showPanel("pause");
@@ -4106,6 +4123,7 @@ window.addEventListener("keydown",e=>{
       if(state==="pause"||state==="map"){closePanel();return}
     }
     if(state==="run"||state==="menu"){
+      if(k==="KeyH"){setHudVisible(!hudVisible);return}
       if(k==="KeyC"){changeMode((mode+1)%3);return}
       if(k==="Digit1"||k==="Digit2"||k==="Digit3"){changeMode(Number(k.slice(-1))-1);return}
     }
@@ -4390,8 +4408,6 @@ function loop(stamp){
   }catch(error){showRuntimeFailure(error)}
 }
 loop(performance.now());
-})();
-
-</script>
+})();</script>
 </body>
 </html>
