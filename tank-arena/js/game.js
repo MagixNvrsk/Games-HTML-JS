@@ -2000,7 +2000,7 @@ function resetMatch(){
   clearInput();updateHUD(true)
 }
 function clearInput(){
-  keys=Object.create(null);mouseDown=fireHeld=false;fireQueue=0;drags.clear();stickID=fireID=null;
+  keys=Object.create(null);if(primaryPlayerContext)primaryPlayerContext.input.keys=keys;mouseDown=fireHeld=false;fireQueue=0;drags.clear();stickID=fireID=null;
   joystick.x=joystick.y=0;$("stickKnob").style.transform="translate(0,0)";$("fireButton").classList.remove("pressed")
 }
 function announce(text,duration=1.6){
