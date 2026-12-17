@@ -42,7 +42,7 @@ test("terrain affects navigation, line of sight, tank motion and rendering", () 
   assert.match(source, /!terrainBlocksLine\(a,b,h\)&&rayObstacles/);
   assert.match(source, /const grade=\(terrainHeightAt\(t\.x\+sin\(t\.body\),t\.z-cos\(t\.body\)\)-terrainHeightAt\(t\.x,t\.z\)\)/);
   assert.match(source, /model\(t\.x,terrainHeightAt\(t\.x,t\.z\),t\.z,t\.body/);
-  assert.match(source, /terrainHeightAt\(me\.x,me\.z\)\+3\.18/);
+  assert.match(source, /terrainHeightAt\\(t\\.x,t\\.z\\)\\+3\\.18/);
 });
 
 test("projectiles collide with the sampled terrain surface rather than a flat y=0 plane", () => {
