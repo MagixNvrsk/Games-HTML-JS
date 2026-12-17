@@ -5,6 +5,7 @@ import { rgb, hex, cssRGB, blend } from './modules/core/color.js';
 import { createGeometryData } from './modules/core/geometry.js';
 import { createWebGLProgram } from './modules/core/webgl-program.js';
 import { createStaticBuffer } from './modules/core/webgl-buffer.js';
+import { createWebGLContext } from './modules/core/webgl-context.js';
 
 (() => {
 'use strict';
@@ -720,7 +721,7 @@ let fog=[.95,.88,.7],ambient=[1,1,1],night=0,far=165,softFaces=[];
 function initRenderer(){
  if(initialized)return;
  initialized=true;
- try{gl=worldCanvas.getContext('webgl',{antialias:!mobile,alpha:true,premultipliedAlpha:false,powerPreference:'high-performance'})}catch(e){}
+ gl=createWebGLContext(worldCanvas,{antialias:!mobile,alpha:true,premultipliedAlpha:false,powerPreference:'high-performance'});
  if(!gl){softCtx=worldCanvas.getContext('2d');return}
  const vs=`precision highp float;
  attribute vec3 aPosition;
