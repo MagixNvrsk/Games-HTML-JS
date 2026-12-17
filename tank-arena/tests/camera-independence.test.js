@@ -186,3 +186,27 @@ test("damage and respawn route feedback through the owning local player context"
   assert.match(game, /const owner=playerContextForTank\(t\)/);
   assert.match(game, /owner\.input\.pointer\.valid=false/);
 });
+
+
+test("match results render a separate escaped statistics card for every local player", () => {
+  const start = game.indexOf("function escapeResultText(");
+  const end = game.indexOf("function endMatch(", start);
+  assert.ok(start >= 0 && end > start);
+  const helpers = new Function("playerContexts", "me", game.slice(start, end) + ";return playerResultStatsHTML;");
+  const first = { name: "Player <One>", kills: 4, damage: 123.6, deaths: 2 };
+  const second = { name: "Player Two", kills: 7, damage: 456, deaths: 1 };
+  const html = helpers([{ slot: 1, tank: first }, { slot: 2, tank: second }], first)();
+  assert.ok(html.includes("P1 · Player &lt;One&gt;"));
+  assert.ok(html.includes("P2 · Player Two"));
+  assert.ok(html.includes("<b>4</b>Уничтожено"));
+  assert.ok(html.includes("<b>456</b>Урон"));
+  assert.equal((html.match(/class="resultPlayerCard"/g) || []).length, 2);
+});
+
+test("match result statistics retain the single-player fallback", () => {
+  const start = game.indexOf("function escapeResultText(");
+  const end = game.indexOf("function endMatch(", start);
+  const helpers = new Function("playerContexts", "me", game.slice(start, end) + ";return playerResultStatsHTML;");
+  const player = { name: "Вы", kills: 1, damage: 35, deaths: 0 };
+  assert.ok(helpers([], player)().includes("P1 · Вы"));
+});
