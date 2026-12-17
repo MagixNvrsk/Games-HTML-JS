@@ -2560,10 +2560,22 @@ function updateMotor(){
 let state="menu",started=false,mode=2,opticActive=false,cameraLookActive=false,cameraYawOffset=0,cameraPitchOffset=0,remaining=ROUND,scores=[0,0],me,tanks=[],shots=[],particles=[],floaters=[],selectedTankClass="medium";
 let worldTime=0,realTime=0,look=0,shake=0,hurt=0,hurtAngle=0,hitMarker=0,killMarker=0,flash=0,shadowDirty=true;
 let mobile=matchMedia("(pointer:coarse)").matches;
+let playerContexts=[],primaryPlayerContext=null;
 let keys=Object.create(null),mouseDown=false,fireHeld=false,fireQueue=0,locked=false,joystick={x:0,y:0};
 let padIdx=-1,padName="",padPrev=null,padFire=false,padMove={x:0,y:0},padLook={x:0,y:0};
 let padFocus=null,padNavAt=0,padNavDir=0;
 let pointer={x:W/2,y:H*.32,valid:false},drags=new Map(),stickID=null,fireID=null;
+/* Каждый локальный игрок получает изолированное состояние ввода, камеры и HUD.
+   На этом шаге к нему привязан существующий одиночный ввод; второй контекст
+   можно создать без разделения/перезаписи первого. */
+function createPlayerContext(tank,slot=1){
+  return {slot,tank,input:{keys:Object.create(null),move:{x:0,y:0},gamepadMove:{x:0,y:0},gamepadLook:{x:0,y:0},pointer:{x:W/2,y:H*.32,valid:false}},camera:{look:0,yawOffset:0,pitchOffset:0,independent:false},hud:{visible:true}};
+}
+function bindPrimaryPlayerContext(player){
+  if(!player)return;
+  primaryPlayerContext=player;
+  keys=player.input.keys;joystick=player.input.move;padMove=player.input.gamepadMove;padLook=player.input.gamepadLook;pointer=player.input.pointer;
+}
 let aimTarget=null,noticeUntil=0,feed=[],returnState="menu",mapPause=false;
 const cameraButtons=[...document.querySelectorAll(".cam")];
 $("opticButton")?.addEventListener("click",()=>toggleOptic());
@@ -2596,12 +2608,13 @@ function resetMatch(){
     actor(7,"Шторм",1,-39,-25.3,2.97,2.89)
   ];
   me=tanks[0];me.tankClass=selectedTankClass;me.stats=TANK_CLASSES[selectedTankClass]||TANK_CLASSES.medium;me.hp=me.stats.hp;
+  playerContexts=[createPlayerContext(me,1)];bindPrimaryPlayerContext(playerContexts[0]);
   for(let t of tanks)pushOut(t);me.inv=1.8;
   pointer={x:W/2,y:H*.32,valid:false};aimTarget=null;shadowDirty=true;
   clearInput();updateHUD(true)
 }
 function clearInput(){
-  keys=Object.create(null);mouseDown=fireHeld=false;fireQueue=0;drags.clear();stickID=fireID=null;
+  keys=Object.create(null);if(primaryPlayerContext)primaryPlayerContext.input.keys=keys;mouseDown=fireHeld=false;fireQueue=0;drags.clear();stickID=fireID=null;
   joystick.x=joystick.y=0;$("stickKnob").style.transform="translate(0,0)";$("fireButton").classList.remove("pressed")
 }
 function announce(text,duration=1.6){
@@ -2963,49 +2976,50 @@ function stepShots(dt){
     }
   }
 }
-function stepPlayer(dt){
-  const t=me;if(!t.alive)return;
+function stepPlayer(dt,player=primaryPlayerContext){
+  if(!player)return;
+  const t=player.tank,input=player.input;if(!t||!t.alive)return;
   const gunBefore=t.gun;
-  const pressed=k=>keys[k]?1:0;
+  const pressed=k=>input.keys[k]?1:0;
   let horizontal=pressed("KeyD")-pressed("KeyA"),forward=pressed("KeyW")-pressed("KeyS")+pressed("ArrowUp")-pressed("ArrowDown");
   let arrow=pressed("ArrowRight")-pressed("ArrowLeft");
   let targetSpeed=0;
   if(mode===0){
-    if(padLook.x||padLook.y){
+    if(input.gamepadLook.x||input.gamepadLook.y){
       const span=Math.max(W,H)*.92;
-      pointer.x=clamp(pointer.x+padLook.x*dt*span,3,W-3);pointer.y=clamp(pointer.y+padLook.y*dt*span,3,H-3);
-      pointer.valid=true
+      input.pointer.x=clamp(input.pointer.x+input.gamepadLook.x*dt*span,3,W-3);input.pointer.y=clamp(input.pointer.y+input.gamepadLook.y*dt*span,3,H-3);
+      input.pointer.valid=true
     }
-    let dx=horizontal+joystick.x+padMove.x,dz=-forward+joystick.y+padMove.y,mag=hypot(dx,dz);
+    let dx=horizontal+input.move.x+input.gamepadMove.x,dz=-forward+input.move.y+input.gamepadMove.y,mag=hypot(dx,dz);
     if(mag>.07){
       const a=Math.atan2(dx,-dz);
       t.body=turn(t.body,a,dt*5.5);
       targetSpeed=CONFIG.playerForwardSpeed*(t.stats?.speed||1)*clamp(mag,0,1)*Math.max(.2,cos(wrap(t.body-a)))
     }
-    if(arrow){t.gun+=arrow*dt*2.26*CONTROL_SETTINGS.turret;pointer.valid=false}
-    else if(pointer.valid&&camera&&camera.ortho){
-      let x=camera.e[0]+(pointer.x-W/2)/camera.scale,z=camera.e[2]+(pointer.y-H/2)/camera.scale;
+    if(arrow){t.gun+=arrow*dt*2.26*CONTROL_SETTINGS.turret;input.pointer.valid=false}
+    else if(input.pointer.valid&&camera&&camera.ortho){
+      let x=camera.e[0]+(input.pointer.x-W/2)/camera.scale,z=camera.e[2]+(input.pointer.y-H/2)/camera.scale;
       if(hypot(x-t.x,z-t.z)>.4)t.gun=bearing(t.x,t.z,x,z)
     }else if(mobile&&mag>.1)t.gun=turn(t.gun,t.body,dt*4.6*CONTROL_SETTINGS.turret)
   }else{
-    if(padLook.x||padLook.y){
+    if(input.gamepadLook.x||input.gamepadLook.y){
       /* Правый стик во всех 3D-режимах управляет только наведением башни/орудия. */
-      if(cameraLookActive)turnCameraLook(padLook.x*dt*1070,padLook.y*dt*1050,1);else turnLook(padLook.x*dt*1070,padLook.y*dt*1050,1);
+      if(cameraLookActive)turnCameraLook(input.gamepadLook.x*dt*1070,input.gamepadLook.y*dt*1050,1);else turnLook(input.gamepadLook.x*dt*1070,input.gamepadLook.y*dt*1050,1);
     }
     if(mode===2){
       /* FPS: левый стик и A/D поворачивают корпус, правый стик/мышь/свайп и стрелки — башню. */
-      const hullTurn=clamp(horizontal+joystick.x+padMove.x,-1,1);
+      const hullTurn=clamp(horizontal+input.move.x+input.gamepadMove.x,-1,1);
       if(hullTurn)t.body=wrap(t.body+hullTurn*dt*1.72);
       if(arrow){if(cameraLookActive)turnCameraLook(arrow*dt*420,0);else t.gun=wrap(t.gun+arrow*dt*2.26*CONTROL_SETTINGS.turret)}
     }else{
       /* В 3D корпус и башня управляются независимо. */
-      const hullTurn=clamp(horizontal+joystick.x+padMove.x,-1,1);
+      const hullTurn=clamp(horizontal+input.move.x+input.gamepadMove.x,-1,1);
       if(hullTurn)t.body=wrap(t.body+hullTurn*dt*1.72);
       if(arrow){if(cameraLookActive)turnCameraLook(arrow*dt*420,0);else t.gun=wrap(t.gun+arrow*dt*2.26*CONTROL_SETTINGS.turret)}
     }
-    forward=clamp(forward-joystick.y-padMove.y,-1,1);
+    forward=clamp(forward-input.move.y-input.gamepadMove.y,-1,1);
     targetSpeed=forward*(forward>=0?CONFIG.playerForwardSpeed*(t.stats?.speed||1):CONFIG.playerReverseSpeed*(t.stats?.reverse||1));
-    if(keys.KeyR)look=lerp(look,0,1-Math.exp(-dt*10))
+    if(input.keys.KeyR)look=lerp(look,0,1-Math.exp(-dt*10))
   }
   if(t.turretDisabled>0)t.gun=gunBefore;
   if(t.engineDisabled>0||t.trackDisabled>0)targetSpeed=0;
@@ -3014,7 +3028,7 @@ function stepPlayer(dt){
   const grade=(terrainHeightAt(t.x+sin(t.body),t.z-cos(t.body))-terrainHeightAt(t.x,t.z));
   t.speed*=clamp(1-grade*.62,.78,1.08);
   t.x+=sin(t.body)*t.speed*dt;t.z-=cos(t.body)*t.speed*dt;
-  if((keys.Space||mouseDown||fireHeld||padFire||fireQueue>0)&&t.cd<=0){
+  if((input.keys.Space||mouseDown||fireHeld||padFire||fireQueue>0)&&t.cd<=0){
     shoot(t);fireQueue=0
   }
 }
@@ -3358,7 +3372,7 @@ function simulate(dt){
     const maxHp=t.stats?.hp||100;
     if(worldTime-t.lastHit>8.5&&t.hp<maxHp)t.hp=Math.min(maxHp,t.hp+dt*(t===me?3.3:1.26));
     let ox=t.x,oz=t.z;
-    if(t===me)stepPlayer(dt);else stepBot(t,dt);
+    if(t===me)stepPlayer(dt,primaryPlayerContext);else stepBot(t,dt);
     pushOut(t);
     if(isWaterAt(t.x,t.z)){t.x=ox;t.z=oz;t.speed=0}
     t.vx=(t.x-ox)/dt;t.vz=(t.z-oz)/dt;
