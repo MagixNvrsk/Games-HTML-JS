@@ -48,3 +48,28 @@ test("local player contexts isolate keyboard, movement, gamepad and pointer stat
   assert.match(game, /if\(t===me\)stepPlayer\(dt,primaryPlayerContext\);else stepBot\(t,dt\)/);
   assert.match(game, /if\(primaryPlayerContext\)primaryPlayerContext\.input\.keys=keys/);
 });
+
+
+test("two player contexts do not share any mutable input, camera or HUD state", () => {
+  const start = game.indexOf("function createPlayerContext(");
+  const end = game.indexOf("\\nfunction bindPrimaryPlayerContext", start);
+  assert.ok(start >= 0 && end > start, "player context factory can be isolated");
+  const createPlayerContext = new Function("W", "H", game.slice(start, end) + "; return createPlayerContext;")(1280, 720);
+  const first = createPlayerContext({ id: 1 }, 1);
+  const second = createPlayerContext({ id: 2 }, 2);
+  first.input.keys.KeyW = true;
+  first.input.move.x = 1;
+  first.input.gamepadLook.y = -.8;
+  first.input.pointer.valid = true;
+  first.input.fire.queued = .17;
+  first.camera.yawOffset = .6;
+  first.hud.visible = false;
+  assert.equal(second.input.keys.KeyW, undefined);
+  assert.equal(second.input.move.x, 0);
+  assert.equal(second.input.gamepadLook.y, 0);
+  assert.equal(second.input.pointer.valid, false);
+  assert.equal(second.input.fire.queued, 0);
+  assert.equal(second.camera.yawOffset, 0);
+  assert.equal(second.hud.visible, true);
+  assert.notEqual(first.tank, second.tank);
+});
