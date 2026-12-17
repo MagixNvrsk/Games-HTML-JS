@@ -869,3 +869,12 @@
 - Обязательная последовательность: P2 spawn + input → match rules/results → split render passes → separate HUD/effects → regression + browser checks.
 - Не включать дуэль в меню и не заявлять split-screen до завершения двух viewport и HUD.
 - После каждого коммита проверять GitHub Actions; не записывать успешное число тестов без результата соответствующего workflow.
+
+
+### Проверка независимой камеры — 17.12.2026
+
+- P1 сохраняет прежний путь turnLook для мыши/основного gamepad; camera.look синхронизируется с контекстом P1.
+- Дополнительные игроки используют turnPlayerLook и turnPlayerCameraLook с явным контекстом.
+- Регрессия: GitHub Actions run 50049771218 успешно завершил проверку синтаксиса и полный набор тестов.
+- Pages build run 50049769265 прошёл этап сборки; не отмечать публикацию завершённой, пока deploy job не success.
+- P2 и split-screen по-прежнему не реализованы; следующий большой этап — P2 spawn, две камеры/viewport, независимые HUD/overlays и проверка производительности.
