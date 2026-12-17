@@ -52,7 +52,7 @@ test("local player contexts isolate keyboard, movement, gamepad and pointer stat
   assert.match(playerStep, /input\.fire\.queued=0/);
   assert.match(game, /for\(const player of playerContexts\)player\.input\.fire\.queued=Math\.max/);
   assert.match(game, /if\(t===me\)stepPlayer\(dt,primaryPlayerContext\);else stepBot\(t,dt\)/);
-  assert.match(game, /if\(primaryPlayerContext\)primaryPlayerContext\.input\.keys=keys/);
+  assert.match(game, /keys=primaryPlayerContext\.input\.keys/);
 });
 
 
