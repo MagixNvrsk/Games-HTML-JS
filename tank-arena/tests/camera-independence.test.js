@@ -210,3 +210,24 @@ test("match result statistics retain the single-player fallback", () => {
   const player = { name: "Вы", kills: 1, damage: 35, deaths: 0 };
   assert.ok(helpers([], player)().includes("P1 · Вы"));
 });
+
+test("split-screen viewport layout covers the full surface without overlap", () => {
+  const start = game.indexOf("function splitScreenViewports(");
+  const end = game.indexOf("\nfunction makeCamera(", start);
+  assert.ok(start >= 0 && end > start, "split-screen layout helper exists");
+  const layout = new Function(game.slice(start, end) + "; return splitScreenViewports;")();
+  assert.deepEqual(layout(1280, 720), [
+    { x: 0, y: 0, width: 640, height: 720 },
+    { x: 640, y: 0, width: 640, height: 720 }
+  ]);
+  assert.deepEqual(layout(720, 1280), [
+    { x: 0, y: 0, width: 720, height: 640 },
+    { x: 0, y: 640, width: 720, height: 640 }
+  ]);
+  assert.deepEqual(layout(801, 600), [
+    { x: 0, y: 0, width: 400, height: 600 },
+    { x: 400, y: 0, width: 401, height: 600 }
+  ]);
+  assert.throws(() => layout(1, 720), RangeError);
+  assert.throws(() => layout(1280, 0), RangeError);
+});
