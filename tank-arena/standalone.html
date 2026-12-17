@@ -3044,7 +3044,9 @@ function stepPlayer(dt,player=primaryPlayerContext){
   }else{
     if(input.gamepadLook.x||input.gamepadLook.y){
       /* Правый стик во всех 3D-режимах управляет только наведением башни/орудия. */
-      if(player.camera.independent)turnPlayerCameraLook(player,input.gamepadLook.x*dt*1070,input.gamepadLook.y*dt*1050,1);else turnPlayerLook(player,input.gamepadLook.x*dt*1070,input.gamepadLook.y*dt*1050,1);
+      if(player.camera.independent)turnPlayerCameraLook(player,input.gamepadLook.x*dt*1070,input.gamepadLook.y*dt*1050,1);
+      else if(player===primaryPlayerContext)turnLook(input.gamepadLook.x*dt*1070,input.gamepadLook.y*dt*1050,1);
+      else turnPlayerLook(player,input.gamepadLook.x*dt*1070,input.gamepadLook.y*dt*1050,1);
     }
     if(mode===2){
       /* FPS: левый стик и A/D поворачивают корпус, правый стик/мышь/свайп и стрелки — башню. */
@@ -4353,7 +4355,11 @@ function setTouch(){
   if(!mobile){mobile=true;syncUI()}
 }
 function turnLook(dx,dy,sensitivity=1){
-  turnPlayerLook(primaryPlayerContext,dx,dy,sensitivity)
+  if(!me.alive)return;
+  const sx=sensitivity*CONTROL_SETTINGS.look*clamp(860/H,.8,1.44);
+  me.gun=wrap(me.gun+dx*.00281*sx);
+  look=clamp(look-dy*.00171*sx,-.42,.48);
+  if(primaryPlayerContext)primaryPlayerContext.camera.look=look
 }
 function aimPointer(x,y){pointer.x=x;pointer.y=y;pointer.valid=true}
 function aimPointerEvent(e){
