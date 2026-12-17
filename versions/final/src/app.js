@@ -1,5 +1,9 @@
-import { PI, TAU, cos, sin, abs, hypot, clamp, mix, smooth, mod, diff } from './modules/core/math.js';\nimport { createSaveStore } from './modules/core/save-store.js';\nimport { SAVE_KEY, createBlankLevel, isCompatibleSave } from './modules/core/save-schema.js';
-import { rgb, hex, cssRGB, blend } from './modules/core/color.js';\n\n(() => {
+import { PI, TAU, cos, sin, abs, hypot, clamp, mix, smooth, mod, diff } from './modules/core/math.js';
+import { createSaveStore } from './modules/core/save-store.js';
+import { SAVE_KEY, createBlankLevel, isCompatibleSave } from './modules/core/save-schema.js';
+import { rgb, hex, cssRGB, blend } from './modules/core/color.js';
+
+(() => {
 'use strict';
 const $=id=>document.getElementById(id);
 // Pure math helpers are imported by the generated ES-module entrypoint.
