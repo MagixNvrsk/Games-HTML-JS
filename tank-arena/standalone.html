@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#172632">
 <title>TANK ARENA — Танковый бой</title>
 <style>
-
 :root{
   --gold:#ffcf30;
   --blue:#389cff;
@@ -410,7 +409,6 @@ body.editor-preview #world:active{cursor:grabbing}
 #fireButton{z-index:2}
 @media(max-height:550px) and (orientation:landscape){#aimPad{top:18%;bottom:calc(var(--edge) + max(88px, var(--ta-fire-y, 0px) + var(--ta-fire-size, 100px) + 28px));width:50%}#aimPad span{font-size:8px}}
 @media(max-width:600px) and (orientation:portrait){#aimPad{top:24%;width:52%}}
-
 </style>
 </head>
 <body>
@@ -533,8 +531,7 @@ body.editor-preview #world:active{cursor:grabbing}
   </div>
   <div id="overlay" hidden><section id="panel" role="dialog" aria-modal="true"></section></div>
 </main>
-<script>
-/* Главные пользовательские настройки TANK ARENA.
+<script>/* Главные пользовательские настройки TANK ARENA.
    Меняйте значения здесь; игровые формулы и внутренние константы движка остаются в game.js. */
 window.TANK_ARENA_CONFIG = Object.freeze({
   // Размер квадратной игровой области от центра до каждой границы, в игровых единицах.
@@ -577,10 +574,8 @@ window.TANK_ARENA_CONFIG = Object.freeze({
   softwareMaxPixelRatio: 1,
   maxHudPixelRatio: 2
 });
-
 </script>
-<script>
-/* Визуальные параметры четырёх биомов TANK ARENA. */
+<script>/* Визуальные параметры четырёх биомов TANK ARENA. */
 window.TANK_ARENA_THEMES = [
 {name:"Поля",seed:164793,g:[0x78a941,0x9ac34e],hills:[0x5b9140,0x729c43,0x659346,0x789e4b],hillFar:[0x246a48,0x367d48,0x417d42,0x25724a],leaves:[0x26763f,0x2b7940,0x2b804c,0x358440,0x307a4e,0x3a8741],leafMix:0x69ac43,leafStep:.14,trunks:[0x765138,0x725038,0x684731],rocks:[0x8b958e,0x858e8b,0x929b95,0x858e91,0x8d948e],tufts:[0x69a033,0x85b538,0x94bf40,0xb0c84c,0x739f31],flowers:[0xffd43f,0xffed85,0xf9f4cc],tuftCount:2700,mapBg:"#739850",mapSpots:["#547e452d","#a3bb652c","#49703d2d","#b2bf7024"],mapTree:["#336842","#2b6647","#377744","#3a7042"],mapTreeHi:"#529051",mapTreeSh:"#254f3d99",dust:[0xb9a36e,0xd0b17a,0xb7a064],tries:270,treeRate:.74,treeH:[5.8,11.7],rockR:[1.4,3.1],extraCrates:0},
 {name:"Зимний лес",seed:51903,g:[0xe8eef4,0xfbfdff],hills:[0xb9c7d6,0xaebfd2,0xc3d0de,0xa9bccb],hillFar:[0x5e7485,0x6b8092,0x556b7d,0x728a9c],leaves:[0x2f5d3d,0x27543a,0x3a6b44,0xd7e4e2,0x2a4f38,0x46704a],leafMix:0x9fb8b4,leafStep:.2,trunks:[0x6e5a45,0x5e4c3c,0x7a654e],rocks:[0x9aa5a6,0x8e9a9e,0xa7b2b4,0x98a4a8,0x8b989e],tufts:[0xc9c2a2,0xbfb98f,0xd4cba7,0xb5ad86,0xcfc7a1],tuftCount:900,mapBg:"#e6edf3",mapSpots:["#b8c9d42d","#d7e2ea2c","#aebfd02d","#c6d5de24"],mapTree:["#2f5d3d","#27543a","#3a6b44","#45704a"],mapTreeHi:"#7f9c8a",mapTreeSh:"#24443a99",dust:[0xe8eef4,0xdde5ee,0xf3f6fa],sky:[[-390,0xe9f1f8],[0,0xeaf3fb],[35,0xd6e6f2],[85,0xbcd4e6],[145,0x9cc0da],[225,0x83aed0],[460,0x6f9cc4],[760,0x5f90b8]],tries:430,treeRate:.9,treeH:[5.8,11.7],rockR:[1.4,3.1],extraCrates:3},
@@ -615,10 +610,8 @@ window.TANK_ARENA_THEMES.push(
     mapTreeHi:"#92906a",mapTreeSh:"#3d473799",dust:[0x8a806b,0x9a8b72,0x777365],tries:210,treeRate:.035,treeH:[4.5,7],rockR:[2,4],extraCrates:16
   })
 );
-
 </script>
 <script>
-
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
@@ -4431,7 +4424,6 @@ function loop(stamp){
 }
 loop(performance.now());
 })();
-
 </script>
 </body>
 </html>
