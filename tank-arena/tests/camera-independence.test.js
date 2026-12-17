@@ -1,0 +1,28 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.join(__dirname, "..");
+const game = fs.readFileSync(path.join(root, "js/game.js"), "utf8");
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const css = fs.readFileSync(path.join(root, "css/game.css"), "utf8");
+
+test("independent camera look has its own yaw and pitch without changing turret aim", () => {
+  assert.match(game, /let yaw=me\.gun\+cameraYawOffset,pitch=-\.058\+look\+cameraPitchOffset/);
+  assert.match(game, /function turnCameraLook\(dx,dy,sensitivity=1\)/);
+  assert.match(game, /cameraYawOffset=wrap\(cameraYawOffset\+dx\*\.00281\*sx\)/);
+  assert.match(game, /cameraPitchOffset=clamp\(cameraPitchOffset-dy\*\.00171\*sx,-\.48,\.42\)/);
+  assert.match(game, /if\(cameraLookActive\)turnCameraLook\(padLook\.x\*dt\*1070,padLook\.y\*dt\*1050,1\);else turnLook/);
+  assert.match(game, /else if\(cameraLookActive\)turnCameraLook\(dx,dy,1\.68\);else turnLook\(dx,dy,1\.68\)/);
+  assert.match(game, /if\(k==="KeyB"\)\{toggleCameraLook\(\);return\}/);
+  assert.match(html, /id="cameraLookButton"/);
+  assert.match(css, /\.cam\.cameraLook\.active/);
+});
+
+test("camera look hides misleading reticle and optic overlays and resets on camera changes", () => {
+  assert.match(game, /if\(me\.alive&&!cameraLookActive\)/);
+  assert.match(game, /if\(opticActive&&mode===2&&me\.alive&&!cameraLookActive\)/);
+  assert.match(game, /mode=next;opticActive=false;cameraLookActive=false;cameraYawOffset=0;cameraPitchOffset=0/);
+  assert.match(game, /if\(mode===0\)return;\s*cameraLookActive=/);
+});
