@@ -1,0 +1,105 @@
+<html lang="ru">
+<head>
+<meta charset="="UTF-8">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#edf0db">
+<title>Долины Рассвета</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<canvas id="world"></canvas>
+<div id="vignette"></div>
+<div id="flash"></div>
+
+<div id="loader" class="overlay">
+ <div class="loader-sun">☼</div>
+ <div class="eyebrow">Долины Рассвета</div>
+ <div class="loader-title">Генерируем мир…</div>
+ <div class="loader-tip" id="load-stage">Просыпаются холмы, прокладываются тропинки.</div>
+ <div class="load-track"><i id="load-progress"></i></div>
+ <div class="loader-tip">За каждым перевалом — новая история.</div>
+</div>
+
+<div id="start" class="overlay" hidden>
+ <div class="brand"><span class="sun-mark">☼</span><div><b class="eyebrow">Маленькое большое путешествие</b><small>БЕЗ СПЕШКИ. БЕЗ КРАЯ.</small></div></div>
+ <div class="postcard glass"><div class="eyebrow" style="font-size:8px">Ваша первая долина</div><strong id="start-biome">Тёплые луга</strong><small id="start-seed">SEED · —</small></div>
+ <main class="hero">
+  <div class="tag">Новый мир. Только ваш.</div>
+  <h1>Долины<br><em>Рассвета</em></h1>
+  <p>Рюкзак с картой потерялся. Но дорога — нет.<br>Ищите маленькие фонарики, собирайте блуждающие искры, знакомьтесь с жителями и возвращайте долинам свет.</p>
+  <div class="hero-actions"><button class="primary" id="start-btn">Начать путь <span>↗</span></button><button class="text-btn" id="start-help">Как играть</button></div>
+  <div class="hero-note">Бесконечное путешествие от первого лица</div>
+ </main>
+ <footer class="start-bottom"><div class="start-controls"><span><i class="key">WASD</i> идти</span><span><i class="key">Мышь</i> смотреть</span><span><i class="key">E</i> общаться</span><span><i class="key">Shift</i> бег с выносливостью</span></div><span>ПРОЦЕДУРНЫЕ ДОЛИНЫ · ЖИВЫЕ ИСТОРИИ</span><button class="text-btn" id="start-new">↻ Новый мир</button></footer>
+</div>
+
+<div id="hud" hidden>
+ <div class="hud-top">
+  <div class="territory glass"><div class="eyebrow" id="territory-num">ТЕРРИТОРИЯ 01</div><strong id="biome-title">Тёплые луга</strong><small><span id="day-time">☼ Утро</span> · <span id="day-num">день 1</span></small></div>
+  <div class="hud-right">
+   <div class="counter glass"><span class="lamp-icon">♧</span><div><b id="lamp-count">0 / 3</b><small>КЛЮЧИ-ФОНАРИКИ</small></div></div>
+   <div class="hud-tools"><button class="icon-btn glass" id="map-btn" title="Карта и сумка · Tab">⌘</button><button class="icon-btn glass sound-tool" id="sound-btn" title="Звук">♪</button></div>
+   <button class="icon-btn glass" id="pause-btn" title="Пауза">Ⅱ</button>
+  </div>
+ </div>
+ <div class="compass glass" id="compass" hidden><span id="compass-arrow" class="compass-arrow">↑</span><span>МАЯК</span><span id="compass-dist">0 м</span></div>
+ <div class="reticle" id="reticle"></div>
+ <div id="lock-hint" hidden>Нажмите на мир для обзора · или тяните мышью</div>
+ <div id="prompt" class="glass" hidden></div>
+ <div id="toast"></div>
+ <div class="objective glass"><div class="eyebrow">Ваша маленькая большая цель</div><strong id="goal">Найдите три фонарика</strong><p id="goal-sub">Жители знают больше, чем кажется.</p><div class="stamina-track"><i id="stamina"></i></div><div class="objective-bottom"><span class="hearts" id="hearts">♥♥♥</span><span id="score">0 искр</span><span id="bread-hud">Хлеб: 0</span></div></div>
+ <div class="quick-controls glass"><span><i class="key">E</i> действие</span><span><i class="key">⇧</i> бег</span><span><i class="key">B</i> хлеб</span><span><i class="key">Tab</i> карта</span><span><i class="key">Space</i> прыжок</span></div>
+</div>
+
+<div id="touch" hidden>
+ <div id="stick"><div id="stick-knob"></div></div>
+ <div class="touch-actions"><button id="touch-jump" aria-label="Прыжок">↑</button><button id="touch-use">Действие</button><button id="touch-run" aria-label="Бег">⇧</button></div>
+</div>
+
+<div id="dialog" class="dialog glass" hidden>
+ <div class="dialog-head"><div class="avatar">☻</div><div><h3 id="dialog-name">Мира</h3><small id="dialog-role">ХРАНИТЕЛЬНИЦА САДА</small></div></div>
+ <p id="dialog-text"></p><div class="dialog-footer"><span>Подсказка останется в путевом дневнике</span><button class="secondary" id="dialog-close">Спасибо · E</button></div>
+</div>
+
+<div id="map-modal" class="modal" hidden>
+ <div class="panel map-panel">
+  <button class="close" id="map-close" aria-label="Закрыть">×</button>
+  <div class="eyebrow muted">Нарисованная по дороге карта</div><h2 id="map-title">Тёплые луга</h2>
+  <div class="map-layout">
+   <div class="map-wrap"><canvas id="map-canvas" width="640" height="640"></canvas><div class="map-legend">▲ Вы &nbsp; ☼ Маяк &nbsp; ◇ Выход &nbsp; ● Ориентиры &nbsp; ✦ искры<br>Золотые кольца — места из подсказок. Север наверху.</div></div>
+   <div>
+    <div class="inventory"><span>♧ <b id="inv-lamps">0 / 3</b> фонарика</span><span>▰ <b id="inv-bread">0</b> хлеба</span></div>
+    <button class="secondary" id="drop-bread-btn" style="width:100%;font-size:12px">Оставить хлеб для гусей · B</button>
+    <div class="journal-title">ПУТЕВОЙ ДНЕВНИК</div><div id="journal" class="journal"></div>
+    <p style="font-size:11px">Все найденные огоньки нужно принести к Маяку в центре. Только его свет открывает выход в следующую долину.</p>
+    <div class="seed-row"><span id="map-seed"></span><button class="text-btn" id="map-help">Как играть ↗</button></div>
+    <div class="seed-row"><span id="perf"></span><button class="text-btn" id="map-new">↻ Новый мир</button></div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<div id="pause-modal" class="modal" hidden>
+ <div class="panel small-panel"><span class="sun-mark">☼</span><div class="eyebrow muted" style="margin-top:20px">Можно не торопиться</div><h2>Небольшой привал</h2><p>Долина подождёт. Все найденные огоньки по-прежнему с вами.</p><div class="stack"><button class="primary" id="resume-btn">Продолжить путь</button><button class="secondary" id="pause-help">Как играть</button><button class="text-btn" id="pause-sound">♪ Звук: включён</button><button class="text-btn" id="pause-new">↻ Новый мир</button></div></div>
+</div>
+
+<div id="end-modal" class="modal" hidden>
+ <div class="panel small-panel"><span class="sun-mark" id="end-icon">✧</span><div class="eyebrow muted" style="margin-top:20px" id="end-kicker">Свет вернулся</div><h2 id="end-title">Ещё одна долина</h2><p id="end-text"></p><div class="stats"><div><b id="end-score">0</b><small>ИСКР</small></div><div><b id="end-level">1</b><small>ДОЛИНА</small></div></div><div class="stack"><button class="primary" id="end-next">За горизонт ↗</button><button class="text-btn" id="end-new">↻ Начать в новом мире</button></div></div>
+</div>
+
+<div id="help-modal" class="modal" hidden>
+ <div class="panel help-panel"><button class="close" id="help-close" aria-label="Закрыть">×</button><div class="eyebrow muted">Памятка потерявшему карту</div><h2>Дорога найдётся</h2>
+ <p>Вы — Путник. Соберите ключи-фонарики, блуждающие искры, принесите огоньки к центральному Маяку и пройдите через северные ворота. Следующая долина принесёт новый биом и ещё один огонёк для поисков.</p>
+ <div class="help-grid"><div><span class="key">W A S D</span> движение</div><div><span class="key">Мышь</span> обзор; щелчок захватывает курсор</div><div><span class="key">Shift</span> бег (расходует выносливость)</div><div><span class="key">Пробел</span> прыгнуть</div><div><span class="key">E</span> поговорить, подобрать, погладить</div><div><span class="key">Tab</span> карта, сумка и подсказки</div><div><span class="key">B</span> бросить хлеб</div><div><span class="key">Esc</span> привал</div></div>
+ <div class="help-section"><h3>Смотрите по сторонам</h3><p>Один огонёк ждёт на смотровой площадке мельницы: откройте дверь и поднимайтесь по лестницам справа, меняя направление на этажах. Другой прячется в колодце. Третий связан с особой приметой биома. Не у каждого фонарика есть видимый луч! Вокруг блуждают золотые искры — они дают немного очков и подсвечивают дорогу.</p></div>
+ <div class="help-section"><h3>Жители, звери и немного гусей</h3><p>Подойдите к жителю с восклицательным знаком и нажмите E. Первая беседа откроет компас на Маяк. Подсказки бывают неточными. Хлеб лежит у фермы: бросьте его в стороне от охраняемого огонька или выманите гуся и обойдите. Три щипка — и понадобится привал; найденные огоньки не пропадут. Других зверей можно гладить — они отвечают прыжком и дают немножко искр.</p></div>
+ <div class="help-section"><h3>Весь мир — впереди</h3><p>День длится пять минут: вечером загораются окна домов, светлячки и фонарики. Переходить в новую территорию можно только через открытые ворота. Границу отмечает светлая дымка. Дома, лестницы, мосты и смотровые площадки доступны для исследования; дверь фермы отзывается на первый найденный фонарик.</p><p>На телефоне: левый круг — движение, правая часть экрана — обзор; кнопки справа — прыжок, бег и действие. Если захват мыши недоступен, удерживайте кнопку мыши и тяните для обзора.</p></div>
+ <div class="help-section"><h3>На горизонте</h3><p class="future">Путешествие можно расширить сохранением маршрута между сеансами, ремёслами, сменой сезонов и личными историями жителей. Пока мир живёт в этой вкладке — «Новый мир» начинает новую историю.</p></div>
+ </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="document.getElementById('load-stage').textContent='Не удалось загрузить 3D-движок. Проверьте соединение и обновите страницу.'"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

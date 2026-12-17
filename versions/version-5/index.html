@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#102d32">
+<title>Долины Рассвета — Письма за горизонтом</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div id="game" class="screen" hidden>
+ <canvas id="sky"></canvas>
+ <canvas id="world" tabindex="0" aria-label="Трёхмерный мир игры"></canvas>
+ <canvas id="effects"></canvas>
+ <div id="hud" class="screen" hidden>
+  <div class="hud-top">
+   <div class="hud-area glass">
+    <div class="eyebrow" id="area-chapter"></div>
+    <strong id="area-name"></strong>
+    <small id="area-day"></small>
+   </div>
+   <div class="hud-tools">
+    <div class="hud-count glass"><span data-icon="lantern" data-size="29"></span><div><b id="lamp-count">0 / 3</b><small>ФОНАРИКИ</small></div></div>
+    <button class="glass-btn" id="map-btn" title="Карта и дневник · Tab" aria-label="Карта и дневник"><span data-icon="map"></span></button>
+    <button class="glass-btn sound hud-sound" title="Звук · M" aria-label="Звук"></button>
+    <button class="glass-btn" id="pause-btn" title="Пауза · Esc" aria-label="Пауза"><span data-icon="pause"></span></button>
+   </div>
+  </div>
+  <button class="glass" id="compass" title="Повернуться к цели · Q"><span id="needle" data-icon="needle" data-size="22"></span><span id="compass-name"></span><span id="compass-dist"></span></button>
+  <div id="reticle"></div>
+  <button id="prompt" class="glass" hidden></button>
+  <div class="objective glass">
+   <div class="eyebrow">Путь к рассвету</div>
+   <b id="objective-main"></b><p id="objective-sub"></p>
+   <div class="meter"><i id="stamina"></i></div>
+   <div class="status"><span id="hearts"></span><span id="score"></span><button id="food" title="Оставить хлеб · B"></button></div>
+   <div id="ride-note" hidden></div>
+  </div>
+  <div class="shortcuts glass">
+   <span><i class="key">E</i> действие</span><span><i class="key">Q</i> к цели</span><span><i class="key">⇧</i> бег</span><span><i class="key">B</i> хлеб</span><span><i class="key">Tab</i> карта</span>
+  </div>
+  <div id="chapter-banner"><div class="eyebrow" id="banner-num"></div><h2 id="banner-title"></h2><p id="banner-sub"></p></div>
+  <div id="touch" hidden>
+   <div id="stick"><div id="knob"></div></div>
+   <div class="touch-buttons"><button id="t-jump" aria-label="Прыжок"><span data-icon="jump" data-size="25"></span></button><button id="t-use">Действие</button><button id="t-run" aria-label="Бег"><span data-icon="run" data-size="24"></span></button></div>
+  </div>
+  <div id="hurt"></div>
+ </div>
+</div>
+
+<section id="home" class="screen">
+ <canvas id="art"></canvas><canvas id="artfx"></canvas><div class="home-shade"></div>
+ <header class="home-top">
+  <button class="glass-btn" id="chapters"><span data-icon="book" data-size="21" class="gold"></span>Книга глав<span data-icon="down" data-size="15"></span></button>
+  <div class="tools">
+   <button class="glass-btn round sound" aria-label="Звук" title="Звук · M"></button>
+   <button class="glass-btn round full" aria-label="Во весь экран" title="Во весь экран · F"></button>
+  </div>
+ </header>
+ <main class="hero">
+  <svg class="crest" viewBox="0 0 240 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+   <path d="M8 37H82M158 37H232M29 41H75M165 41H211" opacity=".7"/>
+   <path d="M2 37l4-3 4 3-4 3zM230 37l4-3 4 3-4 3zM76 37l4-3 4 3-4 3zM156 37l4-3 4 3-4 3z" fill="currentColor" stroke="none"/>
+   <path d="M91 37h58M99 37a21 21 0 0 1 42 0M106 37a14 14 0 0 1 28 0" stroke-width="1.6"/>
+   <path d="M120 2v9M106 5l4 8M94 13l7 6M87 24l8 3M134 5l-4 8M146 13l-7 6M153 24l-8 3" stroke-width="1.7"/>
+   <path d="M113 10l1 3M100 13l3 3M93 21l3 2M127 10l-1 3M140 13l-3 3M147 21l-3 2M103 42h34M111 46h18"/>
+   <circle cx="120" cy="34" r="4" fill="currentColor" stroke="none"/>
+  </svg>
+  <h1>Долины<br><em>Рассвета</em></h1>
+  <p id="intro-copy">Зажгите погасшие маяки и узнайте, почему Ночной Сторож остановил рассвет.</p>
+  <div class="hero-actions">
+   <button class="primary" id="start-btn"><span id="start-label">Начать путь</span><span data-icon="arrow" data-size="21"></span></button>
+   <button class="outline" id="help-btn"><span data-icon="help" data-size="20"></span>Как играть</button>
+  </div>
+  <div id="saved-note" hidden></div>
+ </main>
+ <footer class="home-bottom">
+  <div class="meta">
+   <span><span data-icon="mountain" data-size="20"></span>12 глав</span><i></i>
+   <span><span data-icon="rune" data-size="19"></span>36 загадок</span><i></i>
+   <span><span data-icon="feather" data-size="19"></span>36 страниц</span>
+  </div>
+  <button id="new-world" class="subtle" aria-label="Новый мир" title="Новый мир"><span data-icon="reset" data-size="17"></span>Новый мир</button>
+ </footer>
+</section>
+
+<div id="modal" class="layer" hidden><section id="panel" class="panel" role="dialog" aria-modal="true"></section></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="loading" class="layer" hidden><span data-icon="sun" data-size="59"></span><strong id="loading-name">Долины просыпаются…</strong><small>Прокладываем тропинки и зажигаем огоньки</small></div>
+
+<script src="src/app.js"></script>
+</body>
+</html>
