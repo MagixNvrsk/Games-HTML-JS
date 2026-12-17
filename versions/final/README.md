@@ -57,4 +57,4 @@ node versions/final/scripts/build.mjs
 В `src/modules/core/` вынесены независимые ES-модули математических операций, схемы/адаптера сохранений и цветовых примитивов. Цветовые функции рендеринга покрыты unit-тестами: `node --test versions/final/tests/color.test.mjs`.
 
 
-Подготовка потоков геометрии вынесена в `src/modules/core/geometry.js` и проверяется командой `node --test versions/final/tests/geometry.test.mjs`. Компиляция шейдеров и создание WebGL-программы изолированы в `src/modules/core/webgl-program.js`; тесты с mock WebGL context запускаются командой `node --test versions/final/tests/webgl-program.test.mjs`.
+Подготовка потоков геометрии вынесена в `src/modules/core/geometry.js` и проверяется командой `node --test versions/final/tests/geometry.test.mjs`. Компиляция шейдеров и создание WebGL-программы изолированы в `src/modules/core/webgl-program.js`; создание и загрузка статических GPU-буферов — в `src/modules/core/webgl-buffer.js`. Тесты с mock WebGL context запускаются командами `node --test versions/final/tests/webgl-program.test.mjs` и `node --test versions/final/tests/webgl-buffer.test.mjs`.
