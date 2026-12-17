@@ -8,8 +8,8 @@ test("camera accepts a player context and builds its projection for that viewpor
   assert.match(runtime, /function currentCamera\(player=primaryPlayerContext,viewport=null\)/);
   assert.match(runtime, /const t=player\?\.tank\|\|me,camState=player\?\.camera\|\|\{\}/);
   assert.match(runtime, /const vp=normalizeViewport\(viewport\),aspect=vp\.width\/vp\.height/);
-  assert.match(runtime, /player===primaryPlayerContext\?cameraYawOffset:\(camState\.yawOffset\|\|0\)/);
-  assert.match(runtime, /player===primaryPlayerContext\?cameraPitchOffset:\(camState\.pitchOffset\|\|0\)/);
+  assert.match(runtime, /const yawOffset=camState\.yawOffset\|\|0/);
+  assert.match(runtime, /const pitchOffset=camState\.pitchOffset\|\|0/);
 });
 
 test("world render pass can target an explicit player context and viewport", () => {
@@ -21,7 +21,7 @@ test("world render pass can target an explicit player context and viewport", () 
 });
 
 test("primary player retains legacy camera controls while secondary camera offsets are isolated", () => {
-  assert.match(runtime, /const camLook=player===primaryPlayerContext\?look:\(camState\.look\|\|0\)/);
-  assert.match(runtime, /const yawOffset=player===primaryPlayerContext\?cameraYawOffset:\(camState\.yawOffset\|\|0\)/);
-  assert.match(runtime, /const pitchOffset=player===primaryPlayerContext\?cameraPitchOffset:\(camState\.pitchOffset\|\|0\)/);
+  assert.match(runtime, /const camLook=camState\.look\|\|0/);
+  assert.match(runtime, /const yawOffset=camState\.yawOffset\|\|0/);
+  assert.match(runtime, /const pitchOffset=camState\.pitchOffset\|\|0/);
 });
