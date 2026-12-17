@@ -104,3 +104,15 @@ test("clearing controls resets every registered player input context", () => {
   assert.match(game, /if\(state==="run"\)routePlayerKey\(k,true\)/);
   assert.match(game, /window\.addEventListener\("keyup",e=>\{if\(!editorPreview\)routePlayerKey\(e\.code,false\)\}\)/);
 });
+
+
+test("second gamepad is isolated to player two and polled only when P2 exists", () => {
+  assert.match(game, /function pollSecondaryPad\(\)/);
+  assert.match(game, /playerContexts\.find\(item=>item\.slot===2\)/);
+  assert.match(game, /candidate\.connected&&candidate\.index!==padIdx/);
+  assert.match(game, /input\.gamepadMove\.x=clamp\(padDead\(gp\.axes\[0\]\|\|0\)/);
+  assert.match(game, /input\.gamepadLook\.x=padDead\(gp\.axes\[2\]\|\|0\)/);
+  assert.match(game, /input\.fire\.queued=\.17/);
+  assert.match(game, /pollPad\(\);pollSecondaryPad\(\)/);
+  assert.match(game, /pads\.find\(item=>item&&item\.connected&&item\.index===padIdx\)/);
+});
