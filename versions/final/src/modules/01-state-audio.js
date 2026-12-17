@@ -1,10 +1,8 @@
-function blank(){return {started:false,lam:0,puz:0,page:0,coins:0,pet:0,hp:3,food:2,step:0,met:false,fire:false,watch:false,done:false,reveal:false,doors:0,time:0,pos:null,vehicles:null,tries:0}}
-function fresh(){return {version:4,seed:makeSeed(),current:0,sound:true,levels:CH.map(blank),ending:''}}
-const SAVE='valleys.dawn.letters.v4';
+function fresh(){return {version:4,seed:makeSeed(),current:0,sound:true,levels:CH.map(createBlankLevel),ending:''}}
 const saveStore=createSaveStore({
  getStorage:()=>window.localStorage,
- key:SAVE,
- validate:s=>!!(s&&s.version===4&&Array.isArray(s.levels)&&s.levels.length===12)
+ key:SAVE_KEY,
+ validate:isCompatibleSave
 });
 let save=saveStore.read(fresh),storageOK=saveStore.available;
 let level=clamp(save.current|0,0,11),D=save.levels[level],C=CH[level],B=PAL[level];
