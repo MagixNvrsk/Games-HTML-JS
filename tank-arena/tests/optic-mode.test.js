@@ -12,7 +12,7 @@ const standalone = fs.readFileSync(path.join(root, "standalone.html"), "utf8");
 test("FPS optic can only be enabled in first-person mode", () => {
   assert.match(game, /function toggleOptic\(force\)/);
   assert.match(game, /if\(mode!==2\|\|cameraLookActive\|\|!me\?\.alive\)return/);
-  assert.match(game, /mode===2&&player===primaryPlayerContext&&opticActive\\?\\.42:1/);
+  assert.match(game, /mode===2&&player===primaryPlayerContext&&opticActive\?\.42:1/);
   assert.match(game, /if\(k==="KeyV"\)\{toggleOptic\(\);return\}/);
   assert.match(game, /mode=next;opticActive=false/);
   assert.match(html, /id="opticButton"/);
