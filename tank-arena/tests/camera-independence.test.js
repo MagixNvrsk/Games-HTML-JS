@@ -9,7 +9,7 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const css = fs.readFileSync(path.join(root, "css/game.css"), "utf8");
 
 test("independent camera look has its own yaw and pitch without changing turret aim", () => {
-  assert.match(game, /let yaw=t\\.gun\\+yawOffset,pitch=-\\.058\\+camLook\\+pitchOffset/);
+  assert.match(game, /let yaw=t\.gun\+yawOffset,pitch=-\.058\+camLook\+pitchOffset/);
   assert.match(game, /function turnCameraLook\(dx,dy,sensitivity=1\)/);
   assert.match(game, /cameraYawOffset=wrap\(cameraYawOffset\+dx\*\.00281\*sx\)/);
   assert.match(game, /cameraPitchOffset=clamp\(cameraPitchOffset-dy\*\.00171\*sx,-\.48,\.42\)/);
