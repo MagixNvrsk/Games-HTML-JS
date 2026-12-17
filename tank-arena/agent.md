@@ -954,3 +954,13 @@
 - [ ] После renderer adapter реализовать клиппинг 2D overlay на область игрока, независимые прицел/эффекты и отдельный HUD; затем подключать второй контекст в resetMatch().
 
 Проверка предыдущей публикации: GitHub Pages run 50060832252 завершился success.
+
+
+### Адаптер logical/physical viewport — 17.12.2026
+
+- [x] WebGL renderer переводит логическую область (CSS px) в физическую область canvas через `scaleViewport(viewport, view.width/W, view.height/H)` перед `gl.scissor` и `gl.viewport`.
+- [x] Software renderer использует те же физические границы для размеров локального ImageData и координат `putImageData`; растеризация остаётся локальной относительно буфера, а камера сохраняет логический aspect ratio.
+- [x] Добавлен regression-тест, проверяющий применение одного и того же преобразования в обоих renderer.
+- [x] `standalone.html` синхронизирован с `js/game.js`.
+- [ ] Требуется запуск regression workflow и Pages deployment после этих изменений.
+- [ ] Отдельно проверить визуально software renderer на смещённых viewport и дробном DPR; P2 не включать до изоляции 2D effects/HUD.
