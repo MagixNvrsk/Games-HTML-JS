@@ -1948,7 +1948,7 @@ let worldTime=0,realTime=0,look=0,shake=0,hurt=0,hurtAngle=0,hitMarker=0,killMar
 let mobile=matchMedia("(pointer:coarse)").matches;
 let playerContexts=[],primaryPlayerContext=null;
 let keys=Object.create(null),fireInput={mouseDown:false,held:false,queued:0,gamepad:false},locked=false,joystick={x:0,y:0};
-let padIdx=-1,pad2Idx=-1,padName="",padPrev=null,padMove={x:0,y:0},padLook={x:0,y:0};
+let padIdx=-1,pad2Idx=-1,pad1Connected=false,padName="",padPrev=null,padMove={x:0,y:0},padLook={x:0,y:0};
 let padFocus=null,padNavAt=0,padNavDir=0;
 let pointer={x:W/2,y:H*.32,valid:false},drags=new Map(),stickID=null,fireID=null;
 /* Каждый локальный игрок получает изолированное состояние ввода, камеры и HUD.
@@ -3623,17 +3623,23 @@ function movePadFocus(dir){
 }
 function pollPad(){
   if(editorPreview)return;
-  let gp=null;
-  if(navigator.getGamepads)for(let g of navigator.getGamepads())if(g&&g.connected){gp=g;break}
-  if(gp&&padIdx<0){
-    padIdx=gp.index;padName=/xbox|standard gamepad|360|one|series/i.test(gp.id)?"Xbox-геймпад":gp.id.slice(0,26);
-    announce(padName+" подключён",2.2);syncUI();
-    if(state==="menu")focusPadTarget($("worldSize"));
-    else if(state!=="run")focusPadTarget($("panelMain")||$("closePanel"))
-  }else if(!gp&&padIdx>=0){
-    padIdx=-1;padPrev=null;fireInput.gamepad=false;padMove.x=padMove.y=padLook.x=padLook.y=0;
+  const pads=navigator.getGamepads?Array.from(navigator.getGamepads()):[];
+  let gp=padIdx>=0?pads.find(item=>item&&item.connected&&item.index===padIdx):null;
+  if(padIdx<0){
+    gp=pads.find(item=>item&&item.connected);
+    if(gp){
+      padIdx=gp.index;pad1Connected=true;padName=/xbox|standard gamepad|360|one|series/i.test(gp.id)?"Xbox-геймпад":gp.id.slice(0,26);
+      announce(padName+" подключён",2.2);syncUI();
+      if(state==="menu")focusPadTarget($("worldSize"));
+      else if(state!=="run")focusPadTarget($("panelMain")||$("closePanel"))
+    }
+  }else if(gp&&!pad1Connected){
+    pad1Connected=true;announce("Геймпад P1 подключён",1.8);syncUI()
+  }else if(!gp&&pad1Connected){
+    pad1Connected=false;padPrev=null;fireInput.gamepad=false;padMove.x=padMove.y=padLook.x=padLook.y=0;
+    if(!playerContexts.some(player=>player.slot===2))padIdx=-1;
     focusPadTarget(null);syncUI();
-    if(state==="run")announce("Геймпад отключён")
+    if(state==="run")announce("Геймпад P1 отключён")
   }
   if(!gp)return;
   const bt=gp.buttons.map(b=>b.pressed||b.value>.5);
