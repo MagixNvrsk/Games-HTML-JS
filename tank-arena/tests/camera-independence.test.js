@@ -10,10 +10,10 @@ const css = fs.readFileSync(path.join(root, "css/game.css"), "utf8");
 
 test("independent camera look has its own yaw and pitch without changing turret aim", () => {
   assert.match(game, /let yaw=t\.gun\+yawOffset,pitch=-\.058\+camLook\+pitchOffset/);
-  assert.match(game, /function turnCameraLook\(dx,dy,sensitivity=1\)/);
-  assert.match(game, /cameraYawOffset=wrap\(cameraYawOffset\+dx\*\.00281\*sx\)/);
-  assert.match(game, /cameraPitchOffset=clamp\(cameraPitchOffset-dy\*\.00171\*sx,-\.48,\.42\)/);
-  assert.match(game, /if\(cameraLookActive\)turnCameraLook\(input\.gamepadLook\.x\*dt\*1070,input\.gamepadLook\.y\*dt\*1050,1\);else turnLook/);
+  assert.match(game, /function turnCameraLook\(dx,dy,sensitivity=1,player=primaryPlayerContext\)/);
+  assert.match(game, /cam\.yawOffset=wrap\(\(cam\.yawOffset\|\|0\)\+dx\*\.00281\*sx\)/);
+  assert.match(game, /cam\.pitchOffset=clamp\(\(cam\.pitchOffset\|\|0\)-dy\*\.00171\*sx,-\.48,\.42\)/);
+  assert.match(game, /if\(player\.camera\.independent\)turnPlayerCameraLook\(player,input\.gamepadLook\.x\*dt\*1070,input\.gamepadLook\.y\*dt\*1050,1\);else turnPlayerLook\(player/);
   assert.match(game, /else if\(cameraLookActive\)turnCameraLook\(dx,dy,1\.68\);else turnLook\(dx,dy,1\.68\)/);
   assert.match(game, /if\(k==="KeyB"\)\{toggleCameraLook\(\);return\}/);
   assert.match(html, /id="cameraLookButton"/);
@@ -51,7 +51,7 @@ test("local player contexts isolate keyboard, movement, gamepad and pointer stat
   assert.match(playerStep, /input\.fire\.mouseDown/);
   assert.match(playerStep, /input\.fire\.queued=0/);
   assert.match(game, /for\(const player of playerContexts\)player\.input\.fire\.queued=Math\.max/);
-  assert.match(game, /if\(t===me\)stepPlayer\(dt,primaryPlayerContext\);else stepBot\(t,dt\)/);
+  assert.match(game, /const humanContext=playerContexts\.find\(player=>player\.tank===t\);\s*if\(humanContext\)stepPlayer\(dt,humanContext\);else stepBot\(t,dt\)/);
   assert.match(game, /keys=primaryPlayerContext\.input\.keys/);
 });
 
