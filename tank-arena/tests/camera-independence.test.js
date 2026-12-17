@@ -18,6 +18,8 @@ test("independent camera look has its own yaw and pitch without changing turret 
   assert.match(game, /if\(k==="KeyB"\)\{toggleCameraLook\(\);return\}/);
   assert.match(html, /id="cameraLookButton"/);
   assert.match(css, /\.cam\.cameraLook\.active/);
+  assert.match(game, /СВАЙП ДЛЯ ОБЗОРА КАМЕРЫ/);
+  assert.match(game, /aimPad\.setAttribute\("aria-label",label\)/);
 });
 
 test("camera look hides misleading reticle and optic overlays and resets on camera changes", () => {
