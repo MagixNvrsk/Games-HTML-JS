@@ -258,3 +258,9 @@ test("split-screen viewport conversion preserves shared physical pixel boundarie
   assert.throws(() => scale(logical[0], 0, 1), RangeError);
   assert.throws(() => scale({ x: 0, y: 0, width: .1, height: .1 }, .1, .1), RangeError);
 });
+
+test("WebGL and software renderers convert logical viewports to physical canvas pixels", () => {
+  assert.match(game, /const logicalVp=normalizeViewport\(viewport\|\|cam\.viewport\),vp=scaleViewport\(logicalVp,view\.width\/W,view\.height\/H\);\s*gl\.enable\(gl\.SCISSOR_TEST\);gl\.scissor\(vp\.x,view\.height-vp\.y-vp\.height,vp\.width,vp\.height\);\s*gl\.viewport\(vp\.x,view\.height-vp\.y-vp\.height,vp\.width,vp\.height\)/);
+  assert.match(game, /const logicalVp=normalizeViewport\(viewport\|\|cam\.viewport\),vp=scaleViewport\(logicalVp,view\.width\/W,view\.height\/H\);\s*if\(w!==vp\.width\|\|h!==vp\.height\)/);
+  assert.match(game, /g\.putImageData\(image,vp\.x,vp\.y\)/);
+});
