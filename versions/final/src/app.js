@@ -1,8 +1,5 @@
-import { PI, TAU, cos, sin, abs, hypot, clamp, mix, smooth, mod, diff } from './modules/core/math.js';
-import { createSaveStore } from './modules/core/save-store.js';
-import { SAVE_KEY, createBlankLevel, isCompatibleSave } from './modules/core/save-schema.js';
-
-(() => {
+import { PI, TAU, cos, sin, abs, hypot, clamp, mix, smooth, mod, diff } from './modules/core/math.js';\nimport { createSaveStore } from './modules/core/save-store.js';\nimport { SAVE_KEY, createBlankLevel, isCompatibleSave } from './modules/core/save-schema.js';
+import { rgb, hex, cssRGB, blend } from './modules/core/color.js';\n\n(() => {
 'use strict';
 const $=id=>document.getElementById(id);
 // Pure math helpers are imported by the generated ES-module entrypoint.
@@ -756,10 +753,6 @@ function initRenderer(){
  gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
 }
-function rgb(n){return [(n>>>16&255)/255,(n>>>8&255)/255,(n&255)/255]}
-function hex(n){return '#'+(n&0xffffff).toString(16).padStart(6,'0')}
-function cssRGB(a){return `rgb(${a.map(x=>Math.round(clamp(x,0,1)*255)).join(',')})`}
-function blend(a,b,t){return ((mix(a>>16&255,b>>16&255,t)|0)<<16)|((mix(a>>8&255,b>>8&255,t)|0)<<8)|(mix(a&255,b&255,t)|0)}
 function pack(a){
  const m={n:a.length/7};
  const data=new Float32Array(a);
