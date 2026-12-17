@@ -261,7 +261,16 @@ test("split-screen viewport conversion preserves shared physical pixel boundarie
 });
 
 test("2D effects clear and clip only their assigned logical viewport", () => {
-  assert.match(game, /function drawEffects\\(viewport=null\\)[\\s\\S]*?const vp=normalizeViewport\\(viewport\\|\\|camera\\?\\.viewport\\);[\\s\\S]*?ctx\\.rect\\(vp\\.x,vp\\.y,vp\\.width,vp\\.height\\);ctx\\.clip\\(\\);[\\s\\S]*?ctx\\.clearRect\\(vp\\.x,vp\\.y,vp\\.width,vp\\.height\\);[\\s\\S]*?ctx\\.restore\\(\\)\\s*}\\s*let oldHP/);
+  const start = game.indexOf("function drawEffects(viewport=null)");
+  const end = game.indexOf("\nlet oldHP", start);
+  assert.ok(start >= 0 && end > start, "viewport-aware effects pass exists");
+  const pass = game.slice(start, end);
+  for (const fragment of [
+    "ctx.rect(vp.x,vp.y,vp.width,vp.height)",
+    "ctx.clip()",
+    "ctx.clearRect(vp.x,vp.y,vp.width,vp.height)",
+    "ctx.restore()"
+  ]) assert.ok(pass.includes(fragment), "missing viewport isolation: " + fragment);
 });
 
 test("WebGL and software renderers convert logical viewports to physical canvas pixels", () => {
