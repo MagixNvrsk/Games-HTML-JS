@@ -411,7 +411,7 @@ function webRenderer(gl){
   return {software:false,render(cam,sky,batches,hands,handCam,stamp,dirty,viewport=null){
     gl.activeTexture(gl.TEXTURE0);
     if(res&&(dirty||lastShadow<0||(state==="run"&&stamp-lastShadow>34))){shadowPass(batches);lastShadow=stamp}
-    const vp=normalizeViewport(viewport||cam.viewport);
+    const logicalVp=normalizeViewport(viewport||cam.viewport),vp=scaleViewport(logicalVp,view.width/W,view.height/H);
     gl.enable(gl.SCISSOR_TEST);gl.scissor(vp.x,view.height-vp.y-vp.height,vp.width,vp.height);
     gl.viewport(vp.x,view.height-vp.y-vp.height,vp.width,vp.height);
     gl.clearColor(.66,.81,.91,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -497,7 +497,7 @@ function softwareRenderer(){
     }
   }
   return {software:true,render(cam,sky,batches,hands,handCam,stamp,dirty,viewport=null){
-    const vp=normalizeViewport(viewport||cam.viewport);
+    const logicalVp=normalizeViewport(viewport||cam.viewport),vp=scaleViewport(logicalVp,view.width/W,view.height/H);
     if(w!==vp.width||h!==vp.height){
       w=vp.width;h=vp.height;image=g.createImageData(w,h);buf=new Uint32Array(image.data.buffer);depth=new Float32Array(w*h)
     }
