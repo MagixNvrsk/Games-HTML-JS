@@ -55,3 +55,6 @@ node versions/final/scripts/build.mjs
 ### Модули ядра
 
 В `src/modules/core/` вынесены независимые ES-модули математических операций, схемы/адаптера сохранений и цветовых примитивов. Цветовые функции рендеринга покрыты unit-тестами: `node --test versions/final/tests/color.test.mjs`.
+
+
+Подготовка потоков геометрии вынесена в `src/modules/core/geometry.js` и проверяется командой `node --test versions/final/tests/geometry.test.mjs`.
