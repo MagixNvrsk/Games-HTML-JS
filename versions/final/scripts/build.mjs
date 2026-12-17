@@ -1,0 +1,25 @@
+// Build the browser bundle from ordered source fragments.
+// Run from the repository root: node versions/final/scripts/build.mjs
+import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const srcDir = path.resolve(here, '../src');
+const modules = [
+  "00-bootstrap.js",
+  "01-state-audio.js",
+  "02-menu-art.js",
+  "03-renderer.js",
+  "04-world.js",
+  "05-gameplay.js",
+  "06-render-hud.js",
+  "07-ui-book.js",
+  "08-puzzles.js",
+  "09-endings.js",
+  "10-input-loop.js"
+];
+const parts = await Promise.all(modules.map(name => readFile(path.join(srcDir, 'modules', name), 'utf8')));
+const bundle = parts.join('');
+await writeFile(path.join(srcDir, 'app.js'), bundle, 'utf8');
+console.log(`Built src/app.js from ${modules.length} source fragments (${bundle.length} characters).`);
