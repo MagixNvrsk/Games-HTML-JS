@@ -51,7 +51,7 @@ test("turret aiming remains independent from hull turning in 3D camera mode", ()
   const playerSource = source.slice(stepStart, stepEnd);
   assert.match(playerSource, /\/\* В 3D корпус и башня управляются независимо\. \*\//);
   assert.match(playerSource, /if\(hullTurn\)t\.body=wrap\(t\.body\+hullTurn\*dt\*1\.72\)/);
-  assert.match(playerSource, /if\(arrow\)\{if\(cameraLookActive\)turnCameraLook\(arrow\*dt\*420,0\);else t\.gun=wrap\(t\.gun\+arrow\*dt\*2\.26\*CONTROL_SETTINGS\.turret\)\}/);
+  assert.match(playerSource, /if\(arrow\)\{if\(player\.camera\.independent\)turnPlayerCameraLook\(player,arrow\*dt\*420,0\);else t\.gun=wrap\(t\.gun\+arrow\*dt\*2\.26\*CONTROL_SETTINGS\.turret\)\}/);
 });
 
 test("player class selection is persisted and applied when a match is reset", () => {
