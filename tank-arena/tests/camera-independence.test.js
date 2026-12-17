@@ -41,6 +41,10 @@ test("local player contexts isolate keyboard, movement, gamepad and pointer stat
   assert.match(game, /input\.gamepadMove\.x/);
   assert.match(game, /input\.gamepadLook\.x/);
   assert.match(game, /input\.pointer\.x/);
+  assert.match(game, /fire:\{mouseDown:false,held:false,queued:0,gamepad:false\}/);
+  assert.match(game, /fireInput=player\.input\.fire/);
+  assert.match(game, /fireInput\.queued/);
+  assert.match(game, /fireInput\.gamepad/);
   assert.match(game, /if\(t===me\)stepPlayer\(dt,primaryPlayerContext\);else stepBot\(t,dt\)/);
   assert.match(game, /if\(primaryPlayerContext\)primaryPlayerContext\.input\.keys=keys/);
 });
