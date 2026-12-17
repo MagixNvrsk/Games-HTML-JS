@@ -740,5 +740,5 @@
 - Требуется ручная проверка портретной/альбомной ориентации, безопасных зон и реального удобства управления.
 
 
-- GitHub Actions regression run `49947203997`: 149/149 tests passed, 0 failures; runtime syntax check passed.
+- GitHub Actions regression run `49947946429`: 149/149 tests passed, 0 failures; runtime syntax check passed. GitHub Pages run `49947944622`: build and deploy succeeded.
 - В `standalone.html` синхронизированы и третий script-блок, и полный встроенный CSS: ровно три script-блока, JS и CSS сверены на точное совпадение с `js/game.js` и `css/game.css`.
