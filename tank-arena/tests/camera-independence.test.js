@@ -7,6 +7,7 @@ const root = path.join(__dirname, "..");
 const game = fs.readFileSync(path.join(root, "js/game.js"), "utf8");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const css = fs.readFileSync(path.join(root, "css/game.css"), "utf8");
+const standalone = fs.readFileSync(path.join(root, "standalone.html"), "utf8");
 
 test("independent camera look has its own yaw and pitch without changing turret aim", () => {
   assert.match(game, /let yaw=t\.gun\+yawOffset,pitch=-\.058\+camLook\+pitchOffset/);
