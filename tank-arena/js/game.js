@@ -156,6 +156,17 @@ function normalizeViewport(viewport){
   if(width<=0||height<=0)throw new RangeError("Viewport должен иметь положительную ширину и высоту");
   return {x,y,width,height}
 }
+/* Раскладка двух локальных viewport: рядом в landscape, друг над другом в portrait. */
+function splitScreenViewports(width,height){
+  const w=Math.floor(Number(width)),h=Math.floor(Number(height));
+  if(!Number.isFinite(w)||!Number.isFinite(h)||w<2||h<2)throw new RangeError("Размер split-screen должен быть не меньше 2×2");
+  if(w>=h){
+    const first=Math.floor(w/2);
+    return [{x:0,y:0,width:first,height:h},{x:first,y:0,width:w-first,height:h}]
+  }
+  const first=Math.floor(h/2);
+  return [{x:0,y:0,width:w,height:first},{x:0,y:first,width:w,height:h-first}]
+}
 function makeCamera(e,yaw,pitch,ortho,extent,viewport=null){
   const r=[cos(yaw),0,sin(yaw)],f=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],u=cross(r,f),vp=normalizeViewport(viewport);
   return {e,r,u,f,yaw,pitch,ortho,extent,viewport:vp,scale:vp.height*.5/extent,vp:projection(e,r,u,f,ortho,extent,vp.width/vp.height,.115,950)}
