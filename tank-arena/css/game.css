@@ -455,3 +455,5 @@ body.local-duel #respawn{left:25%}
   .playerNotice{top:31%;right:25%}
   .playerRespawn{top:48%;right:25%}
 }
+
+body.local-duel #miniFrame{display:none!important}
