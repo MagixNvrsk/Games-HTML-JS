@@ -8,45 +8,66 @@ function clearControls(){
  joy.x=joy.y=0;gamepad.x=gamepad.y=gamepad.lookX=gamepad.lookY=0;gamepad.run=false;stickId=null;lookId=null;touchRun=false;jumpQueued=false;
  $('knob').style.transform='';$('t-run').classList.remove('on');
 }
+
+let gamepadNavAxisX=0,gamepadNavAxisY=0;
+function gamepadNavigate(pad,pressed){
+ const axes=pad.axes||[],x=Number(axes[0])||0,y=Number(axes[1])||0;
+ let direction=0;
+ if(pressed(12)||(y<-.55&&gamepadNavAxisY>=-.55))direction=-1;
+ else if(pressed(13)||(y>.55&&gamepadNavAxisY<=.55))direction=1;
+ else if(pressed(14)||(x<-.55&&gamepadNavAxisX>=-.55))direction=-1;
+ else if(pressed(15)||(x>.55&&gamepadNavAxisX<=.55))direction=1;
+ gamepadNavAxisX=x;gamepadNavAxisY=y;
+ const buttons=[...document.querySelectorAll('button:not(:disabled),[role="button"],a[href]')].filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
+ if(direction&&buttons.length){
+  let index=buttons.indexOf(document.activeElement);
+  index=index<0?(direction>0?0:buttons.length-1):(index+direction+buttons.length)%buttons.length;
+  buttons[index].focus();
+ }
+ if(pressed(0)){
+  let target=buttons.includes(document.activeElement)?document.activeElement:buttons[0];
+  if(target){target.focus();target.click()}
+ }
+ if(pressed(1))gamepadBack();
+}
+
+function gamepadBack(){
+ if(!$('modal').hidden){
+  if(backAction){backAction();return}
+  const close=$('panel').querySelector('.close');
+  if(close){close.click();return}
+  if(enterAction){enterAction();return}
+  closePanel();return;
+ }
+ if(active&&playing)pause();
+}
 function updateGamepad(){
- const selection=selectGamepadByFirstButtonPress(navigator.getGamepads?.()||[],gamepadPrev,activeGamepadIndex);
+ const pads=Array.from(navigator.getGamepads?.()||[]);
+ gamepadConnected=pads.some(p=>!!p&&p.connected!==false);
+ document.body.classList.toggle('gamepad-connected',gamepadConnected);
+ const selection=selectGamepadByFirstButtonPress(pads,gamepadPrev,activeGamepadIndex);
  gamepadPrev=selection.previousStates;activeGamepadIndex=selection.activeIndex;
  const pad=selection.pad;
- if(!pad){
-  gamepad.x=gamepad.y=gamepad.lookX=gamepad.lookY=0;gamepad.run=false;
-  gamepadConnected=false;return;
- }
- if(!gamepadConnected){gamepadConnected=true;if(active&&playing)toast('Геймпад подключён · управление готово',2200)}
+ if(!pad){gamepad.x=gamepad.y=gamepad.lookX=gamepad.lookY=0;gamepad.run=false;return}
  const axis=v=>{v=Number(v)||0;const a=Math.abs(v);return a<.16?0:Math.sign(v)*Math.min(1,(a-.16)/.84)};
  const b=pad.buttons||[],down=i=>!!(b[i]&&(b[i].pressed||b[i].value>.55));
  const pressed=i=>!!selection.pressedButtons[i];
+ if(!active||!playing||!$('modal').hidden){
+  gamepad.x=gamepad.y=gamepad.lookX=gamepad.lookY=0;gamepad.run=false;
+  gamepadNavigate(pad,pressed);return;
+ }
  gamepad.x=clamp(axis(pad.axes?.[0])+(down(15)?1:0)-(down(14)?1:0),-1,1);
  gamepad.y=clamp(axis(pad.axes?.[1])+(down(13)?1:0)-(down(12)?1:0),-1,1);
  gamepad.lookX=axis(pad.axes?.[2]);gamepad.lookY=axis(pad.axes?.[3]);
  gamepad.run=down(4)||down(5)||down(7)||down(10);
- if(active&&playing&&$('modal').hidden){
-  if(pressed(0))jumpQueued=true;
-  if(pressed(2))use();
-  if(pressed(3))dropBread();
-  if(pressed(1))faceTarget();
-  if(pressed(8))openMap(resume);
-  if(pressed(9))pause();
- }else if(active&&!$('modal').hidden){
-  const buttons=[...$('panel').querySelectorAll('button:not(:disabled)')].filter(el=>el.offsetParent!==null);
-  if(pressed(12)||pressed(13)){
-   if(buttons.length){
-    let idx=buttons.indexOf(document.activeElement);
-    idx=(idx<0?0:(idx+(pressed(13)?1:-1)+buttons.length)%buttons.length);
-    buttons[idx].focus();
-   }
-  }
-  if(pressed(0)){
-   const focused=$('panel').contains(document.activeElement)?document.activeElement:null;
-   if(focused?.tagName==='BUTTON')focused.click();else if(enterAction)enterAction();
-  }
-  if(pressed(1)){if(backAction)backAction();else closePanel()}
- }
+ if(pressed(0))jumpQueued=true;
+ if(pressed(2))use();
+ if(pressed(3))dropBread();
+ if(pressed(1))faceTarget();
+ if(pressed(8))openMap(resume);
+ if(pressed(9))pause();
 }
+
 function progress(msg){
  targetId='';persist();refreshHUD();toast(msg);
 }
@@ -176,7 +197,7 @@ function faceTarget(){
 }
 function advancePlayer(dt){
  let p=player;
- p.yaw+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*dt*1.85+gamepad.lookX*dt*2.35;
+ p.yaw+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*dt*1.85-gamepad.lookX*dt*2.35;
  p.pitch=clamp(p.pitch+((keys.KeyI?1:0)-(keys.KeyK?1:0))*dt*1.4-gamepad.lookY*dt*1.7,-1.22,1.25);
  let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x+gamepad.x,iz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y-gamepad.y;
  let len=hypot(ix,iz);if(len>1){ix/=len;iz/=len}
