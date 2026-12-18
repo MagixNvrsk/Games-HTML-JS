@@ -1300,3 +1300,13 @@ GitHub Pages run 50060832252 — success.
 - [ ] Перейти к отдельным binary assets, если лимита/размера JS level exports станет недостаточно.
 
 Статус: базовый импорт → размещение → runtime rendering → export уже реализован; визуальная проверка реального Blender asset и тесты на устройствах ещё не выполнены.
+
+## Runtime loading of registered levels — 18.12.2026
+- [x] Load `levels/registry.js` and registered local level scripts sequentially before `game.js`; no CDN/network asset dependency is introduced.
+- [x] Add a main-menu level selector with the procedural random arena retained as the default.
+- [x] Restore the last selected registered level from localStorage; selecting random clears the saved choice.
+- [x] Apply level bounds, theme and seed before world generation; customModels schema v1/v2 continue through the shared runtime validator/renderer.
+- [x] Add Node regression contracts for bootstrap ordering, registered-level selection and local registry paths.
+- [ ] Confirm the new regression workflow and GitHub Pages deployment.
+- [ ] Manually test arena-01, arena-02 and custom-arena in WebGL/software fallback; verify exported GLB model collisions and split-screen.
+- [ ] Improve editor export UX so a downloaded level can be imported/registered without manual editing of registry.js.
