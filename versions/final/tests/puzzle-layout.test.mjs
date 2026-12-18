@@ -17,7 +17,9 @@ test('puzzle landmarks preserve stone bars, statue positions and interaction anc
     { x: 10, y: 2, z: 19.18, scale: 1.35 },
     { x: 14.6, y: 2, z: 20, scale: .72 }
   ]);
-  assert.deepEqual(plan.statues.items[1].interaction, { x: 10, y: 3.18, z: 19.18 });
+  assert.equal(plan.statues.items[1].interaction.x, 10);
+  assert.ok(Math.abs(plan.statues.items[1].interaction.y - 3.18) < 1e-12);
+  assert.equal(plan.statues.items[1].interaction.z, 19.18);
   assert.deepEqual(sites.statues, { x: 10, y: 2, z: 20 });
 });
 
