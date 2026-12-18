@@ -22,5 +22,5 @@ test('clamps projection to segment endpoints', () => {
 });
 
 test('preserves the empty-road fallback values', () => {
-  assert.deepEqual(findRoadData(0, 0, []), { d:: Math.sqrt(1e7), y: 0, w: 3 });
+  assert.deepEqual(findRoadData(0, 0, []), { d: Math.sqrt(1e7), y: 0, w: 3 });
 });
