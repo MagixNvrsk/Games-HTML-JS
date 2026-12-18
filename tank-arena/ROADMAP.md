@@ -1209,3 +1209,7 @@ GitHub Pages run 50060832252 — success.
 - [ ] Подтвердить полный regression CI и Pages deploy актуального HEAD.
 - [ ] Визуально проверить окно результатов на широком desktop, landscape TV, portrait phone и при двух локальных игроках.
 - [ ] Провести физический тест split-screen; P2 не включать по умолчанию до визуальной и input проверки.
+
+- [x] Regression workflow `50280060472` для runtime HEAD `cb77445`: syntax check успешен, 212/212 тестов, 0 failures.
+- [x] GitHub Pages workflow `50280058965` для runtime HEAD `cb77445`: build, report-build-status и deploy завершились Success.
+- [ ] Визуальная проверка экрана результатов и split-screen на физических экранах ещё не выполнена; P2 остаётся выключенным.
