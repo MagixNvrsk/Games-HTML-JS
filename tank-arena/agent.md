@@ -1326,3 +1326,5 @@
 The normal game startup now loads `levels/registry.js` and each registered local level script before loading `js/game.js`. The main menu contains a level selector: the procedural random arena remains the default, while registered maps can be selected and the last registered selection is restored from localStorage. Level bounds, theme and seed are applied before `makeWorld()`; custom model arrays continue through the existing schema v1/v2 runtime path. Registry paths are restricted to local `levels/<safe-name>.js` scripts. Editor preview intentionally skips the registry loader and keeps its localStorage preview flow.
 
 Automated source-contract tests were added in `tests/registered-levels.test.js`. CI and Pages results for this milestone must be recorded only after the corresponding workflows finish. Browser/TV/gamepad and manual visual checks have not been performed.
+
+Standalone bundle was synchronized with the production CSS and current game.js runtime after the first regression run exposed the existing exact-bundle contract. The follow-up CI result is still pending.
