@@ -17,7 +17,7 @@ test("player context factory remains independent of DOM and registration attache
 test("each registered player receives independent HP, speed, kills, reload and respawn elements", () => {
   assert.match(game, /function attachPlayerHUD\(player\)/);
   assert.match(game, /player\.hud\.elements=\{status:/);
-  assert.match(game, /playerHudSlot\+player\.slot/);
+  assert.match(game, /playerHudSlot"\+player\.slot/);
   for (const key of ["hp", "hpMax", "speed", "healthBar", "kills", "reload", "notice", "respawn", "respawnTime"]) {
     assert.ok(game.includes('data-hud="'+key+'"'), "missing HUD field "+key);
   }
