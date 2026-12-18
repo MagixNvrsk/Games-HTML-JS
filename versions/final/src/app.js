@@ -1698,45 +1698,66 @@ function clearControls(){
  joy.x=joy.y=0;gamepad.x=gamepad.y=gamepad.lookX=gamepad.lookY=0;gamepad.run=false;stickId=null;lookId=null;touchRun=false;jumpQueued=false;
  $('knob').style.transform='';$('t-run').classList.remove('on');
 }
+
+let gamepadNavAxisX=0,gamepadNavAxisY=0;
+function gamepadNavigate(pad,pressed){
+ const axes=pad.axes||[],x=Number(axes[0])||0,y=Number(axes[1])||0;
+ let direction=0;
+ if(pressed(12)||(y<-.55&&gamepadNavAxisY>=-.55))direction=-1;
+ else if(pressed(13)||(y>.55&&gamepadNavAxisY<=.55))direction=1;
+ else if(pressed(14)||(x<-.55&&gamepadNavAxisX>=-.55))direction=-1;
+ else if(pressed(15)||(x>.55&&gamepadNavAxisX<=.55))direction=1;
+ gamepadNavAxisX=x;gamepadNavAxisY=y;
+ const buttons=[...document.querySelectorAll('button:not(:disabled),[role="button"],a[href]')].filter(el=>el.getClientRects().length&&!el.classList.contains('close')&&getComputedStyle(el).visibility!=='hidden');
+ if(direction&&buttons.length){
+  let index=buttons.indexOf(document.activeElement);
+  index=index<0?(direction>0?0:buttons.length-1):(index+direction+buttons.length)%buttons.length;
+  buttons[index].focus();
+ }
+ if(pressed(0)){
+  let target=buttons.includes(document.activeElement)?document.activeElement:buttons[0];
+  if(target){target.focus();target.click()}
+ }
+ if(pressed(1))gamepadBack();
+}
+
+function gamepadBack(){
+ if(!$('modal').hidden){
+  if(backAction){backAction();return}
+  const close=$('panel').querySelector('.close');
+  if(close){close.click();return}
+  if(enterAction){enterAction();return}
+  closePanel();return;
+ }
+ if(active&&playing)pause();
+}
 function updateGamepad(){
- const selection=selectGamepadByFirstButtonPress(navigator.getGamepads?.()||[],gamepadPrev,activeGamepadIndex);
+ const pads=Array.from(navigator.getGamepads?.()||[]);
+ gamepadConnected=pads.some(p=>!!p&&p.connected!==false);
+ document.body.classList.toggle('gamepad-connected',gamepadConnected);
+ const selection=selectGamepadByFirstButtonPress(pads,gamepadPrev,activeGamepadIndex);
  gamepadPrev=selection.previousStates;activeGamepadIndex=selection.activeIndex;
  const pad=selection.pad;
- if(!pad){
-  gamepad.x=gamepad.y=gamepad.lookX=gamepad.lookY=0;gamepad.run=false;
-  gamepadConnected=false;return;
- }
- if(!gamepadConnected){gamepadConnected=true;if(active&&playing)toast('Геймпад подключён · управление готово',2200)}
+ if(!pad){gamepad.x=gamepad.y=gamepad.lookX=gamepad.lookY=0;gamepad.run=false;return}
  const axis=v=>{v=Number(v)||0;const a=Math.abs(v);return a<.16?0:Math.sign(v)*Math.min(1,(a-.16)/.84)};
  const b=pad.buttons||[],down=i=>!!(b[i]&&(b[i].pressed||b[i].value>.55));
  const pressed=i=>!!selection.pressedButtons[i];
+ if(!active||!playing||!$('modal').hidden){
+  gamepad.x=gamepad.y=gamepad.lookX=gamepad.lookY=0;gamepad.run=false;
+  gamepadNavigate(pad,pressed);return;
+ }
  gamepad.x=clamp(axis(pad.axes?.[0])+(down(15)?1:0)-(down(14)?1:0),-1,1);
  gamepad.y=clamp(axis(pad.axes?.[1])+(down(13)?1:0)-(down(12)?1:0),-1,1);
  gamepad.lookX=axis(pad.axes?.[2]);gamepad.lookY=axis(pad.axes?.[3]);
  gamepad.run=down(4)||down(5)||down(7)||down(10);
- if(active&&playing&&$('modal').hidden){
-  if(pressed(0))jumpQueued=true;
-  if(pressed(2))use();
-  if(pressed(3))dropBread();
-  if(pressed(1))faceTarget();
-  if(pressed(8))openMap(resume);
-  if(pressed(9))pause();
- }else if(active&&!$('modal').hidden){
-  const buttons=[...$('panel').querySelectorAll('button:not(:disabled)')].filter(el=>el.offsetParent!==null);
-  if(pressed(12)||pressed(13)){
-   if(buttons.length){
-    let idx=buttons.indexOf(document.activeElement);
-    idx=(idx<0?0:(idx+(pressed(13)?1:-1)+buttons.length)%buttons.length);
-    buttons[idx].focus();
-   }
-  }
-  if(pressed(0)){
-   const focused=$('panel').contains(document.activeElement)?document.activeElement:null;
-   if(focused?.tagName==='BUTTON')focused.click();else if(enterAction)enterAction();
-  }
-  if(pressed(1)){if(backAction)backAction();else closePanel()}
- }
+ if(pressed(0))jumpQueued=true;
+ if(pressed(2))use();
+ if(pressed(3))dropBread();
+ if(pressed(1))faceTarget();
+ if(pressed(8))openMap(resume);
+ if(pressed(9))pause();
 }
+
 function progress(msg){
  targetId='';persist();refreshHUD();toast(msg);
 }
@@ -1866,7 +1887,7 @@ function faceTarget(){
 }
 function advancePlayer(dt){
  let p=player;
- p.yaw+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*dt*1.85+gamepad.lookX*dt*2.35;
+ p.yaw+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*dt*1.85-gamepad.lookX*dt*2.35;
  p.pitch=clamp(p.pitch+((keys.KeyI?1:0)-(keys.KeyK?1:0))*dt*1.4-gamepad.lookY*dt*1.7,-1.22,1.25);
  let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x+gamepad.x,iz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y-gamepad.y;
  let len=hypot(ix,iz);if(len>1){ix/=len;iz/=len}
@@ -2242,7 +2263,7 @@ function chapterIntro(){
  if(level===6)text=['Шесть маяков снова горят. Но солнце не отражается в воде. На обороте старой карты проступают ещё шесть долин — и печать Лады, матери Элиаса.',C.intro];
  storyBook((level===0?'Пролог':level===6?'Книга II':'Глава '+roman[level])+' · '+BOOKS[level<6?0:1],level===0?'Потерянное письмо':C.name,text,()=>{
   resume();banner(C.name,C.sub);chord([392,523,659],.15,.75);
-  if(level===0)setTimeout(()=>{if(playing&&level===0&&!D.met)toast(mobile?'Левый круг — движение. Ведите пальцем по миру, чтобы смотреть вокруг.':'WASD — идти · Тяните мышью для обзора · Q — повернуться к цели · E — действие',6000)},3300);
+  if(level===0)setTimeout(()=>{if(playing&&level===0&&!D.met)toast(gamepadConnected?'Левый стик — движение · правый — обзор · A — действие · B — цель · Start — пауза':mobile?'Левый круг — движение. Ведите пальцем по миру, чтобы смотреть вокруг.':'WASD — идти · Тяните мышью для обзора · Q — повернуться к цели · E — действие',6000)},3300);
  },level>=6?'feather':'lantern','Войти в долину');
 }
 function talk(name,role,lines,onDone=resume){
@@ -2250,7 +2271,7 @@ function talk(name,role,lines,onDone=resume){
  function draw(){
   const next=()=>{if(++i<lines.length){tone(430+i*25,.09,'triangle',.06);draw()}else onDone()};
   panel(`<div class="speaker"><div class="badge">${I('person',27)}</div><div><h2>${name}</h2><div class="eyebrow">${role}</div></div></div>
-  <p class="lead">${lines[i]}</p><div class="spread"><span class="muted small">${i+1} / ${lines.length} · Запись в дневнике</span><button class="primary" id="talk-next">${i===lines.length-1?'Закончить':'Дальше'} ${mobile?I('arrow',17):'<span>· E</span>'}</button></div>`,'',onDone,next,'talk');
+  <p class="lead">${lines[i]}</p><div class="spread"><span class="muted small">${i+1} / ${lines.length} · Запись в дневнике</span><button class="primary" id="talk-next">${i===lines.length-1?'Закончить':'Дальше'} ${gamepadConnected?'<span>· A</span>':mobile?I('arrow',17):'<span>· E</span>'}</button></div>`,'',onDone,next,'talk');
   $('talk-next').onclick=next;
  }
  tone(415,.1,'triangle',.06);draw();
@@ -2276,7 +2297,7 @@ function pause(){
 function openHelp(back=closePanel){
  panel(`<div class="eyebrow">Памятка путнику</div><h2>Дорога найдётся</h2>
  <p>В двенадцати долинах нужно вернуть свет маякам и доставить потерянное письмо. Путешествуйте по сюжету или выберите любую главу в книге.</p>
- <div class="help-grid">
+ <div class="help-grid keyboard-controls">
  <div><i class="key">WASD</i> Движение</div><div><i class="key">Мышь</i> Тянуть для обзора, щелчок — захват</div>
  <div><i class="key">← →</i> Поворот камеры</div><div><i class="key">Q</i> Повернуться к выбранной цели</div>
  <div><i class="key">E</i> Взаимодействие, разговор, транспорт</div><div><i class="key">Shift</i> Бег или галоп</div>
@@ -2284,7 +2305,7 @@ function openHelp(back=closePanel){
  <div><i class="key">B</i> Оставить хлеб</div><div><i class="key">Esc</i> Пауза или закрыть окно</div>
  <div><i class="key">M</i> Звук</div><div><i class="key">F</i> Во весь экран</div>
  </div>
- <div class="help-block"><h3>Геймпад (Gamepad API)</h3><p>Левый стик или крестовина — движение; правый стик — обзор камеры. A / крест — прыжок; X / квадрат — действие и разговор; Y / треугольник — оставить хлеб; B / круг — повернуться к цели. LB / RB / RT / нажатие левого стика — бег или галоп. View / Back — карта и дневник; Start / Menu — пауза. В окнах A подтверждает выбранную кнопку, B возвращает назад.</p><p>Используется стандартная раскладка браузерного Gamepad API (Standard mapping).</p></div>
+ <div class="help-block gamepad-controls"><h3>Геймпад (Gamepad API)</h3><p>Левый стик или крестовина — движение; правый стик — обзор камеры. A / крест — прыжок; X / квадрат — действие и разговор; Y / треугольник — оставить хлеб; B / круг — повернуться к цели. LB / RB / RT / нажатие левого стика — бег или галоп. View / Back — карта и дневник; Start / Menu — пауза. В окнах A подтверждает выбранную кнопку, B возвращает назад.</p><p>Используется стандартная раскладка браузерного Gamepad API (Standard mapping).</p></div>
  <div class="help-block"><h3>На телефоне</h3><p>Передвигайтесь левым джойстиком. Ведите пальцем по свободной части экрана для обзора. Справа — действие, прыжок и переключатель бега. Нажмите на компас, чтобы повернуться к цели, или на хлеб, чтобы угостить гусей.</p></div>
  <div class="help-block"><h3>Три огонька</h3><p>В каждой долине есть шесть источников света. Возьмите любые три: фонарик на балконе мельницы, на скамье у колодца, в роще гусей или награды за три загадки. Принесите свет к центральному маяку. После этого поговорите с Элиасом за мостом и пройдите в северные ворота.</p></div>
  <div class="help-block"><h3>36 загадок</h3><p>Камень задаёт вопрос с тремя ответами. Круг статуй нужно обойти в правильном порядке — его знает хранитель. Третье испытание меняется: повторите мелодию, соедините путь луча, зажгите девять огней или уравновесьте весы. Каждая загадка даёт фонарик и 25 искр.</p>
