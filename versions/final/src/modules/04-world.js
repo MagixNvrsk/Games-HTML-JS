@@ -755,22 +755,22 @@ function buildLife(){
  buildGate();
  buildPuzzles();
  buildCamp();
- for(let i=0;i<9;i++){
-  let p=i<4?sites.farm:i<7?sites.grove:sites.house;
-  let x=p.x+(i%2?1:-1)*(6+R()*8),z=p.z+8+R()*6;
-  let q={x,z,y:floorY(x,z),hx:x,hz:z,phase:R()*TAU,i,angle:0};creatures.push(q);
+ const lifeLayout=createLifeLayout({
+  sites,roads,random:R,floorY,ground,blocked
+ });
+ for(const q of lifeLayout.creatures){
+  const {i,x,z}=q;
+  creatures.push(q);
   actors.push(()=>{if(hypot(player.x-q.x,player.z-q.z)<65)drawMesh(meshes.sheep,q.x,q.y,q.z,q.angle,.88+.08*(i%3))});
   action(q,2.1,()=>D.pet&(1<<i)?'Погладить ещё раз':'Погладить овечку',()=>{
    let first=!(D.pet&(1<<i));D.pet|=1<<i;D.hp=Math.min(3,D.hp+1);tone(587,.18,'sine',.08,0,780);persist();
    toast(first?'Новый друг! +3 искры и одно сердце.':'Овечка довольно жмурится.');
   });
  }
- for(let i=0;i<29;i++){
-  let rd=roads[i%roads.length],t=.17+R()*.66;
-  let x=rd.a.x+rd.x*t+(R()-.5)*2,z=rd.a.z+rd.z*t+(R()-.5)*2;
-  if(blocked(x,z,ground(x,z)))continue;
-  let q={x,y:floorY(x,z)+.65,z,i};coins.push(q);
-  actors.push(()=>{if(!(D.coins&(1<<i))&&hypot(player.x-x,player.z-z)<58)drawMesh(meshes.spark,x,q.y+.12*sin(time*2+i),z,time*1.6)});
+ for(const q of lifeLayout.coins){
+  const {i,x}=q;
+  coins.push(q);
+  actors.push(()=>{if(!(D.coins&(1<<i))&&hypot(player.x-q.x,player.z-q.z)<58)drawMesh(meshes.spark,q.x,q.y+.12*sin(time*2+i),q.z,time*1.6)});
  }
  actors.push(()=>{if(breadDrop&&breadDrop.t>0)drawMesh(meshes.bread,breadDrop.x,breadDrop.y,breadDrop.z,.4,1.35)});
 }
