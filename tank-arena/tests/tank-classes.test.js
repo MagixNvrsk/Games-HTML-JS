@@ -65,9 +65,9 @@ test("player class selection is persisted and applied when a match is reset", ()
 });
 
 test("health HUD uses the selected class maximum instead of a fixed 100 HP", () => {
-  assert.match(source, /const maxHp=me\.stats\?\.hp\|\|100,segment=maxHp\/10/);
-  assert.match(source, /\$\("hpMax"\)\.textContent="\/ "\+maxHp/);
-  assert.match(source, /clamp\(h-i\*segment,0,segment\)\/segment\*100/);
+  assert.match(source, /const maxHp=tank\.stats\?\.hp\|\|100,segment=maxHp\/10/);
+  assert.match(source, /els\.hpMax\.textContent="\/ "\+maxHp/);
+  assert.match(source, /clamp\(hp-i\*segment,0,segment\)\/segment\*100/);
   const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
   assert.match(html, /id="hpMax"/);
 });
