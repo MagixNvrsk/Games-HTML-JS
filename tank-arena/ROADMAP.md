@@ -1270,7 +1270,7 @@ GitHub Pages run 50060832252 — success.
 - [x] Добавлен независимый от Three.js модуль `js/gltf-adapter.js` для преобразования результата GLTFLoader в renderer-neutral vertex arrays.
 - [x] Поддержаны indexed и non-indexed треугольники, world transform узла, нормали с inverse-transpose нормализацией, vertex colors и базовый цвет первого материала.
 - [x] Добавлены проверки геометрии и лимита вершин, а также `tests/gltf-adapter.test.js`.
-- [ ] Дождаться и проверить GitHub Actions regression workflow #518.
+- [x] GitHub Actions regression workflow #518: syntax check PASS, 229/229 тестов, 0 failures.
 - [ ] Подключить локальный Three.js 0.187.0 + GLTFLoader bundle только в редакторе.
 - [ ] Расширить модельный формат/runtime для vertex meshes и bounds/colliders; сохранить JSON boxes как legacy fallback.
 - [ ] Проверить полный импорт GLB и экспорт уровня в браузере без интернета.
