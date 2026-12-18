@@ -422,7 +422,7 @@ const { soilK, terrainColor } = createTerrainColor({
 function createChunk(cx,cz){
  const key=cx+','+cz;if(chunks.has(key))return;
  const B=BIOMES[biome],group=new THREE.Group();world.add(group);
- const n=32,st=CHUNK/n,N=n+1,X0=cx*CHUNK,Z0=cz*CHUNK;
+ const n=32,X0=cx*CHUNK,Z0=cz*CHUNK;
  const { pos, colr, uv, idx } = createTerrainGrid({
   chunkX:X0, chunkZ:Z0, chunkSize:CHUNK, segments:n,
   height, terrainColor, createColor:()=>_c
