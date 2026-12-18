@@ -1383,5 +1383,5 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Модуль проверяет ID уровня и индекс модели; уникальность asset определяется по индексу записи библиотеки: повторные размещения одного GLB создают один `.tam` и один descriptor.
 - Schema v1 модели продолжают встраиваться в JS, schema v2 модели кодируются в TAM1 и заменяются на `modelAssetId`.
 - Добавлены `tests/model-export.test.js` и `tests/model-pipeline.test.js`; последняя проходит полный логический путь export → encode → fetch → decode → runtime resolve.
-- Regression workflow #597 (`50367988397`, HEAD `051394be46cde3d27456122076f856b94c2db1aa`) успешно: 264/264 tests, local importer build, generated bundle syntax check и GLTFLoader smoke test passed.
+- Regression workflow #595 (`50367988397`, HEAD `051394be46cde3d27456122076f856b94c2db1aa`) успешно: 264/264 tests, local importer build, generated bundle syntax check и GLTFLoader smoke test passed.
 - Следующий незакрытый пункт — реальный браузерный тест с файлом GLB и фактическим размещением `.tam` в `assets/models/`; CI не заменяет проверку браузера или Android WebView.
