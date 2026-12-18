@@ -61,7 +61,7 @@ FAIL:
 
 ## Текущая автоматическая база
 
-Последний подтверждённый regression workflow #558:
+Последний подтверждённый regression workflow #559:
 - JavaScript syntax check: PASS.
 - Node test suite: 246 passed, 0 failed, включая smoke test локального GLTFLoader на синтетическом GLB.
 - Build job локального importer bundle: Success.
