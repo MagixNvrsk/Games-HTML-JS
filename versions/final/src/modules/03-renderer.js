@@ -79,11 +79,8 @@ function batch(x,z,detail=false){
  if(!chunk){chunk={x:a*24+12,z:b*24+12,detail,a:[]};buckets.set(k,chunk)}
  pile=chunk.a;decor=detail;
 }
-function tri(a,b,c,col,k=1,wind=false){
- const R=Math.min(1,(col>>16&255)*k/255),G=Math.min(1,(col>>8&255)*k/255),Bl=Math.min(1,(col&255)*k/255),e=col>0xffffff?1:0;
- pile.push(a[0],a[1],a[2],R,G,Bl,e,b[0],b[1],b[2],R,G,Bl,e,c[0],c[1],c[2],R,G,Bl,wind?-1:e);
-}
-function quad(a,b,c,d,col,k=1){tri(a,b,c,col,k);tri(a,c,d,col,k)}
+function tri(a,b,c,col,k=1,wind=false){appendTriangleVertices(pile,a,b,c,col,k,wind)}
+function quad(a,b,c,d,col,k=1){appendQuadVertices(pile,a,b,c,d,col,k)}
 function block(x,y,z,w,h,d,col,angle=0,roll=0){
  let a=w*.5,b=h*.5,c=d*.5,ca=cos(angle),sa=sin(angle),cr=cos(roll),sr=sin(roll);
  function v(i,j,k){const u=i*cr-j*sr;return [x+u*ca+k*sa,y+i*sr+j*cr,z+k*ca-u*sa]}
