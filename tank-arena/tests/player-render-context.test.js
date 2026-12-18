@@ -34,3 +34,27 @@ test("floating combat feedback belongs to the attacking player's render context"
   assert.match(runtime, /for\(let f of player\?\.floaters\|\|\[\]\)/);
   assert.doesNotMatch(runtime, /\bfloaters\s*=/);
 });
+
+
+test("camera look and optic state are isolated per player context", () => {
+  const start = runtime.indexOf("function createPlayerContext(");
+  const end = runtime.indexOf("\nfunction bindPrimaryPlayerContext", start);
+  assert.ok(start >= 0 && end > start);
+  const create = new Function("W", "H", runtime.slice(start, end) + ";return createPlayerContext;")(1280, 720);
+  const first = create({ alive: true }, 1);
+  const second = create({ alive: true }, 2);
+  first.camera.independent = true;
+  first.camera.opticActive = false;
+  second.camera.opticActive = true;
+  assert.equal(first.camera.independent, true);
+  assert.equal(first.camera.opticActive, false);
+  assert.equal(second.camera.independent, false);
+  assert.equal(second.camera.opticActive, true);
+  assert.notEqual(first.camera, second.camera);
+});
+
+test("optic magnification and overlay read only the current player's camera state", () => {
+  assert.match(runtime, /mode===2&&camState\.opticActive\?\.42:1/);
+  assert.match(runtime, /if\(camState\.opticActive&&mode===2&&tank\.alive&&!camState\.independent\)/);
+  assert.doesNotMatch(runtime, /let state="menu",started=false,mode=2,[^;]*(?:opticActive|cameraLookActive)/);
+});
