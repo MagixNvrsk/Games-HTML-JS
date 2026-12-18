@@ -91,7 +91,7 @@ test("camera look hides misleading reticle and optic overlays and resets on came
 test("local player contexts isolate keyboard, movement, gamepad and pointer state", () => {
   assert.match(game, /function createPlayerContext\(tank,slot=1\)/);
   assert.match(game, /function bindPrimaryPlayerContext\(player\)/);
-  assert.match(game, /playerContexts=\[createPlayerContext\(me,1\)\];bindPrimaryPlayerContext\(playerContexts\[0\]\)/);
+  assert.match(game, /playerContexts=\[\];const primary=registerPlayerContext\(me,1\);bindPrimaryPlayerContext\(primary\)/);
   assert.match(game, /function stepPlayer\(dt,player=primaryPlayerContext\)/);
   assert.match(game, /const t=player\.tank,input=player\.input/);
   assert.match(game, /input\.keys\[k\]/);
@@ -261,7 +261,7 @@ test("2D overlay render helpers consume an explicit player context", () => {
   assert.match(game, /function drawMarker\(t,player=primaryPlayerContext\)/);
   assert.match(game, /function crosshair\(x,y,player=primaryPlayerContext\)/);
   assert.match(game, /function drawEffects\(player=primaryPlayerContext,viewport=null\)/);
-  const effects = game.slice(game.indexOf("function drawEffects(player=primaryPlayerContext"), game.indexOf("\nlet oldHP"));
+  const effects = game.slice(game.indexOf("function drawEffects(player=primaryPlayerContext"), game.indexOf("\nlet oldTimer"));
   assert.ok(effects.includes("drawMarker(t,player)"));
   assert.ok(effects.includes("crosshair(x,y,player)"));
   assert.ok(effects.includes("player?.input?.pointer"));
