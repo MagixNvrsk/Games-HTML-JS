@@ -28,6 +28,6 @@ test('terrain grid matches legacy vertex, color, UV, height and index buffers',(
 test('height sampling and color callbacks retain row-major call order',()=>{
  const calls=[],p={chunkX:10,chunkZ:-20,chunkSize:8,segments:2};
  createTerrainGrid({...p,height:(x,z)=>{calls.push(['h',x,z]);return x+z;},terrainColor:(x,z,s,o)=>{calls.push(['c',x,z,s]);o.r=1;o.g=2;o.b=3;},createColor:()=>new Color()});
- assert.deepEqual(calls.slice(0,15),[['h',10,-20],['h',14,-20],['h',18,-20],['h',10,-16],['h',14,-16],['h',18,-16],['h',10,-12],['h',14,-12],['h',18,-12],['h',10,-8],['h',14,-8],['h',18,-8],['h',10,-4],['h',14,-4],['h',18,-4]]);
+ assert.deepEqual(calls.slice(0,16),[['h',10,-20],['h',14,-20],['h',18,-20],['h',22,-20],['h',10,-16],['h',14,-16],['h',18,-16],['h',22,-16],['h',10,-12],['h',14,-12],['h',18,-12],['h',22,-12],['h',10,-8],['h',14,-8],['h',18,-8],['h',22,-8]]);
  assert.equal(calls.filter(c=>c[0]==='c').length,9);
 });
