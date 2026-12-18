@@ -3187,9 +3187,10 @@ function drawEffects(player=primaryPlayerContext,viewport=null){
     shadowText(ctx,f.text,p.x+26*uiScale,p.y-(30+f.age*39)*uiScale,"#ffdc55",22*uiScale,900);
     ctx.restore()
   }
+  const centerX=vp.x+vp.width/2,centerY=vp.y+vp.height/2,shortSide=Math.min(vp.width,vp.height);
   if(hud.flash>0&&mode===2){
     ctx.save();ctx.globalCompositeOperation="screen";
-    let x=W/2,y=H*.63,r=H*.176*(hud.flash/.114+.4);
+    let x=centerX,y=vp.y+vp.height*.63,r=vp.height*.176*(hud.flash/.114+.4);
     let grad=ctx.createRadialGradient(x,y,0,x,y,r);
     grad.addColorStop(0,"#fffadb");grad.addColorStop(.19,"#ffc12ace");grad.addColorStop(.48,"#ff8f1a6b");grad.addColorStop(1,"#ff7d0800");
     ctx.fillStyle=grad;ctx.fillRect(x-r,y-r,r*2,r*2);
@@ -3197,15 +3198,15 @@ function drawEffects(player=primaryPlayerContext,viewport=null){
   }
   if(hud.hurt>0){
     ctx.save();
-    let g=ctx.createRadialGradient(W*.5,H*.5,H*.19,W*.5,H*.5,hypot(W,H)*.53);
+    let g=ctx.createRadialGradient(centerX,centerY,shortSide*.19,centerX,centerY,hypot(vp.width,vp.height)*.53);
     g.addColorStop(0,"#d1191700");g.addColorStop(.6,"rgba(231,47,31,"+hud.hurt*.14+")");g.addColorStop(1,"rgba(244,42,24,"+hud.hurt*.76+")");
-    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-    ctx.translate(W/2,H/2);ctx.rotate(hud.hurtAngle-(mode===0?0:tank.gun));
+    ctx.fillStyle=g;ctx.fillRect(vp.x,vp.y,vp.width,vp.height);
+    ctx.translate(centerX,centerY);ctx.rotate(hud.hurtAngle-(mode===0?0:tank.gun));
     ctx.globalAlpha=clamp(hud.hurt*2,0,1);ctx.strokeStyle="#ff4539";ctx.lineWidth=7*uiScale;
     ctx.beginPath();ctx.arc(0,0,90*uiScale,-PI/2-.42,-PI/2+.42);ctx.stroke();ctx.restore()
   }
   if(tank.alive&&!player?.camera?.independent){
-    let x=W/2,y=H/2;
+    let x=centerX,y=centerY;
     if(mode===0){
       const p=project(tank.x,1.7,tank.z);
       if(playerPointer.valid){x=playerPointer.x;y=playerPointer.y}
@@ -3214,11 +3215,11 @@ function drawEffects(player=primaryPlayerContext,viewport=null){
     crosshair(x,y,player)
   }
   if(camState.opticActive&&mode===2&&tank.alive&&!camState.independent){
-    const radius=Math.min(W,H)*.39;
-    ctx.save();ctx.fillStyle="#02070c9c";ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(W/2,H/2,radius,0,TAU,true);ctx.fill("evenodd");
-    ctx.strokeStyle="#d8e6d5";ctx.lineWidth=Math.max(2,uiScale*2);ctx.beginPath();ctx.arc(W/2,H/2,radius,0,TAU);ctx.stroke();
-    ctx.strokeStyle="#d8e6d588";ctx.lineWidth=1.2*uiScale;ctx.beginPath();ctx.moveTo(W/2-radius,H/2);ctx.lineTo(W/2+radius,H/2);ctx.moveTo(W/2,H/2-radius);ctx.lineTo(W/2,H/2+radius);ctx.stroke();
-    ctx.fillStyle="#e7f2df";ctx.font="700 "+Math.round(12*uiScale)+"px Arial";ctx.textAlign="center";ctx.fillText("ОПТИКА · 2.4×",W/2,H/2+radius+22*uiScale);ctx.restore()
+    const radius=shortSide*.39;
+    ctx.save();ctx.fillStyle="#02070c9c";ctx.beginPath();ctx.rect(vp.x,vp.y,vp.width,vp.height);ctx.arc(centerX,centerY,radius,0,TAU,true);ctx.fill("evenodd");
+    ctx.strokeStyle="#d8e6d5";ctx.lineWidth=Math.max(2,uiScale*2);ctx.beginPath();ctx.arc(centerX,centerY,radius,0,TAU);ctx.stroke();
+    ctx.strokeStyle="#d8e6d588";ctx.lineWidth=1.2*uiScale;ctx.beginPath();ctx.moveTo(centerX-radius,centerY);ctx.lineTo(centerX+radius,centerY);ctx.moveTo(centerX,centerY-radius);ctx.lineTo(centerX,centerY+radius);ctx.stroke();
+    ctx.fillStyle="#e7f2df";ctx.font="700 "+Math.round(12*uiScale)+"px Arial";ctx.textAlign="center";ctx.fillText("ОПТИКА · 2.4×",centerX,centerY+radius+22*uiScale);ctx.restore()
   }
   if(!tank.alive&&started){
     ctx.fillStyle="#07132158";ctx.fillRect(vp.x,vp.y,vp.width,vp.height)
