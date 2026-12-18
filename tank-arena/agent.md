@@ -1321,3 +1321,8 @@
 - [ ] При необходимости вынести большие vertex arrays из level JS в отдельные бинарные asset-файлы.
 
 Ограничение: v2 экспортирует геометрию прямо в JS-файл уровня; лимит 20 000 вершин. Коллизия пока единый грубый AABB по всей модели, а не точная mesh collision.
+
+## Current runtime level-loading milestone (18.12.2026)
+The normal game startup now loads `levels/registry.js` and each registered local level script before loading `js/game.js`. The main menu contains a level selector: the procedural random arena remains the default, while registered maps can be selected and the last registered selection is restored from localStorage. Level bounds, theme and seed are applied before `makeWorld()`; custom model arrays continue through the existing schema v1/v2 runtime path. Registry paths are restricted to local `levels/<safe-name>.js` scripts. Editor preview intentionally skips the registry loader and keeps its localStorage preview flow.
+
+Automated source-contract tests were added in `tests/registered-levels.test.js`. CI and Pages results for this milestone must be recorded only after the corresponding workflows finish. Browser/TV/gamepad and manual visual checks have not been performed.
