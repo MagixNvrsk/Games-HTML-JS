@@ -386,6 +386,11 @@ body.editor-preview #world:active{cursor:grabbing}
 @media(max-width:600px) and (orientation:portrait){#newMapControls{gap:6px;padding:7px 8px}#newMapControls label{font-size:11px}#worldSize{max-width:105px;font-size:12px}#newMap{padding:0 10px;font-size:11px}}
 @media(max-height:550px) and (orientation:landscape){#newMapControls{gap:6px;padding:5px 8px}#worldSize,#newMap{height:31px;min-height:31px}}
 
+#levelPickControls{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 10px;border-radius:11px;white-space:nowrap}
+#levelPickControls label{font-size:12px;font-weight:800;color:#dce8ef}
+#levelPick{height:36px;max-width:min(280px,62vw);padding:0 10px;border:1px solid #a7b6c55e;border-radius:7px;background:#172b3b;color:#fff;font:700 13px Arial,sans-serif;touch-action:manipulation}
+@media(max-width:600px) and (orientation:portrait){#levelPickControls{gap:6px;padding:7px 8px}#levelPickControls label{font-size:11px}#levelPick{max-width:230px;font-size:12px}}
+@media(max-height:550px) and (orientation:landscape){#levelPickControls{gap:6px;padding:5px 8px}#levelPick{height:31px}}
 #tankClassControls{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 10px;border-radius:11px;white-space:nowrap}
 #tankClassControls label{font-size:12px;font-weight:800;color:#dce8ef}
 #tankClass{height:36px;max-width:205px;padding:0 9px;border:1px solid #a7b6c55e;border-radius:7px;background:#172b3b;color:#fff;font:700 13px Arial,sans-serif;touch-action:manipulation}
@@ -638,6 +643,7 @@ body.local-duel.touch.playing .playerTouchControls{display:block}
       <button id="start" class="primary"><svg class="icon"><use href="#i-play"/></svg><span>В БОЙ!</span></button>
       
       <div id="biomePick" class="glass"><button id="biomePrev" aria-label="Предыдущий биом">‹</button><span id="biomeName">Биом</span><button id="biomeNext" aria-label="Следующий биом">›</button></div>
+      <div id="levelPickControls" class="glass"><label for="levelPick">Уровень</label><select id="levelPick"><option value="random">Случайная арена</option></select></div>
       <div id="newMapControls" class="glass"><label for="worldSize">Размер карты</label><select id="worldSize"><option value="60">120 × 120</option><option value="80" selected>160 × 160</option><option value="100">200 × 200</option><option value="140">280 × 280</option></select><button id="newMap" type="button">↻ Новая карта</button></div>
       <div id="tankClassControls" class="glass"><label for="tankClass">Ваш танк</label><select id="tankClass"><option value="light">Лёгкий — быстрый</option><option value="medium" selected>Средний — универсальный</option><option value="heavy">Тяжёлый — бронированный</option><option value="sniper">Снайпер — дальнобойный</option></select></div>
       <div id="controlsHint" class="glass">
@@ -829,8 +835,7 @@ window.TANK_ARENA_THEMES.push(
   root.TANK_ARENA_CUSTOM_MODELS={validate,validatePlacement,limits:{maxBoxes:MAX_BOXES,maxMeshes:MAX_MESHES,maxVertices:MAX_VERTICES,maxCoordinate:MAX_ABS_COORD,maxDimension:MAX_DIMENSION}};
 })(window);
 </script>
-<script>
-(()=>{
+<script>(()=>{
 "use strict";
 const $=id=>document.getElementById(id);
 const editorPreview=new URLSearchParams(location.search).has("editorPreview");
@@ -4411,6 +4416,8 @@ function generateRandomArena(half,seedOverride){
   return level
 }
 function rebuildGeneratedMap(){
+  if(levelSelect)levelSelect.value="random";
+  try{localStorage.removeItem("ta_selected_level")}catch(e){}
   HALF=clamp(Number($("worldSize").value)||80,60,140);
   currentLevel=validateLevel(generateRandomArena(HALF));setLevelBounds(currentLevel);
   themeIndex=currentLevel.themeIndex;T=THEMES[themeIndex];seed=currentLevel.seed;
@@ -4419,6 +4426,17 @@ function rebuildGeneratedMap(){
   if(state==="menu")announce("Новая случайная арена готова",1.5)
 }
 
+function rebuildRegisteredLevel(id){
+  const source=window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[id];
+  if(!source)throw new Error("Уровень не найден в реестре: "+id);
+  currentLevel=validateLevel(source);setLevelBounds(currentLevel);
+  themeIndex=currentLevel.themeIndex??0;T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
+  solids.length=0;shotSolids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];breakableBatchDirty=true;
+  makeWorld();makeMapBase();buildNav();resetMatch();
+  try{localStorage.setItem("ta_selected_level",id)}catch(e){}
+  $("biomeName").textContent=T.name;
+  announce("Загружен уровень: "+currentLevel.name,1.8);
+}
 function applyTheme(i){
   themeIndex=(i+THEMES.length)%THEMES.length;
   T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
@@ -4928,12 +4946,37 @@ if(editorPreview){
     $("tankClass").value=selectedTankClass
   }catch(e){}
   HALF=clamp(Number($("worldSize").value)||80,60,140);
-  currentLevel=validateLevel(generateRandomArena(HALF));setLevelBounds(currentLevel);themeIndex=currentLevel.themeIndex;T=THEMES[themeIndex];seed=currentLevel.seed;
+  let requestedLevelId="";
+  try{requestedLevelId=localStorage.getItem("ta_selected_level")||""}catch(e){}
+  const registeredLevel=window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[requestedLevelId];
+  currentLevel=validateLevel(registeredLevel||generateRandomArena(HALF));setLevelBounds(currentLevel);themeIndex=currentLevel.themeIndex??0;T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
+}
+const levelSelect=$("levelPick");
+if(levelSelect){
+  for(const entry of (window.TANK_ARENA_LEVEL_FILES||[])){
+    const level=window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[entry.id];
+    if(!level)continue;
+    const option=document.createElement("option");option.value=entry.id;option.textContent=level.name||entry.id;levelSelect.appendChild(option);
+  }
+  levelSelect.value=currentLevel.id&&window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[currentLevel.id]?"": "random";
+  if(window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[currentLevel.id])levelSelect.value=currentLevel.id;
 }
 makeWorld();makeModels();makeMapBase();buildNav();resize();resetMatch();
 if(editorPreview){tanks.length=0;state="menu";started=false;view.focus();window.focus();editorCamera.x=0;editorCamera.y=Math.max(22,HALF*.58);editorCamera.z=-HALF*1.32;editorCamera.yaw=Math.PI;editorCamera.pitch=-.36;editorCamera.speed=Math.max(2.5,HALF*.045);document.body.classList.add("editor-preview");$("ui").hidden=true;$("hud").hidden=true;$("screenShade").hidden=true;$("overlay").hidden=true;view.style.cursor="grab";view.addEventListener("pointerdown",e=>{view.focus();window.focus();editorCamera.drag={x:e.clientX,y:e.clientY};view.setPointerCapture(e.pointerId);e.preventDefault()});view.addEventListener("pointermove",e=>{if(!editorCamera.drag)return;const d=editorCamera.drag;editorCamera.yaw-=(e.clientX-d.x)*.0045;editorCamera.pitch=clamp(editorCamera.pitch-(e.clientY-d.y)*.0035,-1.35,.35);d.x=e.clientX;d.y=e.clientY});view.addEventListener("pointerup",()=>editorCamera.drag=null);view.addEventListener("pointercancel",()=>editorCamera.drag=null);view.addEventListener("wheel",e=>{e.preventDefault();editorCamera.speed=clamp(editorCamera.speed*(e.deltaY<0?1.12:.89),1,HALF*.16)},{passive:false})}
 syncUI();
 $("biomeName").textContent=T.name;
+if(levelSelect){
+  levelSelect.value=window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[currentLevel.id]?currentLevel.id:"random";
+  levelSelect.onchange=()=>{
+    try{
+      if(levelSelect.value==="random"){
+        try{localStorage.removeItem("ta_selected_level")}catch(e){}
+        rebuildGeneratedMap();
+      }else rebuildRegisteredLevel(levelSelect.value);
+      soundFx("click");
+    }catch(error){announce("Не удалось загрузить уровень: "+String(error.message||error),3);levelSelect.value=window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[currentLevel.id]?currentLevel.id:"random";}
+  };
+}
 $("biomePrev").onclick=()=>{applyTheme(themeIndex-1);soundFx("click")};
 $("worldSize").onchange=()=>{try{localStorage.setItem("ta_world_size",$("worldSize").value)}catch(e){}soundFx("click")};
 $("tankClass").onchange=()=>{
