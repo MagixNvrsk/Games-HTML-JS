@@ -4,6 +4,7 @@ import { nearestRoad, riverZ } from './world/terrain-geometry.js';
 import { createTerrainBase } from './world/terrain-height-base.js';
 import { createTerrainSurface } from './world/terrain-surface.js';
 import { createTerrainColor } from './world/terrain-color.js';
+import { createTerrainGrid } from './world/terrain-grid.js';
 
 (() => {
 'use strict';
@@ -420,11 +421,11 @@ const { soilK, terrainColor } = createTerrainColor({
 function createChunk(cx,cz){
  const key=cx+','+cz;if(chunks.has(key))return;
  const B=BIOMES[biome],group=new THREE.Group();world.add(group);
- const n=32,st=CHUNK/n,N=n+1,M=N+1,X0=cx*CHUNK,Z0=cz*CHUNK,pos=new Float32Array(N*N*3),colr=new Float32Array(N*N*3),uv=new Float32Array(N*N*2),hs=new Float32Array(M*M),idx=[];
- for(let iz=0;iz<M;iz++)for(let ix=0;ix<M;ix++)hs[iz*M+ix]=height(X0+ix*st,Z0+iz*st);
- for(let iz=0;iz<N;iz++)for(let ix=0;ix<N;ix++){const i=iz*N+ix,x=X0+ix*st,z=Z0+iz*st,y=hs[iz*M+ix],slope=Math.hypot(hs[iz*M+ix+1]-y,hs[(iz+1)*M+ix]-y)/st;
-  pos[i*3]=x;pos[i*3+1]=y;pos[i*3+2]=z;uv[i*2]=x/7;uv[i*2+1]=z/7;terrainColor(x,z,slope,_c);colr[i*3]=_c.r;colr[i*3+1]=_c.g;colr[i*3+2]=_c.b}
- for(let z=0;z<n;z++)for(let x=0;x<n;x++){const a=z*N+x,b=a+1,c=a+N,d=c+1;idx.push(a,c,b,b,c,d)}
+ const n=32,st=CHUNK/n,N=n+1,X0=cx*CHUNK,Z0=cz*CHUNK;
+ const { pos, colr, uv, idx } = createTerrainGrid({
+  chunkX:X0, chunkZ:Z0, chunkSize:CHUNK, segments:n,
+  height, terrainColor, createColor:()=>_c
+ });
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(colr,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();owned.add(g);
  group.add(new THREE.Mesh(g,terrainMat));
  const dec=[],sh=[],cols=[],r=rng((levelSeed^Math.imul(cx,73856093)^Math.imul(cz,19349663))>>>0);
