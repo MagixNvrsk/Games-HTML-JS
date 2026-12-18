@@ -2246,7 +2246,7 @@ function updateGamepad(dt){
  if(activeGamepadIndex<0&&edges.length){activeGamepadIndex=edges[0];selectedNow=true}
  for(const [index,state] of states)gamepadButtonStates.set(index,state);
  const pad=pads.find(p=>p.index===activeGamepadIndex);
- if(!pad||state!=='play'||modalOpen()){
+ if(!pad||!playing||modalOpen()){
   joy.x=joy.y=0;
   return;
  }
