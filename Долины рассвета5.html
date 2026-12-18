@@ -2223,7 +2223,8 @@ function createWorld(){
 }
 
 /* Управление и игровой процесс */
-const keys={},joy={x:0,y:0},gamepadLook={x:0,y:0};\nlet gamepadConnected=false;
+const keys={},joy={x:0,y:0},gamepadLook={x:0,y:0};
+let gamepadConnected=false;
 let touchRun=false,jumpQueued=false,lookId=null,stickId=null,lookX=0,lookY=0,downX=0,downY=0;
 
 /* Поддержка стандартных Xbox/Microsoft Gamepad API */
