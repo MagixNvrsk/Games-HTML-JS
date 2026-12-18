@@ -441,10 +441,10 @@
 ### Импорт моделей GLB — текущий статус
 В редактор добавлена команда «Проверить GLB (Three.js)». Используется отдельный lazy-loaded локальный bundle на Three.js 0.187.0 + GLTFLoader; CDN и runtime-загрузка не используются. Поддерживаемый начальный профиль — статические mesh с позициями/нормалями и однотонными материалами; внешние ресурсы, текстуры, обязательные extensions, skinning, instancing, morph targets и несколько материалов на mesh отклоняются.
 
-Локальный bundle уже собран GitHub Actions: `vendor/tank-arena-gltf-importer.js` (395.3 KB), lockfile и MIT LICENSE сохранены в репозитории. Импортированную модель можно разместить на карте, просмотреть в 3D и экспортировать с уровнем; `game.js` и `standalone.html` рендерят schema v2. Regression #552: 245/245 тестов, включая интеграционный GLTFLoader smoke test.
+Локальный bundle уже собран GitHub Actions: `vendor/tank-arena-gltf-importer.js` (395.3 KB), lockfile и MIT LICENSE сохранены в репозитории. Импортированную модель можно разместить на карте, просмотреть в 3D и экспортировать с уровнем; `game.js` и `standalone.html` рендерят schema v2. Regression #558: 246/246 тестов, включая интеграционный GLTFLoader smoke test.
 
 
 ### GLB: импорт, размещение и экспорт
 Редактор поддерживает импорт статических GLB 2.0-моделей через локальный Three.js 0.187.0. Импортированную vertex-модель можно разместить на карте; она попадает в 3D-предпросмотр и экспорт уровня. Runtime и `standalone.html` поддерживают vertex schema v2, при этом старые JSON boxes schema v1 продолжают работать.
 
-Текущие ограничения: до 20 000 вершин на модель; без текстур, анимации, skinning, morph targets, instancing и нескольких материалов на mesh. Коллизия — консервативный AABB по bounds всей модели. Геометрия сериализуется в JS-файл уровня. Подробности: [MODEL_FORMAT.md](MODEL_FORMAT.md). GitHub Actions #552: 245/245 тестов, включая интеграционный smoke test GLTFLoader на синтетическом GLB.
+Текущие ограничения: до 20 000 вершин на модель; без текстур, анимации, skinning, morph targets, instancing и нескольких материалов на mesh. Коллизия — консервативный AABB по bounds всей модели. Геометрия сериализуется в JS-файл уровня. Подробности: [MODEL_FORMAT.md](MODEL_FORMAT.md). GitHub Actions #558: 246/246 тестов, включая интеграционный smoke test GLTFLoader на синтетическом GLB.
