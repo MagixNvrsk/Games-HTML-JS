@@ -15,6 +15,7 @@
 - `src/world/terrain-color.js` — маска почвы и окраска поверхности с учётом биома, воды, дорог, площадок и крутизны склона; цветовой алгоритм вынесен без изменения порядка смешивания.
 - `tests/terrain-surface.test.mjs` — регрессионные проверки трёх функций относительно прежних формул.
 - `tests/terrain-color.test.mjs` — сравнение цветовых каналов и маски почвы с независимой legacy-реализацией для всех шести биомов.
+- `tests/terrain-geometry-build.test.mjs` — проверка порядка вызовов конструктора геометрии, установки атрибутов/индексов и расчёта нормалей.
 - `tests/terrain-grid.test.mjs` — сравнение буферов сетки с прежней реализацией и проверка порядка вызовов выборки высоты.
 - `tests/terrain-geometry.test.mjs` — регрессионные проверки геометрии дорог и русла реки относительно исходных формул.
 - `tests/terrain-noise.test.mjs` — регрессионные тесты, сравнивающие результаты с исходными формулами на нескольких seed и координатах.
@@ -43,6 +44,7 @@ node --test tests/terrain-height-base.test.mjs
 node --test tests/terrain-surface.test.mjs
 node --test tests/terrain-color.test.mjs
 node --test tests/terrain-grid.test.mjs
+node --test tests/terrain-geometry-build.test.mjs
 ```
 
 GitHub Actions проверяет тесты, синтаксис ES-модулей и наличие подключённых файлов.
