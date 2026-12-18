@@ -1263,3 +1263,11 @@
 - Принципиальное решение: Three.js используется только как parser для GLB, не как игровой renderer. Геометрия конвертируется во внутренний Mesh, JSON остаётся fallback, загрузчик не участвует в обычном старте матча.
 - Ограничения первой версии: статическая геометрия, transforms, normals, vertex/base color; текстуры, skinning, animation clips и Draco/meshopt отложены.
 - План реализации и риски старых Android/TV WebView описаны в `GLTF_IMPORT_PLAN.md`; runtime dependency пока не добавлена.
+
+
+## Продолжение аудита общего HUD — 18.12.2026
+- Проверены DOM-структура общего счёта/таймера и CSS-раскладки local-duel: общий scoreboard остаётся единым; вспомогательные utilities/feed в landscape ограничены областью P1; portrait status, minimap и touch zones разделены между верхней и нижней половинами.
+- Добавлен `tests/hud-layout.test.js`: контракт единого scoreboard, landscape utilities/feed, portrait status/minimap/touch zones и прокрутки итоговой панели.
+- Тесты проверяют наличие и связность CSS/DOM-контрактов, но не измеряют реальные bounding boxes и не подтверждают отсутствие перекрытий в браузере.
+- Следующий шаг: дождаться regression workflow для нового теста; затем провести визуальный тест на desktop/TV landscape и телефоне portrait, отдельно проверить короткие экраны и масштабирование.
+- Обязательные физические проверки остаются открытыми: WebGL и software fallback, два геймпада, отключение/повторное подключение контроллера и multi-touch. P2 по умолчанию не включать.
