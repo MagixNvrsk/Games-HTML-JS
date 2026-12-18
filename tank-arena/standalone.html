@@ -3703,7 +3703,7 @@ function crosshair(x,y,player=primaryPlayerContext){
   ctx.restore()
 }
 function drawEffects(player=primaryPlayerContext,viewport=null){
-  const tank=player?.tank||me,hud=player?.hud||{},cameraState=player?.camera||{},playerPointer=player?.input?.pointer||pointer;
+  const tank=player?.tank||me,hud=player?.hud||{},camState=player?.camera||{},playerPointer=player?.input?.pointer||pointer;
   /* Каждый 2D pass очищает и рисует только внутри своей логической области.
      Это не даёт эффектам одного игрока стирать соседний viewport. */
   const vp=normalizeViewport(viewport||camera?.viewport);
