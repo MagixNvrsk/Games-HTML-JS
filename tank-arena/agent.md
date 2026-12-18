@@ -1364,3 +1364,5 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Добавлен `tests/model-assets.test.js` для безопасного resolver, deduplication, legacy fallback и порядка bootstrap. Workflow path filters дополнены для resolver и codec как push, так и pull_request.
 - Текущий статус: runtime resolver готов на уровне кода, CI для последнего набора изменений ожидается. Exporter ещё не создаёт `.tam` и descriptors; не публиковать уровни с binary refs вручную до завершения exporter.
 - Не выполнены: реальный браузерный/Android WebView тест бинарного файла, импорт Blender модели на устройстве, WebGL/software fallback и физические тесты TV/gamepad/split-screen.
+- Regression workflow #579 (`50354021900`, HEAD `e29e3f8bda974826b31e6d9498a1e7d065317fc4`) completed successfully: gameplay-regression 260/260, build-local-importer success, generated bundle syntax check and GLTFLoader integration smoke test passed.
+- GitHub Pages deployment for this HEAD was still in progress at the time of this note; do not claim deployment success until rechecked.
