@@ -75,3 +75,46 @@ test("editor and runtime both use the shared schema validator", () => {
   assert.match(standalone, /TANK_ARENA_CUSTOM_MODELS=\{validate,validatePlacement/);
   assert.match(standalone, /boxSolid\(cx,cz,colliderW,colliderD/);
 });
+
+const vertexModel = { schemaVersion: 2, name: "Blender tank", meshes: [
+  { name: "Hull", vertices: [
+    -2,0,-1, 0,1,0, .4,.5,.6,
+     2,0,-1, 0,1,0, .4,.5,.6,
+     0,2, 1, 0,1,0, .4,.5,.6
+  ] }
+] };
+
+test("GLB vertex schema v2 validates static mesh arrays and derives bounds",()=>{
+ const model=api().validate(vertexModel);
+ assert.equal(model.schemaVersion,2);
+ assert.equal(model.vertexCount,3);
+ assert.equal(model.meshes[0].name,"Hull");
+ assert.deepEqual(JSON.parse(JSON.stringify(model.bounds)),{minX:-2,minY:0,minZ:-1,maxX:2,maxY:2,maxZ:1});
+ assert.ok(model.radius>=Math.hypot(2,1));
+ assert.ok(Math.abs(Math.hypot(...model.meshes[0].vertices.slice(3,6))-1)<1e-9);
+});
+
+test("GLB vertex schema v2 rejects malformed arrays, zero normals and invalid colors",()=>{
+ assert.throws(()=>api().validate({schemaVersion:2,meshes:[]}),/непустой массив meshes/);
+ assert.throws(()=>api().validate({schemaVersion:2,meshes:[{vertices:[0,1,2]}]}),/9 чисел на вершину/);
+ const zeroNormal={schemaVersion:2,meshes:[{vertices:[0,0,0,0,0,0,1,1,1,1,0,0,0,1,0,1,1,1,0,1,0,0,1,0,1,1,1]}]};
+ assert.throws(()=>api().validate(zeroNormal),/нормаль/);
+ const badColor={schemaVersion:2,meshes:[{vertices:[0,0,0,0,1,0,2,0,0,1,0,0,0,1,0,1,0,0,0,1,0,0,1,0,1,0,0]}]};
+ assert.throws(()=>api().validate(badColor),/Цвет вершины/);
+});
+
+test("GLB vertex schema v2 enforces vertex and mesh limits and finite coordinates",()=>{
+ const triangle=vertexModel.meshes[0].vertices;
+ assert.throws(()=>api().validate({schemaVersion:2,meshes:[{vertices:Array(20001*9).fill(0).map((v,i)=>i%9===4?1:v)}]}),/лимит 20000/);
+ assert.throws(()=>api().validate({schemaVersion:2,meshes:Array(65).fill({vertices:triangle})}),/64 mesh/);
+ const bad=vertexModel.meshes[0].vertices.slice();bad[0]=Infinity;
+ assert.throws(()=>api().validate({schemaVersion:2,meshes:[{vertices:bad}]}),/конечными числами/);
+});
+
+test("game and standalone render vertex schema v2 with bounds colliders",()=>{
+ assert.match(game,/if\(model\.schemaVersion===2\)/);
+ assert.match(game,/props\.a\.push\(wx,wy,wz,wnx,wny,wnz,v\[i\+6\]/);
+ assert.match(game,/boxSolid\(cx,cz,colliderW,colliderD,colliderHeight,colliderBase\)/);
+ assert.match(standalone,/if\(model\.schemaVersion===2\)/);
+ assert.match(standalone,/props\.a\.push\(wx,wy,wz,wnx,wny,wnz,v\[i\+6\]/);
+});
