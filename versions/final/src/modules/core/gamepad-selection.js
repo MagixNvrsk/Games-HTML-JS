@@ -9,7 +9,8 @@ export function selectGamepadByFirstButtonPress(gamepads, previousStates = new M
     const current = Array.from(pad.buttons || [], button => !!(button && (button.pressed || button.value > 0.55)));
     const previous = previousStates.get(pad.index) || [];
     const pressed = current.map((down, index) => down && !previous[index]);
-    const moved = Array.from(pad.axes || []).some(value => Math.abs(Number(value) || 0) > 0.25);\n    if (activeIndex === null && firstPressedIndex === null && (pressed.some(Boolean) || moved)) firstPressedIndex = pad.index;
+    const moved = Array.from(pad.axes || []).some(value => Math.abs(Number(value) || 0) > 0.25);
+    if (activeIndex === null && firstPressedIndex === null && (pressed.some(Boolean) || moved)) firstPressedIndex = pad.index;
     nextStates.set(pad.index, current);
   }
   if (activeIndex === null) activeIndex = firstPressedIndex;
