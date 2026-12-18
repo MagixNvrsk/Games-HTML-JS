@@ -9,9 +9,8 @@ test('terrain hash is deterministic and keeps the optional salt contract', () =>
 });
 
 test('terrain noise interpolates deterministic lattice samples', () => {
-  assert.equal(terrainNoise(0, 0, 12345), terrainNoise(0, 0, 12345));
-  assert.ok(terrainNoise(-1.25, 2.75, 12345) >= 0);
-  assert.ok(terrainNoise(-1.25, 2.75, 12345) <= 1);
+  assert.ok(Math.abs(terrainNoise(0, 0, 12345) - 0.9169602109857277) < 1e-12);
+  assert.ok(Math.abs(terrainNoise(-1.25, 2.75, 12345) - 0.34940370170120094) < 1e-12);
 });
 
 test('base terrain height matches fixed seed, coordinate and level fixtures', () => {
