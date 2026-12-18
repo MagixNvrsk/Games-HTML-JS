@@ -269,7 +269,8 @@ test("2D overlay render helpers consume an explicit player context", () => {
   assert.ok(effects.includes("crosshair(x,y,player)"));
   assert.ok(effects.includes("player.input.pointer"));
   assert.ok(effects.includes("hud.hitMarker") && effects.includes("hud.hurt"));
-  assert.ok(!/\\b(?:flash|hurt|hitMarker|killMarker|pointer)\\b/.test(effects.replace(/playerPointer/g, "")));
+  assert.ok(effects.includes("viewport||camera?.viewport"));
+  assert.ok(effects.includes("player?.camera?.independent"));
 });
 
 test("2D effects clear and clip only their assigned logical viewport", () => {
