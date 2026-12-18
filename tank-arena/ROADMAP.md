@@ -1286,9 +1286,10 @@ GitHub Pages run 50060832252 — success.
 - [x] Добавлены проверки unsupported skinning/instancing/morph targets/multi-material mesh.
 - [x] Добавлены тесты GLB container/editor wiring; изолированный Node 22 прогон новых тестов — 15/15 passed.
 - [x] Создан `THIRD_PARTY_NOTICES.md`; workflow настроен на копирование upstream MIT LICENSE и commit lockfile/bundle.
-- [ ] Успешно прогнать GitHub Actions после исправления промежуточной синтаксической ошибки в тесте; подтвердить генерацию lockfile и vendor bundle.
+- [x] GitHub Actions regression #536 (run 50297049801): 239/239 тестов, 0 failures; job сборки локального импортёра завершился Success.
+- [x] Сгенерированы `package-lock.json`, `vendor/tank-arena-gltf-importer.js` (395.3 KB) и `vendor/THREE-LICENSE.txt`; bundle прошёл синтаксическую проверку.
 - [ ] Расширить формат уровня для сохранения vertex geometry/asset descriptor; подключить размещение GLB в редакторе и экспорт.
 - [ ] Добавить runtime загрузку asset descriptor, WebGL/software rendering и collision bounds.
 - [ ] Проверить реальный Blender GLB в браузере и офлайн режиме.
 
-Статус: GLB уже можно выбрать в редакторе для проверки после появления локального bundle; это пока inspector/prototype, а не полноценное размещение и сохранение модели в игровом уровне.
+Статус: локальный GLB inspector собран и подключён к редактору. Он проверяет и преобразует модель, но это пока не полноценное размещение и сохранение модели в игровом уровне.
