@@ -1235,6 +1235,7 @@ function renderCustomModel(entry){
  if(!api||typeof api.validate!=="function")throw new Error("Не загружен валидатор пользовательских моделей");
  const placement=api.validatePlacement(entry),model=api.validate(entry.model);
  const {x:x0,z:z0,scale:sc,height:sy,rotation}=placement;
+ const ang=rotation*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang),y0=terrainBaseAt(x0,z0)+(Number(entry.elevation)||0);
  if(model.schemaVersion===2){
  const yScale=sy/3,b=model.bounds,cxLocal=(b.minX+b.maxX)/2,czLocal=(b.minZ+b.maxZ)/2;
  const cx=x0+(cxLocal*sc*c+czLocal*sc*s),cz=z0+(-cxLocal*sc*s+czLocal*sc*c);
@@ -1256,7 +1257,7 @@ function renderCustomModel(entry){
  mapObjects.push({type:"custom-model",x:x0,z:z0,r:model.radius*sc,w:width,d:depth,bounds:b});
  return;
 }
-const mesh=new Mesh(),ang=rotation*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang),y0=terrainBaseAt(x0,z0)+(Number(entry.elevation)||0);
+const mesh=new Mesh();
  for(const b of model.boxes){
   const color=typeof b.color==="number"?b.color:parseInt(b.color.slice(1),16);
   mesh.box(b.x,b.y,b.z,b.w,b.h,b.d,color);
