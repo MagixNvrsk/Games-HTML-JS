@@ -8,6 +8,7 @@ import {
   appendBlobVertices,
   appendBeamVertices,
   appendDiskVertices,
+  buildGeometryData,
   createGeometryData
 } from '../src/modules/core/geometry.js';
 
@@ -82,4 +83,28 @@ test('appends blob, beam and elliptical disk geometry deterministically',()=>{
  appendDiskVertices(disk,1,2,3,4,0xabcdef,2,12);
  assert.equal(blob.length,7*84);assert.equal(beam.length,6*42);assert.equal(disk.length,12*21);
  assert.ok([...blob,...beam,...disk].every(Number.isFinite));
+});
+
+
+test('builds packed model geometry through an isolated vertex callback', () => {
+  let received;
+  const result = buildGeometryData(vertices => {
+    received = vertices;
+    appendTriangleVertices(vertices, [0, 0, 0], [1, 0, 0], [0, 1, 0], 0x336699);
+  });
+  assert.ok(Array.isArray(received));
+  assert.equal(result.n, 3);
+  assert.ok(result.data instanceof Float32Array);
+  assert.equal(result.data.length, 21);
+  assert.deepEqual([...result.data.slice(0, 3)], [0, 0, 0]);
+});
+
+test('does not leak partially built model data when a builder throws', () => {
+  let received;
+  assert.throws(() => buildGeometryData(vertices => {
+    received = vertices;
+    vertices.push(1, 2, 3);
+    throw new Error('model build failed');
+  }), /model build failed/);
+  assert.deepEqual(received, [1, 2, 3]);
 });
