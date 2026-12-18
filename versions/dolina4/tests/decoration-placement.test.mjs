@@ -33,3 +33,15 @@ test('retains subtype balance when some candidate locations are rejected', () =>
   const counts = Array.from({ length: 4 }, (_, variant) => points.filter(point => point.variantIndex === variant).length);
   assert.ok(Math.max(...counts) - Math.min(...counts) <= 1);
 });
+
+test('keeps a spacing buffer between accepted points when space is available', () => {
+  const points = plan({ count: 36, minDistance: 4 });
+  for (let i = 0; i < points.length; i++) for (let j = i + 1; j < points.length; j++) {
+    assert.ok(Math.hypot(points[i].x - points[j].x, points[i].z - points[j].z) >= 4 - 1e-9);
+  }
+});
+test('relaxes spacing in stages rather than underfilling a constrained valid patch', () => {
+  const points = plan({ count: 18, minDistance: 12, isValid: (x,z) => x < 12 && z < 64 });
+  assert.equal(points.length, 18);
+  assert.ok(points.every(({x,z}) => x < 12 && z < 64));
+});
