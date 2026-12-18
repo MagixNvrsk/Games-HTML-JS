@@ -1,14 +1,16 @@
+import { TAU, clamp, mix, smooth, angDiff, rng } from './core/math.js';
+
 (() => {
 'use strict';
 if(!window.THREE) return;
 const $=id=>document.getElementById(id);
-const TAU=Math.PI*2,CHUNK=64,RADIUS=3,LIMIT=190,STEP=.55,PR=.3,EYE=1.62,DAY=300,WT=.34;
+const CHUNK=64,RADIUS=3,LIMIT=190,STEP=.55,PR=.3,EYE=1.62,DAY=300,WT=.34;
 const mobile=matchMedia('(pointer:coarse)').matches,Q=mobile?.55:1;
 document.body.classList.toggle('touch-mode',mobile);
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
-const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
-const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d};
-function rng(seed){return function(){let t=seed+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+
+
+
+
 function randomSeed(){try{return crypto.getRandomValues(new Uint32Array(1))[0]}catch(e){return (Date.now()^Math.random()*4294967296)>>>0}}
 let worldSeed=randomSeed(),levelSeed=0,level=0,random=rng(1),biome=0;
 function hash(x,z,s=0){let n=Math.imul(x|0,374761393)^Math.imul(z|0,668265263)^levelSeed^Math.imul(s|0,974711);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295}
