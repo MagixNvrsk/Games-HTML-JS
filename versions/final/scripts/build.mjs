@@ -24,7 +24,7 @@ const imports = `import { PI, TAU, cos, sin, abs, hypot, clamp, mix, smooth, mod
 import { createSaveStore } from './modules/core/save-store.js';
 import { SAVE_KEY, createBlankLevel, isCompatibleSave } from './modules/core/save-schema.js';
 import { rgb, hex, cssRGB, blend } from './modules/core/color.js';
-import { appendTriangleVertices, appendQuadVertices, appendBlockVertices, appendColumnVertices, appendBlobVertices, appendBeamVertices, appendDiskVertices, createGeometryData } from './modules/core/geometry.js';
+import { appendTriangleVertices, appendQuadVertices, appendBlockVertices, appendColumnVertices, appendBlobVertices, appendBeamVertices, appendDiskVertices, buildGeometryData, createGeometryData } from './modules/core/geometry.js';
 import { createStaticBuffer } from './modules/core/webgl-buffer.js';
 import { createWebGLContext } from './modules/core/webgl-context.js';
 import { observeWebGLContext } from './modules/core/webgl-context-lifecycle.js';
