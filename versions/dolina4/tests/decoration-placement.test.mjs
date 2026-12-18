@@ -21,3 +21,15 @@ test('is deterministic for the same seed and constraints', () => {
 test('stops at the bounded attempt limit when valid area is insufficient', () => {
   assert.deepEqual(plan({ count: 5, isValid: () => false, maxAttempts: 7 }), []);
 });
+
+test('balances subtype assignments with at most one-item difference', () => {
+  const points = plan({ count: 23, variantCount: 5 });
+  const counts = Array.from({ length: 5 }, (_, variant) => points.filter(point => point.variantIndex === variant).length);
+  assert.deepEqual([...counts].sort((a,b) => a-b), [4, 4, 5, 5, 5]);
+});
+test('retains subtype balance when some candidate locations are rejected', () => {
+  const points = plan({ count: 17, variantCount: 4, isValid: (x,z) => x > 10 || z > 10 });
+  assert.equal(points.length, 17);
+  const counts = Array.from({ length: 4 }, (_, variant) => points.filter(point => point.variantIndex === variant).length);
+  assert.ok(Math.max(...counts) - Math.min(...counts) <= 1);
+});
