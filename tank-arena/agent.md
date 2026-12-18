@@ -1376,3 +1376,12 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 
 - Regression workflow #584 (`50354544858`, HEAD `20e76b860e2d3bcdc3e7a19794dc60cf62a41d0f`) completed successfully: 260/260 tests, build-local-importer success. This includes the editor export contract and TAM1 runtime resolver tests.
 - GitHub Pages deployment for the subsequent documentation HEAD `4dfff8f6329b29d37e3dec45e3969ef14c3e9d23` was queued/waiting at the last status check; no deployment claim yet.
+
+
+## TAM1 exporter hardening — 18.12.2026
+- Экспортная подготовка вынесена в `js/model-export.js`, подключается редактором после `model-binary.js`.
+- Модуль проверяет ID уровня и индекс модели; уникальность asset определяется по индексу записи библиотеки: повторные размещения одного GLB создают один `.tam` и один descriptor.
+- Schema v1 модели продолжают встраиваться в JS, schema v2 модели кодируются в TAM1 и заменяются на `modelAssetId`.
+- Добавлены `tests/model-export.test.js` и `tests/model-pipeline.test.js`; последняя проходит полный логический путь export → encode → fetch → decode → runtime resolve.
+- Regression workflow #597 (`50367988397`, HEAD `051394be46cde3d27456122076f856b94c2db1aa`) успешно: 264/264 tests, local importer build, generated bundle syntax check и GLTFLoader smoke test passed.
+- Следующий незакрытый пункт — реальный браузерный тест с файлом GLB и фактическим размещением `.tam` в `assets/models/`; CI не заменяет проверку браузера или Android WebView.
