@@ -1986,8 +1986,10 @@ let pointer={x:W/2,y:H*.32,valid:false},drags=new Map(),stickID=null,fireID=null
    На этом шаге к нему привязан существующий одиночный ввод; второй контекст
    можно создать без разделения/перезаписи первого. */
 function createPlayerContext(tank,slot=1){
-  const player={slot,tank,input:{keys:Object.create(null),move:{x:0,y:0},gamepadMove:{x:0,y:0},gamepadLook:{x:0,y:0},pointer:{x:W/2,y:H*.32,valid:false},fire:{mouseDown:false,held:false,queued:0,gamepad:false}},camera:{look:0,yawOffset:0,pitchOffset:0,independent:false,opticActive:false},floaters:[],hud:{visible:true,flash:0,shake:0,hitMarker:0,killMarker:0,hurt:0,hurtAngle:0,notice:"",noticeUntil:0,cache:{}}};
-  attachPlayerHUD(player);return player;
+  return {slot,tank,input:{keys:Object.create(null),move:{x:0,y:0},gamepadMove:{x:0,y:0},gamepadLook:{x:0,y:0},pointer:{x:W/2,y:H*.32,valid:false},fire:{mouseDown:false,held:false,queued:0,gamepad:false}},camera:{look:0,yawOffset:0,pitchOffset:0,independent:false,opticActive:false},floaters:[],hud:{visible:true,flash:0,shake:0,hitMarker:0,killMarker:0,hurt:0,hurtAngle:0,notice:"",noticeUntil:0,cache:{}}};
+}
+function registerPlayerContext(tank,slot=playerContexts.length+1){
+  const player=createPlayerContext(tank,slot);attachPlayerHUD(player);playerContexts.push(player);return player;
 }
 function bindPrimaryPlayerContext(player){
   if(!player)return;
@@ -2058,7 +2060,7 @@ function resetMatch(){
     actor(7,"Шторм",1,-39,-25.3,2.97,2.89)
   ];
   me=tanks[0];me.tankClass=selectedTankClass;me.stats=TANK_CLASSES[selectedTankClass]||TANK_CLASSES.medium;me.hp=me.stats.hp;
-  playerContexts=[createPlayerContext(me,1)];bindPrimaryPlayerContext(playerContexts[0]);
+  playerContexts=[];const primary=registerPlayerContext(me,1);bindPrimaryPlayerContext(primary);
   for(let t of tanks)pushOut(t);me.inv=1.8;
   pointer={x:W/2,y:H*.32,valid:false};aimTarget=null;shadowDirty=true;
   clearInput();updateHUD(true)
