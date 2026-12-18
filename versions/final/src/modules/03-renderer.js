@@ -65,13 +65,20 @@ function initRenderer(){
  });
  rebuildRendererResources();
 }
-function pack(a){
- const {n,data}=createGeometryData(a),m={n,data,a:data,buffer:null};
+function pack({n,data}){
+ const m={n,data,a:data,buffer:null};
  if(gl&&!contextLost)m.buffer=createStaticBuffer(gl,data);
  geometry.push(m);return m;
 }
 function model(builder){
- const old=pile,oldDec=decor;pile=[];decor=false;builder();let m=pack(pile);pile=old;decor=oldDec;return m;
+ const old=pile,oldDec=decor;
+ let m;
+ try{
+  decor=false;
+  const packed=buildGeometryData(vertices=>{pile=vertices;builder()});
+  m=pack(packed);
+ }finally{pile=old;decor=oldDec}
+ return m;
 }
 function batch(x,z,detail=false){
  const a=Math.floor(x/24),b=Math.floor(z/24),k=a+','+b+','+(detail?1:0);
