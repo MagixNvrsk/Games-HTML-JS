@@ -1303,7 +1303,7 @@
 - [x] Существующий regression workflow расширен job-ом локальной сборки и публикации bundle/lockfile в ту же ветку после успешного тестового job.
 - [x] GitHub Actions regression #559: syntax check PASS, 246/246 тестов, 0 failures; job `build-local-importer` завершился Success.
 - [x] Workflow создал `package-lock.json`, локальный `vendor/tank-arena-gltf-importer.js` (395.3 KB) и `vendor/THREE-LICENSE.txt`; bundle прошёл `node --check`.
-- [x] Промежуточный run #523 падал из-за синтаксической ошибки в тестовом файле; после исправления последующая регрессия #536 зелёная.
+- [x] Промежуточный run #523 падал из-за синтаксической ошибки в тестовом файле; после исправления последующие регрессии #536 и #559 зелёные; текущий подтверждённый результат — #559 (246/246).
 - [ ] Подключить импортированную vertex geometry к размещению на карте, сериализации asset descriptor, runtime WebGL/software renderer и collision bounds.
 
 Текущий статус: bundle собран; GLB размещается и экспортируется как schema v2. Полный asset pipeline ещё не завершён: геометрия пока хранится в JS-файле уровня, а ручная проверка реального Blender GLB и точность коллизии остаются открытыми.
