@@ -4,7 +4,8 @@
   "version": "1.0.0",
   "description": "Offline editor-only GLB importer bundle for TANK ARENA",
   "scripts": {
-    "build:gltf-importer": "esbuild js/gltf-importer-entry.js --bundle --minify --format=iife --platform=browser --target=es2018 --outfile=vendor/tank-arena-gltf-importer.js"
+    "build:gltf-importer": "esbuild js/gltf-importer-entry.js --bundle --minify --format=iife --platform=browser --target=es2018 --outfile=vendor/tank-arena-gltf-importer.js",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "three": "0.187.0"
