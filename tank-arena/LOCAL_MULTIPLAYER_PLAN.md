@@ -337,3 +337,7 @@ GitHub Pages run 50060832252 завершился success.
 - Подтвердить regression и Pages на актуальном HEAD.
 - Проверить размеры/позиции мини-карт в landscape/portrait и на DPR 1–2.
 - Продолжить аудит общих scoreboard/timer/result/menu и touch/gamepad overlays, затем выполнить браузерную проверку двух viewport до регистрации P2.
+
+**CI для инкремента мини-карт**
+- Regression run `50236629249` — SUCCESS: 188 тестов пройдены, ошибок нет.
+- Pages run `50236677802` на документационном HEAD `f0d06ec` ещё выполняется; статус публикации пока не подтверждён.
