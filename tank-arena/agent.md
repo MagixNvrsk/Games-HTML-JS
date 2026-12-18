@@ -1200,3 +1200,12 @@
 - Обнаружено ограничение до активации P2: текущий главный loop по-прежнему вызывает только renderWorld(stamp) и drawEffects() для primaryPlayerContext. splitScreenViewports() существует, но не включён в цикл рендеринга обоих игроков.
 - drawMarker()/crosshair()/project() опираются на текущие глобальные camera/viewport, поэтому полноценный split-screen должен рендерить каждый viewport последовательным camera pass и соответствующим overlay pass; нельзя просто добавить P2 в playerContexts.
 - Следующий этап: отдельный render orchestration для двух viewport, затем тесты горизонтальной/вертикальной раскладки, HUD и экрана результатов. P2 не активировать до завершения этих работ и ручного теста.
+
+
+## Реализация последовательных render passes P1/P2 — 18.12.2026
+- Главный игровой цикл переведён на renderPlayerViews(stamp). При одном игроке выполняется прежняя пара renderWorld(stamp)/drawEffects(); при двух игроках вычисляются горизонтальные или вертикальные viewport через splitScreenViewports(W,H), затем для каждого контекста последовательно выполняются renderWorld(stamp, player, viewport) и drawEffects(player, viewport).
+- WebGL и software renderer уже принимают viewport и ограничивают физическую область рендера; 2D overlay очищает и рисует только внутри соответствующего viewport.
+- Исправлена ещё одна ошибка viewport: crosshair() ранее читал несуществующую переменную viewport. Теперь viewport передаётся явно из drawEffects(), с fallback на активную камеру.
+- Добавлен tests/split-screen-render-passes.test.js: проверка неизменного single-player пути, порядка world/effects pass для P1/P2, отказа от неподдерживаемого числа игроков и явного viewport прицела.
+- standalone.html синхронизирован с актуальными game.js и game.css.
+- Ветка P2 по умолчанию не активируется. До реального запуска и визуальной проверки на широком/портретном экране нельзя считать split-screen визуально подтверждённым; также требуется отдельная проверка расположения DOM HUD и сенсорных элементов.
