@@ -2322,6 +2322,10 @@ function getAimTarget(player=primaryPlayerContext){
 function shotSpawnDistance(muzzle,blockedAt){
   return blockedAt===null?muzzle:Math.max(0,blockedAt-.22)
 }
+/* Точка на луче активной камеры; одна дистанция задаёт все три координаты. */
+function cameraAimPoint(view,distance){
+  return {x:view.e[0]+view.f[0]*distance,y:view.e[1]+view.f[1]*distance,z:view.e[2]+view.f[2]*distance}
+}
 function shoot(t,botTarget=null,player=null){
   if(!t.alive||t.cd>0)return false;
   const human=player||playerContexts.find(item=>item.tank===t)||null,isHuman=!!human;
@@ -2334,8 +2338,8 @@ function shoot(t,botTarget=null,player=null){
       angle=Math.atan2(view.f[0],-view.f[2]);
       const aimDistance=view.f[1]<-.0001
         ?clamp((1.6-view.e[1])/view.f[1],1,110):110;
-      const aimX=view.e[0]+view.f[0]*aimDistance;
-      const aimY=view.e[1]+view.f[1]*aimDistance;
+      const aimPoint=cameraAimPoint(view,aimDistance);
+      const aimX=aimPoint.x,aimY=aimPoint.y,aimZ=aimPoint.z;
       const mx=t.x+sin(angle)*5.15,mz=t.z-cos(angle)*5.15;
       const horizontal=hypot(aimX-mx,aimZ-mz);
       if(horizontal>.001)dy=(aimY-2.48)/horizontal
