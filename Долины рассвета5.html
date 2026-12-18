@@ -2437,7 +2437,7 @@ function faceTarget(){
 }
 function advancePlayer(dt){
  let p=player;
- p.yaw+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*dt*1.85-gamepadLook.x*dt*2.7;
+ p.yaw+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*dt*1.85+gamepadLook.x*dt*2.7;
  p.pitch=clamp(p.pitch+((keys.KeyI?1:0)-(keys.KeyK?1:0))*dt*1.4-gamepadLook.y*dt*2.2,-1.22,1.25);
  let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,iz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;
  let len=hypot(ix,iz);if(len>1){ix/=len;iz/=len}
