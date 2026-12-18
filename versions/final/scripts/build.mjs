@@ -29,6 +29,7 @@ import { createChunkDescriptor } from './modules/core/world-chunks.js';
 import { createWorldLayout } from './modules/core/world-layout.js';
 import { createSettlementLayout } from './modules/core/settlement-layout.js';
 import { createNatureLayout } from './modules/core/nature-layout.js';
+import { createLifeLayout } from './modules/core/life-layout.js';
 import { findRoadData } from './modules/core/road-geometry.js';
 import { getRiverCenterZ, isWaterClearanceBlocked } from './modules/core/water-geometry.js';
 import { hashTerrain2, terrainNoise, getBaseTerrainHeight } from './modules/core/terrain-height.js';
