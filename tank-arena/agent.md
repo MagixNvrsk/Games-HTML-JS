@@ -1230,3 +1230,12 @@
 - [x] Regression workflow `50280060472` для runtime HEAD `cb77445`: syntax check успешен, 212/212 тестов, 0 failures.
 - [x] GitHub Pages workflow `50280058965` для runtime HEAD `cb77445`: build, report-build-status и deploy завершились Success.
 - [ ] Визуальная проверка экрана результатов и split-screen на физических экранах ещё не выполнена; P2 остаётся выключенным.
+
+
+## Аудит 3D-движка и текущего pipeline моделей — 18.12.2026
+- Создан `ENGINE_ARCHITECTURE.md`: описаны собственный Mesh/матрицы/камера, WebGL backend, CPU software fallback, batches, танковые body/turret/barrel, штатные объекты и пользовательские модели.
+- Зафиксировано фактическое ограничение импорта: editor принимает JSON с массивом `boxes` (до 250 блоков на модель), а не произвольные GLB/GLTF/FBX/OBJ. Параметры размещения: scale, height, rotation, elevation.
+- Runtime строит custom model в общий props mesh; collision proxy сейчас круговая и не повторяет точную форму деталей. У пользовательского JSON-пути нет UV-текстур, PBR, иерархии узлов и анимаций.
+- README дополнен ссылкой на руководство.
+- Рекомендация: не переписывать движок целиком. Сначала укрепить и версионировать JSON pipeline, collision/bounds и тесты; затем добавить GLB/glTF loader как дополнительный источник внутреннего Mesh, сохранив WebGL и software fallback.
+- Текущий `game.js` остаётся крупным монолитным runtime; разделение renderer/geometry/assets/physics на ES-модули — отдельная архитектурная задача.
