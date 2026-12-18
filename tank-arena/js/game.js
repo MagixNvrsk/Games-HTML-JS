@@ -2047,6 +2047,7 @@ function actor(id,name,team,x,z,body,gun){
     waypoint:null,side:rand()>.5?1:-1,phase:range(0,TAU),wander:range(.6,2.1),stuck:0,aiX:x,aiZ:z,dust:0,damageFx:{engine:0,track:0,turret:0}}
 }
 function resetMatch(){
+  document.querySelectorAll(".playerHudLayer").forEach(layer=>layer.remove());
   scores=[0,0];remaining=ROUND;worldTime=0;look=0;shake=hurt=hitMarker=killMarker=flash=0;
   shots=[];particles=[];feed=[];$("feed").replaceChildren();noticeUntil=0;$("notice").classList.remove("show");
   tanks=[
@@ -3165,6 +3166,7 @@ function drawEffects(player=primaryPlayerContext,viewport=null){
 let oldTimer="";
 function updateHUD(force=false){
   if(!me)return;
+  document.body.classList.toggle("local-duel",playerContexts.length>1);
   const sec=Math.ceil(remaining),tm=String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");
   if(tm!==oldTimer||force){oldTimer=tm;$("time").textContent=tm;$("time").classList.toggle("urgent",sec<=30)}
   if(force){$("blueScore").textContent=scores[0];$("redScore").textContent=scores[1]}
