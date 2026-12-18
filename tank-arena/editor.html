@@ -93,8 +93,10 @@ $('glbFile').addEventListener('change',async e=>{
  try{
   if(file.size>64*1024*1024)throw new Error('Максимальный размер GLB для редактора — 64 МБ');
   const buffer=await file.arrayBuffer(),importer=await loadGlbImporter();
-  const result=await importer.load(buffer,{maxVertices:300000}),g=result.geometry,b=g.bounds;
-  say('<b>GLB успешно прочитан локальным Three.js '+result.threeVersion+'.</b><br>Mesh: '+g.meshes.length+' · вершин: '+g.vertexCount.toLocaleString('ru-RU')+' · размер: '+(result.byteLength/1024/1024).toFixed(2)+' МБ<br>Габариты X/Y/Z: '+(b.maxX-b.minX).toFixed(2)+' / '+(b.maxY-b.minY).toFixed(2)+' / '+(b.maxZ-b.minZ).toFixed(2)+'<br><span style="color:#f3c76a">Геометрия проверена и преобразована. Размещение на карте и экспорт GLB будут подключены следующим этапом.</span>');
+  const result=await importer.load(buffer,{maxVertices:20000}),g=result.geometry;
+  const model=window.TANK_ARENA_CUSTOM_MODELS.validate({schemaVersion:2,name:file.name,meshes:g.meshes});
+  modelLibrary.push(model);tool='custom';document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool==='custom'));
+  say('<b>GLB импортирована:</b> '+model.name+' · '+model.vertexCount.toLocaleString('ru-RU')+' вершин · '+model.meshes.length+' mesh.<br>Габариты X/Y/Z: '+(model.bounds.maxX-model.bounds.minX).toFixed(2)+' / '+(model.bounds.maxY-model.bounds.minY).toFixed(2)+' / '+(model.bounds.maxZ-model.bounds.minZ).toFixed(2)+'.<br><span style="color:#b9e8a4">Щёлкните по карте, чтобы разместить модель. Она войдёт в предпросмотр и экспорт уровня.</span>');
  }catch(err){say('<b>Ошибка GLB:</b> '+String(err&&err.message||err).replace(/[<>]/g,''))}
  e.target.value='';
 });
