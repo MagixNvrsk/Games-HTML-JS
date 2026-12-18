@@ -1120,3 +1120,6 @@
 - [x] standalone.html пересобран из актуальных game.css и game.js.
 - [ ] Проверить regression workflow и Pages deployment на текущем HEAD.
 - [ ] Выполнить визуальную проверку split-screen в браузере (landscape/portrait, DPR 1–2); P2 не регистрировать до этой проверки.
+
+- [x] Regression workflow №50243368292 на runtime HEAD `60f64ff`: JavaScript syntax check успешен, 193/193 теста пройдены, 0 failures; включая два новых теста viewport overlay.
+- [ ] Pages workflow №50243378931 запущен на documentation HEAD `c6a16f8`; на момент проверки ожидал выполнения. Успешный deploy последнего HEAD пока не подтверждён.
