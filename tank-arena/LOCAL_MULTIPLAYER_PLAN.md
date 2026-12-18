@@ -220,3 +220,9 @@ GitHub Pages run 50060832252 завершился success.
 - [x] Тесты обновлены под актуальные сигнатуры `drawEffects(player, viewport)` и контекстные поля HUD/pointer; старые проверки на глобальные `me`/`cameraLookActive` в overlay заменены на проверки текущего контракта игрока.
 - [ ] Повторный GitHub Actions regression после исправления ожидает завершения; до зелёного workflow этот этап не считается подтверждённым.
 - [ ] P2 по-прежнему не создаётся: отдельные overlay pass, независимый optic state и DOM HUD ещё требуют завершения.
+
+
+### Уточнение regression-проверки overlay — 18.12.2026
+
+- Run 418 выявил ещё одну неточность только в тесте: hit/kill markers принадлежат helper-функции `crosshair`, а не `drawEffects`. Проверка разделена по реальным зонам ответственности: `flash/hurt` — в effects pass, `hitMarker/killMarker` — в crosshair.
+- [x] Исправление внесено в commit `49f5417`; ожидается повторный regression workflow.
