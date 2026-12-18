@@ -31,7 +31,9 @@
     let vertexCount=0;
     function visit(node){
       if(!node||node.visible===false)return;
+      if(node.isSkinnedMesh||node.isInstancedMesh||node.morphTargetInfluences)throw new Error("GLB skinning, instancing и morph targets пока не поддерживаются");
       if(node.isMesh&&node.geometry){
+        if(Array.isArray(node.material)&&node.material.length>1)throw new Error("GLB mesh с несколькими материалами пока не поддерживается");
         const g=node.geometry,p=g.attributes&&g.attributes.position,n=g.attributes&&g.attributes.normal,vc=g.attributes&&g.attributes.color;
         if(!p||!p.array||p.itemSize<3)throw new Error("У GLB mesh отсутствуют позиции вершин");
         if(!n||!n.array||n.itemSize<3)throw new Error("GLB mesh должен содержать normals");
