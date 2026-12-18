@@ -50,6 +50,10 @@ test("local Three.js GLTFLoader parses an embedded triangle GLB and converts it 
   assert.equal(result.geometry.vertexCount,3);
   assert.equal(result.geometry.meshes.length,1);
   assert.deepEqual(JSON.parse(JSON.stringify(result.geometry.bounds)),{minX:0,minY:0,minZ:0,maxX:1,maxY:1,maxZ:0});
+  vm.runInNewContext(fs.readFileSync(path.join(root,"js/custom-model.js"),"utf8"),helperContext);
+  const model=window.TANK_ARENA_CUSTOM_MODELS.validate({schemaVersion:2,name:"GLB triangle",meshes:result.geometry.meshes});
+  assert.equal(model.vertexCount,3);
+  assert.equal(model.schemaVersion,2);
  }finally{
   delete require.cache[require.resolve(path.join(root,"vendor/tank-arena-gltf-importer.js"))];
   if(previous===undefined)delete global.window;else global.window=previous;
