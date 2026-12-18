@@ -16,7 +16,7 @@ function road(a,b,w=3.3){
  roads.push({a,b,x,z,len:x*x+z*z||1,w});
 }
 function roadData(x,z){return findRoadData(x,z,roads)}
-const riverZ=x=>-61+sin(x*.062)*3.5;
+const riverZ=x=>getRiverCenterZ(x);
 function ground(x,z){
  let y=baseHeight(x,z),rd=roadData(x,z);
  if(rd.d<rd.w*.5+4.5)y=mix(rd.y,y,smooth(rd.w*.5,rd.w*.5+4.5,rd.d));
@@ -210,7 +210,7 @@ function flower(x,y,z,s,c){
  tri([x,h-.08*s,z-.13*s],[x,h+.13*s,z+.14*s],[x+.12*s,h,z],c,1,true);
 }
 function freeSpace(x,z,r){
- if(abs(z-riverZ(x))<6+r||hypot(x-lake.x,(z-lake.z)*1.2)<lake.r+2+r)return false;
+ if(isWaterClearanceBlocked(x,z,riverZ(x),lake,6+r,2+r))return false;
  for(let p of pads)if((x-p.x)**2+(z-p.z)**2<(p.r+r)**2)return false;
  let rd=roadData(x,z);return rd.d>rd.w/2+r;
 }
