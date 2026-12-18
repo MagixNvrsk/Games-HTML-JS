@@ -27,10 +27,10 @@ test("rejects external buffers and image resources",()=>{
  assert.throws(()=>inspect()(glb({asset:{version:"2.0"},buffers:[{uri:"map.bin",byteLength:4}]})),/Внешние URI/);
  assert.throws(()=>inspect()(glb({asset:{version:"2.0"},images:[{uri:"texture.png"}]})),/Внешние URI/);
 });
-test("rejects multiple binary chunks and malformed JSON",()=>{
+test("rejects multiple binary chunks, mismatched BIN size and malformed JSON",()=>{
  const b=glb({asset:{version:"2.0"}}),bad=b.slice(0),bytes=new Uint8Array(bad);
  bytes[20]=0xff;assert.throws(()=>inspect()(bad),/JSON chunk/);
  const multi=new ArrayBuffer(b.byteLength+12),v=new DataView(multi);new Uint8Array(multi).set(new Uint8Array(b));
  v.setUint32(b.byteLength,0,true);v.setUint32(b.byteLength+4,0x004e4942,true);v.setUint32(8,multi.byteLength,true);
- assert.throws(()=>inspect()(multi),/несколько BIN/);
+ assert.throws(()=>inspect()(multi),/несколько BIN/);\n assert.throws(()=>inspect()(glb({asset:{version:"2.0"},buffers:[{byteLength:8}]},new Uint8Array([1,2,3,4]))),/Размер BIN/);
 });
