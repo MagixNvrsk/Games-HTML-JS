@@ -1,4 +1,4 @@
-// Select one connected controller by the first newly pressed button.
+// Select one connected controller on its first deliberate button press or stick movement.
 export function selectGamepadByFirstButtonPress(gamepads, previousStates = new Map(), activeIndex = null) {
   const connected = Array.from(gamepads || []).filter(pad => pad && pad.connected).sort((a, b) => a.index - b.index);
   const connectedIndices = new Set(connected.map(pad => pad.index));
@@ -9,7 +9,7 @@ export function selectGamepadByFirstButtonPress(gamepads, previousStates = new M
     const current = Array.from(pad.buttons || [], button => !!(button && (button.pressed || button.value > 0.55)));
     const previous = previousStates.get(pad.index) || [];
     const pressed = current.map((down, index) => down && !previous[index]);
-    if (activeIndex === null && firstPressedIndex === null && pressed.some(Boolean)) firstPressedIndex = pad.index;
+    const moved = Array.from(pad.axes || []).some(value => Math.abs(Number(value) || 0) > 0.25);\n    if (activeIndex === null && firstPressedIndex === null && (pressed.some(Boolean) || moved)) firstPressedIndex = pad.index;
     nextStates.set(pad.index, current);
   }
   if (activeIndex === null) activeIndex = firstPressedIndex;
