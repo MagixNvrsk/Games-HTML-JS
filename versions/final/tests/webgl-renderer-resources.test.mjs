@@ -49,7 +49,7 @@ test('rolls back earlier buffers and program if a later geometry upload fails', 
   const { gl, calls } = mockGL({ failUploadAt: 2 });
   const geometries = [{ data: [1, 2, 3] }, { data: [4, 5, 6] }];
   assert.throws(() => createWebGLRendererResources(gl, { ...config, geometries }), /upload failed/);
-  assert.equal(calls.filter(call => call[0] === 'deleteBuffer').length, 1);
+  assert.equal(calls.filter(call => call[0] === 'deleteBuffer').length, 2);
   assert.equal(calls.filter(call => call[0] === 'deleteProgram').length, 1);
 });
 
