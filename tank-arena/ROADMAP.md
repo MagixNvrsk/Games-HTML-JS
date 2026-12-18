@@ -1310,4 +1310,4 @@ GitHub Pages run 50060832252 — success.
 - [x] Synchronize standalone.html with production CSS/runtime; exact-bundle regression contract restored.
 - [x] Regression workflow #565 / run `50307308904`: gameplay-regression 249/249 tests, build-local-importer Success.
 - [ ] Manually test arena-01, arena-02 and custom-arena in WebGL/software fallback; verify exported GLB model collisions and split-screen.
-- [ ] Improve editor export UX so a downloaded level can be imported/registered without manual editing of registry.js.
+- [x] Improve editor export UX: validate safe level IDs and download the level JS, ready-to-paste registry entry and installation instructions together. GitHub commit remains a manual repository operation because the static editor has no write credentials.
