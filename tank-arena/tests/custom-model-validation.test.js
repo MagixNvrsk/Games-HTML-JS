@@ -120,9 +120,10 @@ test("game and standalone render vertex schema v2 with bounds colliders",()=>{
 });
 
 test("standalone inline validator accepts the same schema v2 model",()=>{
- const scripts=[...standalone.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]);
- const source=scripts.find(s=>s.includes("root.TANK_ARENA_CUSTOM_MODELS"));
- assert.ok(source,"standalone must contain the shared model validator");
+ const start=standalone.indexOf("/* Inline copy of js/custom-model.js for the standalone build. */");
+ const close=standalone.indexOf("})(window);",start);
+ assert.ok(start>=0&&close>start,"standalone must contain the shared model validator");
+ const source=standalone.slice(start,close+"})(window);".length);
  const window={};
  vm.runInNewContext(source,{window,Math,Number,String,Array,Error});
  const model=window.TANK_ARENA_CUSTOM_MODELS.validate(vertexModel);
