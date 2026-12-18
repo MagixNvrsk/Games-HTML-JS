@@ -88,6 +88,8 @@ jobs:
           NODE
       - name: Test Dolina 4 math module
         run: node --test versions/dolina4/tests/math.test.mjs
+      - name: Test Dolina 4 terrain noise
+        run: node --test versions/dolina4/tests/terrain-noise.test.mjs
       - name: Check Dolina 4 extracted JavaScript syntax
         run: node --check --input-type=module < versions/dolina4/src/app.js
       - name: Check Dolina 4 math module syntax
