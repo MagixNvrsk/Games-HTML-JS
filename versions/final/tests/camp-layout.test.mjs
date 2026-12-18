@@ -11,7 +11,11 @@ test('camp decoration preserves fire ring, stacked logs and side seats', () => {
   assert.ok(Math.abs(plan.ring[0].y - 2.16) < 1e-12);
   assert.ok(Math.abs(plan.ring[0].z + 7) < 1e-12);
   assert.equal(plan.logs.length, 3);
-  assert.deepEqual(plan.logs.map(log => [log.y, log.rotation]), [[2.14, 0], [2.25, 1.1], [2.36, 2.2]]);
+  const expectedLogs = [[2.14, 0], [2.25, 1.1], [2.36, 2.2]];
+  plan.logs.forEach((log, index) => {
+    assert.ok(Math.abs(log.y - expectedLogs[index][0]) < 1e-12);
+    assert.ok(Math.abs(log.rotation - expectedLogs[index][1]) < 1e-12);
+  });
   assert.deepEqual(plan.seats, [
     { x: 1.46, y: 2.35, z: -7 },
     { x: 6.54, y: 2.35, z: -7 }
