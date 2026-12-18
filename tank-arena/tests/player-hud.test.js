@@ -1,0 +1,44 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.join(__dirname, "..");
+const game = fs.readFileSync(path.join(root, "js/game.js"), "utf8");
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const css = fs.readFileSync(path.join(root, "css/game.css"), "utf8");
+
+test("player context factory remains independent of DOM and registration attaches a HUD", () => {
+  assert.match(game, /function createPlayerContext\(tank,slot=1\)\s*\{\s*return \{/);
+  assert.match(game, /function registerPlayerContext\(tank,slot=playerContexts\.length\+1\)\s*\{\s*const player=createPlayerContext\(tank,slot\);attachPlayerHUD\(player\);playerContexts\.push\(player\);return player/);
+  assert.match(game, /playerContexts=\[\];const primary=registerPlayerContext\(me,1\);bindPrimaryPlayerContext\(primary\)/);
+});
+
+test("each registered player receives independent HP, speed, kills, reload and respawn elements", () => {
+  assert.match(game, /function attachPlayerHUD\(player\)/);
+  assert.match(game, /player\.hud\.elements=\{status:/);
+  assert.match(game, /playerHudSlot\+player\.slot/);
+  for (const key of ["hp", "hpMax", "speed", "healthBar", "kills", "reload", "notice", "respawn", "respawnTime"]) {
+    assert.ok(game.includes('data-hud="'+key+'"'), "missing HUD field "+key);
+  }
+  assert.match(game, /for\(const player of playerContexts\)\{\s*const tank=player\.tank,els=player\.hud\.elements\|\|attachPlayerHUD\(player\)/);
+  assert.match(game, /els\.healthBars\.forEach/);
+  assert.match(game, /els\.reloadText\.textContent=reload/);
+  assert.match(game, /els\.respawn\.hidden=tank\.alive/);
+});
+
+test("secondary HUD is styled inside its own viewport and does not alter the single-player layout", () => {
+  assert.match(css, /\.playerHudLayer\{position:absolute;inset:0/);
+  assert.match(css, /\.playerHudSlot2/);
+  assert.match(css, /body\.local-duel #status/);
+  assert.match(css, /body\.local-duel #combatInfo/);
+  assert.match(css, /body\.hud-hidden \.playerHudLayer/);
+  assert.match(html, /id="status"/);
+  assert.match(html, /id="combatInfo"/);
+});
+
+test("P2 HUD is prepared but no second player is created or activated yet", () => {
+  assert.match(game, /playerContexts=\[\];const primary=registerPlayerContext\(me,1\)/);
+  assert.doesNotMatch(game, /registerPlayerContext\([^\n]*,2\)/);
+  assert.doesNotMatch(game, /playerContexts\.push\(createPlayerContext\([^\n]*,2\)\)/);
+});
