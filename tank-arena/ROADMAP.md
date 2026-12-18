@@ -1344,3 +1344,5 @@ GitHub Pages run 50060832252 — success.
 - [ ] Дождаться regression workflow для текущих изменений; отдельно проверить browser/WebView загрузку бинарного asset.
 - [ ] Подключить exporter: выдавать отдельный `.tam` на уникальную v2 модель, формировать `modelAssets[]`, registry entry и install instructions.
 - [ ] Ручной тест Blender GLB, WebGL/software fallback, Android WebView/TV и коллизий остаётся открытым.
+- [x] Regression workflow #579 / run `50354021900`: `gameplay-regression` passed 260/260 tests; `build-local-importer` and GLTFLoader smoke test completed successfully.
+- [ ] GitHub Pages deployment for the same HEAD `e29e3f8bda974826b31e6d9498a1e7d065317fc4` is still in progress at the time of this update.
