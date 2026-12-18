@@ -34,6 +34,10 @@ test('nature planner emits stable descriptor counts and preserves seeded sequenc
   assert.equal(a.layout.flowers.length, 1200);
   assert.equal(a.layout.landmarks.length, 4);
   assert.equal(a.draws, b.draws);
+  for (const patch of a.layout.flowers.filter(item => item.type === 'grass')) {
+    assert.equal(patch.blades.length, 3);
+    assert.ok(patch.blades.every(blade => blade.angle >= 0 && blade.angle < Math.PI * 2));
+  }
 });
 
 test('legacy level-one random draw count is unchanged', () => {
