@@ -1234,8 +1234,8 @@ function renderCustomModel(entry){
  const api=window.TANK_ARENA_CUSTOM_MODELS;
  if(!api||typeof api.validate!=="function")throw new Error("Не загружен валидатор пользовательских моделей");
  const placement=api.validatePlacement(entry),model=api.validate(entry.model);
- const {x:x0,z:z0,scale:sc,height:sy,rotation,elevation}=placement;
- const mesh=new Mesh(),ang=rotation*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang),y0=terrainBaseAt(x0,z0)+elevation;
+ const {x:x0,z:z0,scale:sc,height:sy,rotation}=placement;
+ const mesh=new Mesh(),ang=rotation*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang),y0=terrainBaseAt(x0,z0)+(Number(entry.elevation)||0);
  for(const b of model.boxes){
   const color=typeof b.color==="number"?b.color:parseInt(b.color.slice(1),16);
   mesh.box(b.x,b.y,b.z,b.w,b.h,b.d,color);
