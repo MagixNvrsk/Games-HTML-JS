@@ -99,3 +99,14 @@ Three.js будет **импортёром/парсером ассетов**, а
 GitHub Actions regression run #536 (`50297049801`) завершился успешно: syntax check PASS, 239/239 tests, 0 failures. Зависимости установлены из закреплённого package.json/lockfile; локальный bundle собран (395.3 KB), прошёл `node --check`; рядом сохранён upstream MIT LICENSE. В игровом runtime Three.js не подключается.
 
 Открытые пункты: сохранять геометрию как asset в проекте, размещать GLB на карте, экспортировать asset descriptor, загружать геометрию в текущие WebGL/software backends, строить collision bounds и проверить реальный Blender GLB в браузере/offline.
+
+
+## 10. Размещение и runtime schema v2 — 18.12.2026
+
+- [x] Валидатор принимает `schemaVersion: 2` и массивы vertex mesh, проверяет лимиты, нормали и цвета, вычисляет bounds/radius.
+- [x] Редактор добавляет импортированную GLB в библиотеку пользовательских моделей и размещает её щелчком по карте.
+- [x] Экспорт уровня включает vertex geometry в `customModels[]`; предпросмотр использует тот же формат.
+- [x] `js/game.js` и `standalone.html` строят runtime mesh и bounds AABB collider.
+- [x] Существующий schema v1 boxes сохранён.
+- [x] Реальный Node smoke test вызвал локальный GLTFLoader и преобразовал встроенный GLB triangle; GitHub Actions #552 — 245/245 tests.
+- [ ] Blender model visual smoke test, WebGL/software fallback, offline browser test и проверка физического поведения collider.
