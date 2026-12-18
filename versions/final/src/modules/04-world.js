@@ -100,7 +100,7 @@ function buildTerrain(){
   tri([x,4.1,z],[x,1.3,z-1.5],[x,1.3,z],0xfff0ce);
  }
 }
-function tree(x,y,z,s,kind=B[9],collide=true){
+function tree(x,y,z,s,kind=B[9],collide=true,crystalHeights=null){
  const trunk=kind==='snow'?0x66564c:0x805030;
  column(x,y-.16,z,.32*s,.19*s,3.7*s,trunk,6);
  if(kind==='pine'||kind==='snow'||kind==='cypress'){
@@ -119,7 +119,7 @@ function tree(x,y,z,s,kind=B[9],collide=true){
   blob(x,y+4.99*s,z,.45*s,.37*s,.44*s,0x8b5930,6);
  }else if(kind==='crystal'){
   for(let i=0;i<5;i++){
-   let a=i*1.26,r=i?1.1*s:0,h=(i?2+R()*2:6)*s;
+   let a=i*1.26,r=i?1.1*s:0,h=crystalHeights?crystalHeights[i]:(i?2+R()*2:6)*s;
    let xx=x+cos(a)*r,zz=z+sin(a)*r;
    column(xx,y,zz,.64*s,.45*s,h,i%2?0x557cbb:0x7868b5,5);
    column(xx,y+h,zz,.45*s,0,1.3*s,i%2?0x19ce6f5:0x1b7b5ff,5);
@@ -152,81 +152,68 @@ function freeSpace(x,z,r){
  let rd=roadData(x,z);return rd.d>rd.w/2+r;
 }
 function buildNature(){
- const count=(level===1?670:level===3||level===7?246:430)*(mobile?.73:1)*(gl?1:.44);
- for(let i=0;i<count;i++){
-  let x=R()*221-110,z=R()*221-110;
-  if(!freeSpace(x,z,2.1))continue;
-  let y=ground(x,z),s=.69+R()*.88;
+ const layout=createNatureLayout({
+  level,mobile,webgl:!!gl,random:R,freeSpace,ground,roadData,
+  riverCenter:riverZ,lake,pads,palette:B,mirror
+ });
+ for(const item of layout.trees){
+  batch(item.x,item.z);
+  tree(item.x,item.y,item.z,item.scale,item.kind,true,item.crystalHeights);
+  treeDots.push([item.x,item.z]);
+ }
+ for(const item of layout.shrubs){
+  const {x,y,z,scale}=item;
   batch(x,z);
-  if(level===3&&R()<.48){
-   column(x,y,z,.31,.28,2.7*s,0x6c9b4b,7);
-   for(let k of[-1,1]){
-    block(x+k*.45,y+1.28*s,z,.9,.26,.25,0x639543);
-    column(x+k*.79,y+1.15*s,z,.15,.15,(.6+R())*s,0x7aa64a,6);
-   }
-   addCircle(x,z,.35);
-  }else{
-   let kind=B[9];if(level===1&&R()<.22)kind='oak';
-   tree(x,y,z,s,kind);treeDots.push([x,z]);
+  column(x,y,z,.31,.28,2.7*scale,0x6c9b4b,7);
+  for(let i=0;i<2;i++){
+   const k=i===0?-1:1;
+   block(x+k*.45,y+1.28*scale,z,.9,.26,.25,0x639543);
+   column(x+k*.79,y+1.15*scale,z,.15,.15,item.sproutHeights[i],0x7aa64a,6);
   }
+  addCircle(x,z,.35);
  }
- for(let i=0;i<(gl?680:210);i++){
-  let x=R()*209-104,z=R()*209-104;
-  if(!freeSpace(x,z,.5))continue;
-  let y=ground(x,z),s=.35+R()*1.35;
+ for(const item of layout.bushes){
+  const {x,y,z,scale}=item;
   batch(x,z);
-  if(R()<.42){
-   blob(x,y+.24*s,z,s,s*(.48+R()*.37),s*.86,B[4],6);
-   if(s>1.25)addCircle(x,z,s*.57,y+s*.84);
-  }else blob(x,y+.38*s,z,s,s*.7,s*.88,level===4?0xd9ebef:B[2],6);
+  if(item.berry){
+   blob(x,y+.24*scale,z,scale,scale*item.heightScale,scale*.86,B[4],6);
+   if(scale>1.25)addCircle(x,z,scale*.57,y+scale*.84);
+  }else blob(x,y+.38*scale,z,scale,scale*.7,scale*.88,level===4?0xd9ebef:B[2],6);
  }
- const amount=(gl?(mobile?5100:10000):1200)*(level===3||level===4?.4:1);
- const flowers=[0xffcd3d,0xfff1ce,0xef7956,0xf398a4,0x8e76c8,0x79bde9];
- for(let i=0;i<amount;i++){
-  let x=R()*211-105,z=R()*211-105;
-  let rd=roadData(x,z);
-  if(rd.d<rd.w*.54||abs(z-riverZ(x))<5||hypot(x-lake.x,(z-lake.z)*1.2)<lake.r)continue;
-  let skip=false;
-  for(let p of pads)if((x-p.x)**2+(z-p.z)**2<(p.r*.63)**2){skip=true;break}
-  if(skip)continue;
-  let y=ground(x,z),s=.38+R()*1.1;
+ for(const item of layout.flowers){
+  const {x,y,z,scale}=item;
   batch(x,z,true);
-  if(R()<(level===6?.63:.17)){
-   flower(x,y,z,s,level===6?(i%2?0xb59ae6:0x8861b8):flowers[i%6]);
+  if(item.type==='flower')flower(x,y,z,scale,item.color);
+  else for(const blade of item.blades){
+   const dx=cos(blade.angle),dz=sin(blade.angle),l=blade.length;
+   tri([x-dz*.059,y-.035,z+dx*.059],[x+dz*.059,y-.035,z-dx*.059],[x+dx*.26*scale,y+l,z+dz*.26*scale],item.color,blade.light,true);
+  }
+ }
+ for(const item of layout.specialTrees){
+  const {x,y,z,width}=item;
+  batch(x,z);
+  column(x,y-width*.8,z,.1,width,width*.8,B[4],8);
+  column(x,y,z,width,width*.92,.78,B[0],8);
+  tree(x,y+.7,z,item.scale,item.kind,false);
+  if(layout.specialTrees.indexOf(item)%3===0)column(x+width*.72,1,z,.19,.42,y-1,0x83d8e1,6);
+ }
+ for(const item of layout.specialStructures){
+  const {x,y,z}=item;
+  batch(x,z);
+  if(item.kind==='arch'){
+   for(let k of[-1,1])column(x+2.1*k,y,z,.49,.37,5.2,0xe7dab3,7);
+   block(x,y+5.33,z,5.5,.42,1,0xeac477);
   }else{
-   for(let j=0;j<3;j++){
-    let a=R()*TAU,l=(.28+R()*.4)*s,dx=cos(a),dz=sin(a);
-    tri([x-dz*.059,y-.035,z+dx*.059],[x+dz*.059,y-.035,z-dx*.059],[x+dx*.26*s,y+l,z+dz*.26*s],i%2?B[1]:B[0],.78+R()*.31,true);
-   }
+   const h=item.height;
+   column(x,y,z,.8,.6,h,level===8?0xd27a30:0x6b78ba,5);
+   column(x,y+h,z,.6,0,1.8,level===8?0xffbd56:0x1aad5ff,5);
   }
  }
- if(level===9){
-  for(let i=0;i<14;i++){
-   let x=R()*180-90,z=R()*180-90,y=19+R()*23,w=5+R()*6;
-   batch(x,z);column(x,y-w*.8,z,.1,w,w*.8,B[4],8);column(x,y,z,w,w*.92,.78,B[0],8);
-   tree(x,y+.7,z,.74,'cherry',false);
-   if(i%3===0)column(x+w*.72,1,z,.19,.42,y-1,0x83d8e1,6);
-  }
- }
- if(level===8||level===10||level===11){
-  for(let i=0;i<36;i++){
-   let x=R()*195-97,z=R()*195-97;
-   if(!freeSpace(x,z,3))continue;
-   let y=ground(x,z);batch(x,z);
-   if(level===11){
-    for(let k of[-1,1])column(x+2.1*k,y,z,.49,.37,5.2,0xe7dab3,7);
-    block(x,y+5.33,z,5.5,.42,1,0xeac477);
-   }else{
-    let h=2+R()*5;
-    column(x,y,z,.8,.6,h,level===8?0xd27a30:0x6b78ba,5);
-    column(x,y+h,z,.6,0,1.8,level===8?0xffbd56:0x1aad5ff,5);
-   }
-  }
- }
- for(let i=0;i<4;i++){
-  let x=mirror*(62+i*8),z=-28-i*4,y=ground(x,z);batch(x,z);
-  column(x,y,z,1.1,.7,4+i%2*1.5,B[4],7);
-  block(x,y+4+i%2*1.5,z,2.3,.3,2.3,0xd5c9a7);
+ for(const item of layout.landmarks){
+  const {x,z,height}=item,y=ground(x,z);
+  batch(x,z);
+  column(x,y,z,1.1,.7,height,B[4],7);
+  block(x,y+height,z,2.3,.3,2.3,0xd5c9a7);
  }
 }
 function buildModels(){
