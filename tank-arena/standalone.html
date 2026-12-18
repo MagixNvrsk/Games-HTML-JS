@@ -620,7 +620,8 @@ window.TANK_ARENA_THEMES.push(
   })
 );
 </script>
-<script>(()=>{
+<script>
+(()=>{
 "use strict";
 const $=id=>document.getElementById(id);
 const editorPreview=new URLSearchParams(location.search).has("editorPreview");
@@ -3746,11 +3747,11 @@ function drawEffects(player=primaryPlayerContext,viewport=null){
     if(mode===0){
       const p=project(tank.x,1.7,tank.z);
       if(playerPointer.valid){x=playerPointer.x;y=playerPointer.y}
-      else{x=p.x+sin(tank.gun)*camera.scale*12;y=p.y-cos(tank.gun)*catankra.scale*12}
+      else{x=p.x+sin(tank.gun)*camera.scale*12;y=p.y-cos(tank.gun)*camera.scale*12}
     }
     crosshair(x,y,player)
   }
-  if(opticActive&&mode===2&&tank.alive&&!catankraLookActive){
+  if(opticActive&&mode===2&&tank.alive&&!cameraLookActive){
     const radius=Math.min(W,H)*.39;
     ctx.save();ctx.fillStyle="#02070c9c";ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(W/2,H/2,radius,0,TAU,true);ctx.fill("evenodd");
     ctx.strokeStyle="#d8e6d5";ctx.lineWidth=Math.max(2,uiScale*2);ctx.beginPath();ctx.arc(W/2,H/2,radius,0,TAU);ctx.stroke();
