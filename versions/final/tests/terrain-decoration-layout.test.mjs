@@ -40,6 +40,7 @@ test('water marks and ripples stay inside their original placement ranges', () =
   }
   assert.ok(layout.lakeRipples.every(ripple => ripple.radius >= 0 && ripple.radius <= lake.r));
   assert.ok(layout.lakeRipples.every(ripple => ripple.angle >= 0 && ripple.angle < Math.PI * 2));
+  assert.ok(layout.lakeRipples.every(ripple => ripple.thickness >= .045 && ripple.thickness < .125));
 });
 
 test('terrain decoration planner does not mutate lake or preserve deterministic bridge height', () => {
