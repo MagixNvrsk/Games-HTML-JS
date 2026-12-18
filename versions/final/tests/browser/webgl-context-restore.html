@@ -47,7 +47,7 @@ let restoredEvents = 0;
 let observer = null;
 
 function report(message, ok = null) {
-  status.textContent += '\\n' + message;
+  status.textContent += '\n' + message;
   status.className = ok === true ? 'pass' : ok === false ? 'fail' : '';
 }
 function createResources() {
