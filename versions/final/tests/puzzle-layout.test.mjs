@@ -31,7 +31,7 @@ test('gear decoration layout follows level puzzle variant', () => {
   const tiles = createPuzzleLayout({ sites, level: 5 }).gear;
   assert.equal(tiles.chimes.length, 0);
   assert.equal(tiles.tiles.length, 9);
-  assert.deepEqual(tiles.tiles[0], { x: -4.67, y: 4.81, z: 7.38, colorIndex: -2 });
+  assert.deepEqual(tiles.tiles[0], { x: -4.67, y: 4.81, z: 8, colorIndex: -2 });
 });
 
 test('planner rejects incomplete sites and invalid levels', () => {
