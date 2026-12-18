@@ -49,6 +49,7 @@ node --test tests/terrain-grid.test.mjs
 node --test tests/terrain-geometry-build.test.mjs
 node --test tests/decoration-placement.test.mjs
 node --test tests/decoration-field.test.mjs
+node --test tests/decoration-scatter.test.mjs
 node --test tests/biome-decoration-rules.test.mjs
 ```
 
