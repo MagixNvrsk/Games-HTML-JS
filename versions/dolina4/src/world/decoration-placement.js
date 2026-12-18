@@ -1,5 +1,5 @@
 /** Deterministic stratified placement with bounded random top-up. */
-export function planEvenPlacements({ count, random, x0, z0, size, isValid, maxAttempts }) {
+export function planEvenPlacements({ count, random, x0, z0, size, isValid, maxAttempts, variantCount = 1 }) {
   const target = Math.max(0, Math.floor(count));
   if (!target) return [];
   const side = Math.max(1, Math.ceil(Math.sqrt(target)));
@@ -22,5 +22,11 @@ export function planEvenPlacements({ count, random, x0, z0, size, isValid, maxAt
   for (let attempt = 0; placed.length < target && attempt < limit; attempt++) {
     tryPoint(x0 + random() * size, z0 + random() * size);
   }
-  return placed;
+  const variants = Math.max(1, Math.floor(variantCount));
+  const assignments = Array.from({ length: placed.length }, (_, i) => i % variants);
+  for (let i = assignments.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [assignments[i], assignments[j]] = [assignments[j], assignments[i]];
+  }
+  return placed.map((point, i) => ({ ...point, variantIndex: assignments[i] }));
 }
