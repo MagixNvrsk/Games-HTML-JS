@@ -30,6 +30,8 @@ jobs:
         run: node --test versions/final/tests/geometry.test.mjs
       - name: Test world chunk layout
         run: node --test versions/final/tests/chunks.test.mjs
+      - name: Test road geometry
+        run: node --test versions/final/tests/road-geometry.test.mjs
       - name: Test WebGL program factory
         run: node --test versions/final/tests/webgl-program.test.mjs
       - name: Test WebGL buffer factory
