@@ -430,3 +430,9 @@
 ## Проверка устройств
 
 Матрица ручных испытаний desktop/TV/phone/tablet, графических backend, split-screen, двух геймпадов и multi-touch находится в [DEVICE_TEST_MATRIX.md](DEVICE_TEST_MATRIX.md). Автоматический regression suite не заменяет эти испытания.
+
+
+### Импорт моделей GLB — текущий статус
+В редактор добавлена команда «Проверить GLB (Three.js)». Используется отдельный lazy-loaded локальный bundle на Three.js 0.187.0 + GLTFLoader; CDN и runtime-загрузка не используются. Поддерживаемый начальный профиль — статические mesh с позициями/нормалями и однотонными материалами; внешние ресурсы, текстуры, обязательные extensions, skinning, instancing, morph targets и несколько материалов на mesh отклоняются.
+
+Пока это режим проверки и преобразования геометрии: размещение GLB на карте, сохранение asset descriptor, экспорт уровня и отображение в игровом runtime ещё не подключены. Сборка bundle выполняется GitHub Actions job-ом и создаёт `vendor/tank-arena-gltf-importer.js` и lockfile.
