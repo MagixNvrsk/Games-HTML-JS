@@ -2,6 +2,7 @@ import { TAU, clamp, mix, smooth, angDiff, rng } from './core/math.js';
 import { createTerrainNoise } from './world/terrain-noise.js';
 import { nearestRoad, riverZ } from './world/terrain-geometry.js';
 import { createTerrainBase } from './world/terrain-height-base.js';
+import { createTerrainSurface } from './world/terrain-surface.js';
 
 (() => {
 'use strict';
@@ -385,15 +386,16 @@ const sfx={step:()=>hiss(.07,.045,900+Math.random()*700),pick:()=>[523,659,784,1
 
 /* ============ РЕЛЬЕФ ============ */
 const { edgeK, rawHeight } = createTerrainBase({ getBiome: () => biome, biomes: BIOMES, noise });
-function height(x,z){
- let h=rawHeight(x,z);
- const rd=nearestRoad(x,z,roads);if(rd.d<rd.w/2+6)h=mix(h,rd.y,1-smooth(rd.w/2,rd.w/2+6,rd.d));
- for(const p of pads){const dx=x-p.x,dz=z-p.z,r=p.radius+8;if(dx>r||dx<-r||dz>r||dz<-r)continue;const d=Math.hypot(dx,dz);if(d<r)h=mix(h,p.y,1-smooth(p.radius,r,d))}
- const rv=Math.abs(z-riverZ(x));if(Math.abs(x)<177&&rv<13)h=mix(h,riverWater-1.4,1-smooth(3.8,13,rv));
- if(lakeP){const d=Math.hypot(x-lakeP.x,(z-lakeP.z)*1.15);if(d<15.5)h=mix(h,lakeP.y-2.5,1-smooth(10,15.5,d))}
- return h}
-function waterD(x,z){let d=Math.abs(x)<180?Math.abs(z-riverZ(x))-4.5:99;if(lakeP)d=Math.min(d,Math.hypot(x-lakeP.x,(z-lakeP.z)*1.15)-11.5);return d}
-function waterLevel(x,z){if(biome===4)return -1e9;if(Math.abs(x)<178&&Math.abs(z-riverZ(x))<7)return riverWater;if(lakeP&&Math.hypot(x-lakeP.x,(z-lakeP.z)*1.15)<13)return lakeP.y-.5;return -1e9}
+const { height, waterD, waterLevel } = createTerrainSurface({
+ getBiome: () => biome,
+ getRoads: () => roads,
+ getPads: () => pads,
+ getLake: () => lakeP,
+ getRiverWater: () => riverWater,
+ rawHeight,
+ nearestRoad,
+ riverZ
+});
 function addPad(type,x,z,radius,name){const p={type,x,z,radius,name,y:rawHeight(x,z)};pads.push(p);pois.push(p);return p}
 function road(a,b,w){roads.push({a:{x:a.x,z:a.z,y:a.y},b:{x:b.x,z:b.z,y:b.y},w})}
 function mainY(z){for(const r of roads)if(r.w===5.7&&z<=Math.max(r.a.z,r.b.z)&&z>=Math.min(r.a.z,r.b.z))return mix(r.a.y,r.b.y,(z-r.a.z)/(r.b.z-r.a.z));return rawHeight(0,z)}
