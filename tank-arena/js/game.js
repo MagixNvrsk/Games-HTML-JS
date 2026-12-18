@@ -1552,14 +1552,14 @@ function makeMapBase(){
 function rounded(g,x,y,w,h,r){
   g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()
 }
-function drawMap(g,big=false){
-  let side=g.canvas.width;
+function drawMap(g,big=false,player=primaryPlayerContext){
+  let side=g.canvas.width,tank=player?.tank||me;
   g.save();g.setTransform(side/512,0,0,side/512,0,0);
   g.drawImage(mapBase,0,0,512,512);
   const at=t=>[(t.x+HALF)/(HALF*2)*512,(t.z+HALF)/(HALF*2)*512];
-  const [px,pz]=at(me);
-  if(me.alive){
-    g.save();g.translate(px,pz);g.rotate(me.gun);
+  const [px,pz]=at(tank);
+  if(tank.alive){
+    g.save();g.translate(px,pz);g.rotate(tank.gun);
     const vision=194*60/HALF;
     let cone=g.createRadialGradient(0,0,3,0,0,vision);
     cone.addColorStop(0,"#fff8bc9f");cone.addColorStop(.64,"#fff9cf39");cone.addColorStop(1,"#ffffff00");
@@ -1570,7 +1570,7 @@ function drawMap(g,big=false){
   }
   g.textAlign="center";g.textBaseline="middle";
   for(let t of tanks){
-    if(t===me||!t.alive)continue;
+    if(t===tank||!t.alive)continue;
     let [x,z]=at(t);x=clamp(x,13,499);z=clamp(z,13,499);
     g.save();g.translate(x,z);g.lineJoin="round";g.shadowColor="#0a172acc";g.shadowBlur=5;g.shadowOffsetY=2;
     g.fillStyle=t.team?"#ff4144":"#1989ff";g.strokeStyle="white";g.lineWidth=3.5;
@@ -1590,12 +1590,12 @@ function drawMap(g,big=false){
       g.strokeText(t.name,x,yy);g.fillText(t.name,x,yy)
     }
   }
-  g.save();g.translate(clamp(px,14,498),clamp(pz,14,498));g.rotate(me.gun);g.lineJoin="round";
+  g.save();g.translate(clamp(px,14,498),clamp(pz,14,498));g.rotate(tank.gun);g.lineJoin="round";
   g.fillStyle="#0a213c55";g.beginPath();g.arc(0,0,22,0,TAU);g.fill();
   g.strokeStyle="#ffdf7799";g.lineWidth=2.2;g.stroke();
   g.beginPath();g.moveTo(0,-20);g.lineTo(15,15);g.lineTo(0,8);g.lineTo(-15,15);g.closePath();
   g.strokeStyle="#172732";g.lineWidth=8;g.stroke();
-  g.fillStyle=me.alive?"#ffcf28":"#788c99";g.fill();g.strokeStyle="#fff";g.lineWidth=3.4;g.stroke();
+  g.fillStyle=tank.alive?"#ffcf28":"#788c99";g.fill();g.strokeStyle="#fff";g.lineWidth=3.4;g.stroke();
   g.restore();
   g.fillStyle="#10202dc4";rounded(g,235,4,42,36,8);g.fill();
   g.fillStyle="#fff";g.font="bold 24px Arial";g.textAlign="center";g.fillText("С",256,23);
@@ -2029,12 +2029,12 @@ function attachPlayerHUD(player){
     return player.hud.elements;
   }
   const root=document.createElement("section");root.className="playerHudLayer playerHudSlot"+player.slot;root.dataset.playerHud=String(player.slot);root.setAttribute("aria-label","Интерфейс игрока "+player.slot);
-  root.innerHTML='<div class="playerStatus glass"><div class="statusTop"><svg class="icon playerShield"><use href="#i-shield"/></svg><span data-hud="hp">100</span><span class="hpBase" data-hud="hpMax">/ 100</span><div class="velocity"><svg class="icon"><use href="#i-speed"/></svg><span data-hud="speed">0</span>км/ч</div></div><div class="playerHealthBar" data-hud="healthBar"></div></div><div class="playerCombatInfo glass"><div><svg class="icon"><use href="#i-aim"/></svg><span data-hud="kills">0</span></div><i class="sep"></i><div><svg class="icon playerReloadIcon"><use href="#i-reload"/></svg><span data-hud="reload">ГОТОВ</span></div></div><div class="playerNotice" data-hud="notice" role="status"></div><div class="playerRespawn glass" data-hud="respawn" hidden><strong>ТАНК ПОДБИТ</strong><span>Возрождение через <b data-hud="respawnTime">3</b> с</span></div>';
+  root.innerHTML='<div class="playerStatus glass"><div class="statusTop"><svg class="icon playerShield"><use href="#i-shield"/></svg><span data-hud="hp">100</span><span class="hpBase" data-hud="hpMax">/ 100</span><div class="velocity"><svg class="icon"><use href="#i-speed"/></svg><span data-hud="speed">0</span>км/ч</div></div><div class="playerHealthBar" data-hud="healthBar"></div></div><div class="playerCombatInfo glass"><div><svg class="icon"><use href="#i-aim"/></svg><span data-hud="kills">0</span></div><i class="sep"></i><div><svg class="icon playerReloadIcon"><use href="#i-reload"/></svg><span data-hud="reload">ГОТОВ</span></div></div><div class="playerNotice" data-hud="notice" role="status"></div><div class="playerRespawn glass" data-hud="respawn" hidden><strong>ТАНК ПОДБИТ</strong><span>Возрождение через <b data-hud="respawnTime">3</b> с</span></div><div class="playerMiniFrame glass"><div class="mapWindow"><canvas data-hud="minimap" width="512" height="512"></canvas></div><div class="mapLegend"><span><i class="lg me"></i>P2</span><span><i class="lg"></i>Союзники</span><span><i class="lg foe"></i>Враги</span></div></div>';
   $("ui").append(root);
   const find=key=>root.querySelector('[data-hud="'+key+'"]'),bars=[];
   const healthBar=find("healthBar");
   for(let i=0;i<10;i++){const segment=document.createElement("span"),fill=document.createElement("i");segment.className="hpSegment";segment.append(fill);healthBar.append(segment);bars.push(fill)}
-  player.hud.root=root;player.hud.elements={status:root.querySelector(".playerStatus"),hpValue:find("hp"),hpMax:find("hpMax"),speed:find("speed"),healthBars:bars,combatInfo:root.querySelector(".playerCombatInfo"),killCount:find("kills"),reloadText:find("reload"),reloadIcon:root.querySelector(".playerReloadIcon"),notice:find("notice"),respawn:find("respawn"),respawnTime:find("respawnTime")};
+  player.hud.root=root;player.hud.elements={status:root.querySelector(".playerStatus"),hpValue:find("hp"),hpMax:find("hpMax"),speed:find("speed"),healthBars:bars,combatInfo:root.querySelector(".playerCombatInfo"),killCount:find("kills"),reloadText:find("reload"),reloadIcon:root.querySelector(".playerReloadIcon"),notice:find("notice"),respawn:find("respawn"),respawnTime:find("respawnTime"),minimap:find("minimap")};
   return player.hud.elements;
 }
 function actor(id,name,team,x,z,body,gun){
@@ -4020,7 +4020,11 @@ function loop(stamp){
     }
     aimTarget=getAimTarget();
     renderWorld(stamp);drawEffects();updateHUD();updateMotor();
-    if(stamp-lastMap>42||state==="menu"){drawMap(miniCtx);lastMap=stamp}
+    if(stamp-lastMap>42||state==="menu"){
+      drawMap(miniCtx,false,primaryPlayerContext);
+      for(const player of playerContexts)if(player.slot!==1&&player.hud.elements?.minimap)drawMap(player.hud.elements.minimap.getContext("2d"),false,player);
+      lastMap=stamp
+    }
   }catch(error){showRuntimeFailure(error)}
 }
 loop(performance.now());
