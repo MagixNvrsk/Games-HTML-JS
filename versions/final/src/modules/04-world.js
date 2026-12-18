@@ -473,7 +473,7 @@ function buildHouse(p,farm=false){
  column(x,y+2.8,z,.15,.05,.84,0x62442a,6);blob(x,y+2.76,z,.22,.21,.22,0x1ffd16e);
  addBox(x,front,2.45,.3,()=>!q.open);
  actors.push(()=>drawMesh(meshes.door,x-1.18,y+.12,front,q.rot));
- const door=settlement.house.entrance;
+ const door=farm?settlement.farm.entrance:settlement.house.entrance;
  action(door,2.55,()=>!q.open&&farm&&!lights()?'Ферма закрыта: нужен огонёк':q.open?'Закрыть дверь':'Открыть дверь',()=>{
   if(farm&&!lights()){toast('Замок фермы откликается только на свет. Найдите один фонарик.');return}
   if(q.open&&abs(player.z-front)<.63&&abs(player.x-x)<1.52){toast('Отойдите от дверного проёма.');return}
