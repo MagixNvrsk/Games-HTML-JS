@@ -81,48 +81,11 @@ function batch(x,z,detail=false){
 }
 function tri(a,b,c,col,k=1,wind=false){appendTriangleVertices(pile,a,b,c,col,k,wind)}
 function quad(a,b,c,d,col,k=1){appendQuadVertices(pile,a,b,c,d,col,k)}
-function block(x,y,z,w,h,d,col,angle=0,roll=0){
- let a=w*.5,b=h*.5,c=d*.5,ca=cos(angle),sa=sin(angle),cr=cos(roll),sr=sin(roll);
- function v(i,j,k){const u=i*cr-j*sr;return [x+u*ca+k*sa,y+i*sr+j*cr,z+k*ca-u*sa]}
- let A=v(-a,-b,-c),B=v(a,-b,-c),C=v(a,b,-c),D=v(-a,b,-c),E=v(-a,-b,c),F=v(a,-b,c),G=v(a,b,c),H=v(-a,b,c);
- quad(A,B,C,D,col,.82);quad(E,F,G,H,col,.98);quad(A,E,H,D,col,1.02);quad(B,F,G,C,col,.74);quad(D,C,G,H,col,1.12);quad(A,B,F,E,col,.64);
-}
-function column(x,y,z,rb,rt,h,col,n=10,start=0){
- for(let i=0;i<n;i++){
-  let a=start+i*TAU/n,b=start+(i+1)*TAU/n;
-  let p=[x+cos(a)*rb,y,z+sin(a)*rb],q=[x+cos(b)*rb,y,z+sin(b)*rb],u=[x+cos(a)*rt,y+h,z+sin(a)*rt],v=[x+cos(b)*rt,y+h,z+sin(b)*rt];
-  let k=.88+.18*sin(a-b*.02)-.13*cos(a);
-  if(rt)quad(p,q,v,u,col,k);else tri(p,q,u,col,k);
-  if(rt)tri([x,y+h,z],u,v,col,1.12);
-  if(rb)tri([x,y,z],q,p,col,.68);
- }
-}
-function blob(x,y,z,w,h,d,col,n=7,tilt=0){
- let top=[x+tilt,y+h,z],bottom=[x,y-h,z];
- for(let i=0;i<n;i++){
-  let a=i*TAU/n,b=(i+1)*TAU/n;
-  let va=[x+cos(a)*w,y,z+sin(a)*d],vb=[x+cos(b)*w,y,z+sin(b)*d];
-  let ua=[x+cos(a+.18)*w*.72+tilt*.5,y+h*.64,z+sin(a+.18)*d*.72],ub=[x+cos(b+.18)*w*.72+tilt*.5,y+h*.64,z+sin(b+.18)*d*.72];
-  let k=.92+.1*sin(a)-.12*cos(a);
-  tri(bottom,va,vb,col,k*.77);quad(va,vb,ub,ua,col,k);tri(top,ua,ub,col,k*1.13);
- }
-}
-function beam(a,b,r,c){
- let x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],len=hypot(x,y,z)||.01;
- x/=len;y/=len;z/=len;
- let u=hypot(x,z),v=u<.001?[1,0,0]:[-z/u,0,x/u];
- let w=[y*v[2]-z*v[1],z*v[0]-x*v[2],x*v[1]-y*v[0]];
- const p=(o,i,j)=>[o[0]+(v[0]*i+w[0]*j)*r,o[1]+(v[1]*i+w[1]*j)*r,o[2]+(v[2]*i+w[2]*j)*r];
- const aa=[p(a,1,1),p(a,-1,1),p(a,-1,-1),p(a,1,-1)],bb=[p(b,1,1),p(b,-1,1),p(b,-1,-1),p(b,1,-1)];
- for(let i=0;i<4;i++)quad(aa[i],aa[(i+1)%4],bb[(i+1)%4],bb[i],c,.8+i*.085);
- quad(...aa,c,.77);quad(...bb,c,1.05);
-}
-function disk(x,y,z,r,c,rz=r,n=14){
- for(let i=0;i<n;i++){
-  let a=i*TAU/n,b=(i+1)*TAU/n;
-  tri([x,y,z],[x+cos(a)*r,y,z+sin(a)*rz],[x+cos(b)*r,y,z+sin(b)*rz],c);
- }
-}
+function block(x,y,z,w,h,d,col,angle=0,roll=0){appendBlockVertices(pile,x,y,z,w,h,d,col,angle,roll)}
+function column(x,y,z,rb,rt,h,col,n=10,start=0){appendColumnVertices(pile,x,y,z,rb,rt,h,col,n,start)}
+function blob(x,y,z,w,h,d,col,n=7,tilt=0){appendBlobVertices(pile,x,y,z,w,h,d,col,n,tilt)}
+function beam(a,b,r,c){appendBeamVertices(pile,a,b,r,c)}
+function disk(x,y,z,r,c,rz=r,n=14){appendDiskVertices(pile,x,y,z,r,c,rz,n)}
 function project(x,y,z){
  const a=x-camera.x,b=y-camera.y,c=z-camera.z;
  let d=a*camera.v[0]+b*camera.v[1]+c*camera.v[2];
