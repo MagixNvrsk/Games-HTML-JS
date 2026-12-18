@@ -69,3 +69,16 @@ test("each local player receives a minimap centered on their own tank", () => {
   assert.match(css, /body\.local-duel #miniFrame\{display:flex;right:calc\(50% \+ var\(--edge\)\)/);
   assert.match(css, /\.playerMiniFrame\{position:absolute;right:var\(--edge\);bottom:var\(--edge\)/);
 });
+
+
+test("P2 receives independent touch controls routed into its own input context", () => {
+  assert.match(game, /function attachSecondaryTouchControls\(player,root\)/);
+  assert.match(game, /if\(player\.slot===2\)attachSecondaryTouchControls\(player,root\)/);
+  assert.match(game, /input\.move\.x=abs\(x\/radius\)>.08\?x\/radius:0/);
+  assert.match(game, /input\.fire\.held=true;input\.fire\.queued=\.16/);
+  assert.match(game, /turnPlayerLook\(player,e\.clientX-lastFire\.x,e\.clientY-lastFire\.y,1\.4\)/);
+  assert.match(css, /body\.local-duel\.touch\.playing \.playerTouchControls\{display:block\}/);
+  assert.match(css, /\.playerJoystick\{left:calc\(50% \+ var\(--edge\)\)/);
+  assert.match(css, /\.playerFireButton\{right:var\(--edge\);bottom:var\(--edge\)/);
+  assert.match(css, /\.playerAimPad\{position:absolute;left:50%/);
+});
