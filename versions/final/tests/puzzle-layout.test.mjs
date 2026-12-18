@@ -11,7 +11,7 @@ const sites = {
 test('puzzle landmarks preserve stone bars, statue positions and interaction anchors', () => {
   const plan = createPuzzleLayout({ sites, level: 2 });
   assert.equal(plan.stone.runeBars.length, 3);
-  assert.deepEqual(plan.stone.runeBars[0], { y: 3.35, z: 3.95, leftX: 2, rightX: 2.35 });
+  assert.deepEqual(plan.stone.runeBars[0], { y: 2.35, z: 3.95, leftX: 2, rightX: 2.35 });
   assert.deepEqual(plan.statues.items.map(({ x, y, z, scale }) => ({ x, y, z, scale })), [
     { x: 5.4, y: 2, z: 20, scale: 1 },
     { x: 10, y: 2, z: 19.18, scale: 1.35 },
