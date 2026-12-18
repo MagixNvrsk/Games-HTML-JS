@@ -32,7 +32,7 @@ export function createPuzzleLayout({ sites, level }) {
     }
   } else {
     for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
-      gearTiles.push({ x: gear.x + j * .67, y: gear.y + 2.43 + k * .62, colorIndex: j + k });
+      gearTiles.push({ x: gear.x + j * .67, y: gear.y + 2.43 + k * .62, z: gear.z, colorIndex: j + k });
     }
   }
   return {
