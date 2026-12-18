@@ -10,18 +10,15 @@ test("keyboard events route to the correct independent player input contexts", (
   const end = game.indexOf("\nlet aimTarget=", start);
   assert.ok(start >= 0 && end > start, "local keyboard routing helpers must exist");
   const source = game.slice(start, end);
-  const api = new Function(
-    source + ";return {playerKeyCode,routePlayerKey};"
-  )();
   const first = { slot: 1, input: { keys: Object.create(null) } };
   const second = { slot: 2, input: { keys: Object.create(null) } };
   const primary = first;
   const playerContexts = [first, second];
-  const routePlayerKey = new Function(
+  const api = new Function(
     "primaryPlayerContext", "playerContexts",
-    source.slice(source.indexOf("function routePlayerKey(")) +
-    ";return routePlayerKey;"
+    source + ";return {playerKeyCode,routePlayerKey};"
   )(primary, playerContexts);
+  const routePlayerKey = api.routePlayerKey;
 
   routePlayerKey("KeyW", true);
   routePlayerKey("ArrowUp", true);
