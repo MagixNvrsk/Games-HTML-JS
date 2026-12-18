@@ -1974,7 +1974,7 @@ function updateMotor(){
   motor.frequency.setTargetAtTime(43+v*37,now,.12)
 }
 /* Состояние матча. */
-let state="menu",started=false,mode=2,opticActive=false,cameraLookActive=false,cameraYawOffset=0,cameraPitchOffset=0,remaining=ROUND,scores=[0,0],me,tanks=[],shots=[],particles=[],floaters=[],selectedTankClass="medium";
+let state="menu",started=false,mode=2,opticActive=false,cameraLookActive=false,cameraYawOffset=0,cameraPitchOffset=0,remaining=ROUND,scores=[0,0],me,tanks=[],shots=[],particles=[],selectedTankClass="medium";
 let worldTime=0,realTime=0,look=0,shake=0,hurt=0,hurtAngle=0,hitMarker=0,killMarker=0,flash=0,shadowDirty=true;
 let mobile=matchMedia("(pointer:coarse)").matches;
 let playerContexts=[],primaryPlayerContext=null;
@@ -1986,7 +1986,7 @@ let pointer={x:W/2,y:H*.32,valid:false},drags=new Map(),stickID=null,fireID=null
    На этом шаге к нему привязан существующий одиночный ввод; второй контекст
    можно создать без разделения/перезаписи первого. */
 function createPlayerContext(tank,slot=1){
-  return {slot,tank,input:{keys:Object.create(null),move:{x:0,y:0},gamepadMove:{x:0,y:0},gamepadLook:{x:0,y:0},pointer:{x:W/2,y:H*.32,valid:false},fire:{mouseDown:false,held:false,queued:0,gamepad:false}},camera:{look:0,yawOffset:0,pitchOffset:0,independent:false},hud:{visible:true,flash:0,shake:0,hitMarker:0,killMarker:0,hurt:0,hurtAngle:0,notice:"",noticeUntil:0}};
+  return {slot,tank,input:{keys:Object.create(null),move:{x:0,y:0},gamepadMove:{x:0,y:0},gamepadLook:{x:0,y:0},pointer:{x:W/2,y:H*.32,valid:false},fire:{mouseDown:false,held:false,queued:0,gamepad:false}},camera:{look:0,yawOffset:0,pitchOffset:0,independent:false},floaters:[],hud:{visible:true,flash:0,shake:0,hitMarker:0,killMarker:0,hurt:0,hurtAngle:0,notice:"",noticeUntil:0}};
 }
 function bindPrimaryPlayerContext(player){
   if(!player)return;
@@ -2030,7 +2030,7 @@ function actor(id,name,team,x,z,body,gun){
 }
 function resetMatch(){
   scores=[0,0];remaining=ROUND;worldTime=0;look=0;cameraLookActive=false;cameraYawOffset=0;cameraPitchOffset=0;shake=hurt=hitMarker=killMarker=flash=0;
-  shots=[];particles=[];floaters=[];feed=[];$("feed").replaceChildren();noticeUntil=0;$("notice").classList.remove("show");
+  shots=[];particles=[];feed=[];$("feed").replaceChildren();noticeUntil=0;$("notice").classList.remove("show");
   tanks=[
     actor(0,"Вы",0,0,42,0,0),
     actor(1,"Беркут",0,-6.55,27.1,.43,.48),
@@ -2200,7 +2200,7 @@ function hitTank(t,by,amount,shotX=0,shotZ=0,impact={}){
   if(by===me){
     hitMarker=.25;
     const markerText=result.kind==="ricochet"?"РИКОШЕТ":result.kind==="non-penetration"?"НЕ ПРОБИЛ":result.module==="ammo"?"БОЕКОМПЛЕКТ":result.critical?"КРИТ!":"ПРОБИТИЕ";
-    floaters.push({x:t.x,z:t.z,y:3.7,age:0,life:1.05,text:markerText+(dealt>0?" −"+Math.round(dealt):"")})
+    attackerPlayer?.floaters.push({x:t.x,z:t.z,y:3.7,age:0,life:1.05,text:markerText+(dealt>0?" −"+Math.round(dealt):"")})
   }
   if(t.hp<=0){
     t.hp=0;t.alive=false;t.dead=3.6;t.deaths++;t.speed=0;by.kills++;scores[by.team]++;scorePop(by.team);addFeed(by,t);
@@ -2872,8 +2872,8 @@ function simulate(dt){
     else{p.vx*=1-dt*1.9;p.vz*=1-dt*1.9}
     if(p.y<.01)p.y=.01
   }
-  for(let i=floaters.length-1;i>=0;i--){
-    floaters[i].age+=dt;floaters[i].y+=dt*1.5;if(floaters[i].age>floaters[i].life)floaters.splice(i,1)
+  for(const player of playerContexts)for(let i=player.floaters.length-1;i>=0;i--){
+    const floater=player.floaters[i];floater.age+=dt;floater.y+=dt*1.5;if(floater.age>floater.life)player.floaters.splice(i,1)
   }
   for(let i=feed.length-1;i>=0;i--)if(feed[i].time<worldTime){feed[i].item.remove();feed.splice(i,1)}
 }
@@ -3097,7 +3097,7 @@ function drawEffects(player=primaryPlayerContext,viewport=null){
   }
   const sorted=tanks.slice().sort((a,b)=>hypot(b.x-tank.x,b.z-tank.z)-hypot(a.x-tank.x,a.z-tank.z));
   for(let t of sorted)drawMarker(t,player);
-  for(let f of floaters){
+  for(let f of player?.floaters||[]){
     let p=project(f.x,f.y,f.z);if(!p)continue;
     ctx.save();ctx.globalAlpha=1-Math.pow(f.age/f.life,2);
     shadowText(ctx,f.text,p.x+26*uiScale,p.y-(30+f.age*39)*uiScale,"#ffdc55",22*uiScale,900);
