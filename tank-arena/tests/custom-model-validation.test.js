@@ -98,7 +98,7 @@ test("GLB vertex schema v2 rejects malformed arrays, zero normals and invalid co
  assert.throws(()=>api().validate({schemaVersion:2,meshes:[]}),/непустой массив meshes/);
  assert.throws(()=>api().validate({schemaVersion:2,meshes:[{vertices:[0,1,2]}]}),/9 чисел на вершину/);
  const zeroNormal={schemaVersion:2,meshes:[{vertices:[0,0,0,0,0,0,1,1,1,1,0,0,0,1,0,1,1,1,0,1,0,0,1,0,1,1,1]}]};
- assert.throws(()=>api().validate(zeroNormal),/нормаль/);
+ assert.throws(()=>api().validate(zeroNormal),/Нормаль/);
  const badColor={schemaVersion:2,meshes:[{vertices:[0,0,0,0,1,0,2,0,0,1,0,0,0,1,0,1,0,0,0,1,0,0,1,0,1,0,0]}]};
  assert.throws(()=>api().validate(badColor),/Цвет вершины/);
 });
