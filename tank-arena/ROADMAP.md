@@ -1283,7 +1283,7 @@ GitHub Pages run 50060832252 — success.
 - [x] Добавлены GLTFLoader entry, GLB 2 container validator и адаптер геометрии.
 - [x] Добавлена lazy загрузка локального bundle из редактора; CDN не используется.
 - [x] Созданы `package-lock.json`, `vendor/tank-arena-gltf-importer.js` (395.3 KB), `vendor/THREE-LICENSE.txt` и `THIRD_PARTY_NOTICES.md`.
-- [x] Regression #552: 245/245 тестов, 0 failures; интеграционный тест разбирает синтетический GLB через локальный GLTFLoader.
+- [x] Regression #558: 246/246 тестов, 0 failures; интеграционный тест разбирает синтетический GLB через локальный GLTFLoader.
 - [x] Сборочный job успешно проверяет bundle и сохраняет его в репозитории.
 
 Статус: локальный importer bundle готов. Первый инспектор расширен до размещения и runtime schema v2 в следующем подпункте 4.3.3.
@@ -1295,7 +1295,7 @@ GitHub Pages run 50060832252 — success.
 - [x] Игровой runtime и standalone renderer выводят v2 geometry через текущий Mesh backend; добавлен bounds AABB collider.
 - [x] Сохранена обратная совместимость со schema v1 JSON boxes.
 - [x] Документация `MODEL_FORMAT.md`.
-- [x] Regression #552: 245/245 tests; integration smoke test подтвердил парсинг встроенного GLB через локальный GLTFLoader.
+- [x] Regression #558: 246/246 tests; integration smoke test подтвердил парсинг встроенного GLB через локальный GLTFLoader.
 - [ ] Проверить Blender-exported модель визуально на браузере, WebGL/software fallback и физическую коллизию.
 - [ ] Перейти к отдельным binary assets, если лимита/размера JS level exports станет недостаточно.
 
