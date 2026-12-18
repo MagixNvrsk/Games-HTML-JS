@@ -434,7 +434,7 @@ function createChunk(cx,cz){
  const seed=(levelSeed^Math.imul(cx,73856093)^Math.imul(cz,19349663))>>>0;
  const stream=salt=>rng((seed^salt)>>>0);
  const free=(x,z,k)=>{for(const p of pads)if(Math.hypot(x-p.x,z-p.z)<p.radius+k)return false;for(const p of keepOut)if(Math.hypot(x-p.x,z-p.z)<p.r+k)return false;return nearestRoad(x,z,roads).d>k+2.7};
- const scatter=(count,random,valid,variantCount=1)=>planEvenPlacements({count,random,x0:X0,z0:Z0,size:CHUNK,isValid:valid,variantCount});
+ const scatter=(count,random,valid,variantCount=1)=>{const side=Math.max(1,Math.ceil(Math.sqrt(Math.max(0,count))));return planEvenPlacements({count,random,x0:X0,z0:Z0,size:CHUNK,isValid:valid,minDistance:(CHUNK/side)*.18,variantCount})};
  // Деревья: равномерная первая раскладка, затем добивание до целевого числа.
  {const r=stream(0x13579bdf),treeTypes=trees[biome].length,points=scatter(Math.round(B.density*Q),r,(x,z)=>free(x,z,2.5)&&waterD(x,z)>=3,treeTypes);
   for(const {x,z,variantIndex} of points){const y=height(x,z),s=.8+r()*.7,T=trees[biome][variantIndex];
