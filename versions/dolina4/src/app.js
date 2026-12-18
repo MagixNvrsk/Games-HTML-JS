@@ -1,4 +1,5 @@
 import { TAU, clamp, mix, smooth, angDiff, rng } from './core/math.js';
+import { createTerrainNoise } from './world/terrain-noise.js';
 
 (() => {
 'use strict';
@@ -13,9 +14,10 @@ document.body.classList.toggle('touch-mode',mobile);
 
 function randomSeed(){try{return crypto.getRandomValues(new Uint32Array(1))[0]}catch(e){return (Date.now()^Math.random()*4294967296)>>>0}}
 let worldSeed=randomSeed(),levelSeed=0,level=0,random=rng(1),biome=0;
-function hash(x,z,s=0){let n=Math.imul(x|0,374761393)^Math.imul(z|0,668265263)^levelSeed^Math.imul(s|0,974711);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295}
-function noise(x,z){let ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;fx=fx*fx*(3-2*fx);fz=fz*fz*(3-2*fz);return mix(mix(hash(ix,iz),hash(ix+1,iz),fx),mix(hash(ix,iz+1),hash(ix+1,iz+1),fx),fz)}
-function fbm(x,z){return noise(x,z)*.55+noise(x*2.13+31,z*2.13-12)*.27+noise(x*4.7-20,z*4.7+7)*.18}
+const { hash, noise, fbm } = createTerrainNoise(() => levelSeed);
+
+
+
 
 /* ============ БИОМЫ И ДАННЫЕ ============ */
 const BIOMES=[
