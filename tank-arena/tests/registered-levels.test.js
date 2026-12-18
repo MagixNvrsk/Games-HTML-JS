@@ -34,3 +34,16 @@ test("level selector exists in the main menu and registry contains only safe loc
   assert.doesNotMatch(registry, /https?:\/\//);
   assert.match(registry, /levels\/[a-zA-Z0-9_-]+\.js/);
 });
+
+test("editor export prepares a safe level filename, registry entry and install instructions", () => {
+  const editor = read("editor.html");
+  assert.match(editor, /!\/\^\[a-zA-Z0-9_\\-\]\{1,48\}\$\//);
+  assert.match(editor, /id==='random'/);
+  assert.match(editor, /downloadText\(id\+'\.js',js,'text\/javascript'\)/);
+  assert.match(editor, /downloadText\(id\+'\.registry-entry\.txt',registryEntry/);
+  assert.match(editor, /downloadText\(id\+'\.INSTALL\.txt',instructions/);
+  assert.match(editor, /levels\/\+id\+'\.js'/);
+  assert.match(editor, /TANK_ARENA_LEVEL_FILES/);
+  assert.match(editor, /редактор не может сам записать файлы в GitHub/);
+  assert.match(editor, /setTimeout\(\(\)=>URL\.revokeObjectURL\(url\),1500\)/);
+});
