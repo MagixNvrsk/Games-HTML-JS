@@ -415,6 +415,7 @@ body.editor-preview #world:active{cursor:grabbing}
 /* Независимый DOM HUD второго локального участника. Он создаётся только при
    регистрации P2; до включения дуэли текущая одиночная раскладка не меняется. */
 .playerHudLayer{position:absolute;inset:0;z-index:4;pointer-events:none}
+.playerHudSlot2{contain:layout style}
 .playerStatus{position:absolute;right:var(--edge);bottom:var(--edge);width:clamp(190px,18vw,260px);padding:12px 14px;border-radius:13px;display:flex;flex-direction:column;gap:9px}
 .playerShield{color:var(--green);height:24px;width:24px;stroke-width:2.3}
 .playerStatus [data-hud="hp"]{font:900 25px/.95 var(--heavy);letter-spacing:-1.3px;font-variant-numeric:tabular-nums}
