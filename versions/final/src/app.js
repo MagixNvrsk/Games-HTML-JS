@@ -893,15 +893,7 @@ function road(a,b,w=3.3){
  const x=b.x-a.x,z=b.z-a.z;
  roads.push({a,b,x,z,len:x*x+z*z||1,w});
 }
-function roadData(x,z){
- let d=1e7,y=0,w=3;
- for(let q of roads){
-  let t=clamp(((x-q.a.x)*q.x+(z-q.a.z)*q.z)/q.len,0,1);
-  let dx=x-q.a.x-t*q.x,dz=z-q.a.z-t*q.z,dd=dx*dx+dz*dz;
-  if(dd<d){d=dd;y=mix(q.a.y,q.b.y,t);w=q.w}
- }
- return {d:Math.sqrt(d),y,w};
-}
+function roadData(x,z){return findRoadData(x,z,roads)}
 const riverZ=x=>-61+sin(x*.062)*3.5;
 function ground(x,z){
  let y=baseHeight(x,z),rd=roadData(x,z);
