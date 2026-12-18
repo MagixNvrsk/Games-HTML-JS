@@ -259,7 +259,7 @@ test("split-screen viewport conversion preserves shared physical pixel boundarie
 
 test("2D overlay render helpers consume an explicit player context", () => {
   assert.match(game, /function drawMarker\(t,player=primaryPlayerContext\)/);
-  assert.match(game, /function crosshair\(x,y,player=primaryPlayerContext\)/);
+  assert.match(game, /function crosshair\(x,y,player=primaryPlayerContext,viewport=null\)/);
   assert.match(game, /function drawEffects\(player=primaryPlayerContext,viewport=null\)/);
   const effects = game.slice(game.indexOf("function drawEffects(player=primaryPlayerContext"), game.indexOf("\nlet oldTimer"));
   assert.ok(effects.includes("drawMarker(t,player)"));
