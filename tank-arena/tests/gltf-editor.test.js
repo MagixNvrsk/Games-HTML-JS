@@ -19,8 +19,11 @@ test("Three.js importer is loaded lazily from the local bundle, never a CDN",()=
  assert.doesNotMatch(editor,/https?:\/\/(?:unpkg|cdn\.jsdelivr|cdnjs)\.com\/.*three/i);
 });
 
-test("editor clearly labels GLB as inspect-only until level runtime support is added",()=>{
- assert.match(editor,/Размещение на карте и экспорт GLB будут подключены следующим этапом/);
+test("GLB import validates vertex schema v2 and enables placement/export",()=>{
+ assert.match(editor,/maxVertices:20000/);
+ assert.match(editor,/schemaVersion:2,name:file\.name,meshes:g\.meshes/);
+ assert.match(editor,/modelLibrary\.push\(model\)/);
+ assert.match(editor,/Она войдёт в предпросмотр и экспорт уровня/);
 });
 
 test("all inline editor scripts are syntactically valid JavaScript",()=>{
