@@ -60,38 +60,41 @@ function buildTerrain(){
   tri(cell.a,cell.c,cell.b,cell.color,cell.lightA);
   tri(cell.b,cell.c,cell.d,cell.color,cell.lightB);
  }
- for(let i=0;i<42;i++){
-  let a=i*TAU/42,x=cos(a)*(133+R()*30),z=sin(a)*(133+R()*30),h=(level===2?25:12)+R()*40;
-  batch(x,z);let w=17+R()*21;
-  column(x,-4,z,w,w*.27,h*.78,blend(B[4],0x6b8494,.38),7,R());
-  column(x,h*.78-4,z,w*.27,0,h*.26,level===2||level===4||i%4===0?0xe7e8d9:blend(B[4],0xb0aea0,.4),7);
+ const decorations=createTerrainDecorationLayout({
+  level,random:R,lake,riverCenter:riverZ,bridgeY,palette:B,blend
+ });
+ for(const item of decorations.mountains){
+  const {x,z,height,width}=item;
+  batch(x,z);
+  column(x,-4,z,width,width*.27,height*.78,item.baseColor,7,item.rotation);
+  column(x,height*.78-4,z,width*.27,0,height*.26,item.capColor,7);
  }
  const wc=level===4?0x9bd5e3:level===11?0x5dbfc0:level===10?0x357aa4:0x42aab1;
- for(let x=-120;x<120;x+=3){
-  let z=riverZ(x),Z=riverZ(x+3);
+ for(const segment of decorations.river){
+  const {x,z,nextZ,light,marks}=segment;
   batch(x,z);
-  quad([x,.12,z-7],[x,.12,z+7],[x+3,.12,Z+7],[x+3,.12,Z-7],wc,.95+R()*.08);
-  for(let i=0;i<3;i++)block(x+R()*3,.143,z+(R()-.5)*8,.4+R()*1.9,.014,.045,0x9cddd5);
+  quad([x,.12,z-7],[x,.12,z+7],[x+3,.12,nextZ+7],[x+3,.12,nextZ-7],wc,light);
+  for(const mark of marks)block(mark.x,.143,mark.z,mark.width,.014,.045,0x9cddd5);
  }
  batch(lake.x,lake.z);
  disk(lake.x,.12,lake.z,lake.r+2,wc,(lake.r+2)/1.2,48);
- for(let j=0;j<115;j++){
-  let a=R()*TAU,r=R()*lake.r;
-  block(lake.x+cos(a)*r,.14,lake.z+sin(a)*r/1.2,.5+R()*2,.013,.045+R()*.08,0x9be0da);
+ for(const ripple of decorations.lakeRipples){
+  const {angle,radius,width,depth}=ripple;
+  block(lake.x+cos(angle)*radius,.14,lake.z+sin(angle)*radius/1.2,width,.013,.045+depth,0x9be0da);
  }
  for(let i=0;i<25;i++){
   let z=-73+i,y=bridgeY+.53*sin(i/24*PI);
   batch(0,z);block(0,y-.13,z,6.2,.26,1.05,i%2?0xcb9354:0xe0aa64);
   if(i%3===0){
-   for(let s of[-1,1]){
-    block(s*3,y+.55,z,.17,1.45,.17,0x865136);block(s*3,y+1.18,z,.25,.19,.25,0xf1bd6a);
-    if(i<24)beam([s*3,y+1.05,z],[s*3,bridgeY+.53*sin((i+3)/24*PI)+1.05,z+3],.07,0xad7546);
+   for(let side of[-1,1]){
+    block(side*3,y+.55,z,.17,1.45,.17,0x865136);block(side*3,y+1.18,z,.25,.19,.25,0xf1bd6a);
+    if(i<24)beam([side*3,y+1.05,z],[side*3,bridgeY+.53*sin((i+3)/24*PI)+1.05,z+3],.07,0xad7546);
    }
   }
  }
  addBox(-3.08,-61,.17,24);addBox(3.08,-61,.17,24);
- for(let i=0;i<(level===7?7:2);i++){
-  let x=lake.x+(R()-.5)*lake.r*1.3,z=lake.z+(R()-.5)*lake.r*.96;
+ for(const boat of decorations.boats){
+  const {x,z,i}=boat;
   batch(x,z);
   blob(x,.32,z,1.1,.48,2.25,0x8a4f32,7);
   block(x,.73,z,1.65,.15,2.65,0xe2b775);
