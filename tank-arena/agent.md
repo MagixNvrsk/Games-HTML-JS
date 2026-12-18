@@ -1191,3 +1191,5 @@
 - Regression run 50272571935: Success, 203/203 теста, 0 failures; включая тест cameraAimPoint и исправленную маршрутизацию клавиатуры.
 - Pages run 50272570662: build, report-build-status и deploy jobs завершились Success для HEAD 34afd2d.
 - Автоматическая проверка подтверждает вычисление X/Y/Z точки прицеливания из луча камеры; ручной запуск игры и физические устройства в этой сессии не проверялись.
+
+- Дополнительно изменён cache-busting идентификатор в js/bootstrap.js на camera-aim-fix-20261218-1: браузер должен запросить новый URL game.js вместо ошибочно закешированного release-procedural-maps-20261216-final2.
