@@ -92,12 +92,16 @@ jobs:
         run: node --test versions/dolina4/tests/terrain-noise.test.mjs
       - name: Test Dolina 4 terrain geometry
         run: node --test versions/dolina4/tests/terrain-geometry.test.mjs
+      - name: Test Dolina 4 base terrain height
+        run: node --test versions/dolina4/tests/terrain-height-base.test.mjs
       - name: Check Dolina 4 extracted JavaScript syntax
         run: node --check --input-type=module < versions/dolina4/src/app.js
       - name: Check Dolina 4 math module syntax
         run: node --check versions/dolina4/src/core/math.js
       - name: Check Dolina 4 terrain geometry module syntax
         run: node --check versions/dolina4/src/world/terrain-geometry.js
+      - name: Check Dolina 4 terrain height module syntax
+        run: node --check versions/dolina4/src/world/terrain-height-base.js
       - name: Verify Dolina 4 source entry references
         run: |
           grep -q 'href="styles.css"' versions/dolina4/index.html
