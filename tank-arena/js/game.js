@@ -3717,7 +3717,7 @@ function endMatch(){
   state="end";clearInput();exitLock();updateMotor();
   const win=scores[0]>scores[1],draw=scores[0]===scores[1];
   const title=draw?"НИЧЬЯ":win?"ПОБЕДА!":"ПОРАЖЕНИЕ";
-  $("overlay").hidden=false;$("panel").className="";
+  $("overlay").hidden=false;$("panel").className="resultPanel";
   $("panel").innerHTML=`<div class="eyebrow">МАТЧ ЗАВЕРШЁН</div>
     <h1>${title}</h1>
     <div class="resultScore"><span>${scores[0]}</span><small>:</small><span>${scores[1]}</span></div>
