@@ -17,4 +17,5 @@ test("Three.js importer is loaded lazily from the local bundle, never a CDN",()=
 test("editor clearly labels GLB as inspect-only until level runtime support is added",()=>{
  assert.match(editor,/Размещение на карте и экспорт GLB будут подключены следующим этапом/);
 });
-\n// The GLB editor entry remains intentionally inspect-only until runtime mesh serialization is implemented.\n
+
+// The GLB editor entry remains intentionally inspect-only until runtime mesh serialization is implemented.
