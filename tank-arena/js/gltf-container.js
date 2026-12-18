@@ -27,7 +27,8 @@
     if(binChunks>1)throw new Error("GLB содержит несколько BIN chunks; этот профиль не поддерживается");
     for(const item of [...(json.buffers||[]),...(json.images||[])])
       if(item.uri)throw new Error("Внешние URI запрещены: используйте самодостаточный GLB со встроенными ресурсами");
-    if((json.buffers||[]).some(b=>b.byteLength>0)&&binChunks!==1)throw new Error("GLB с бинарными данными должен содержать BIN chunk");\n    if((json.buffers||[]).length&&binChunks===1){const declared=json.buffers[0].byteLength;if(declared>binLength||binLength-declared>3)throw new Error("Размер BIN chunk не соответствует объявленной длине буфера");}
+    if((json.buffers||[]).some(b=>b.byteLength>0)&&binChunks!==1)throw new Error("GLB с бинарными данными должен содержать BIN chunk");
+    if((json.buffers||[]).length&&binChunks===1){const declared=json.buffers[0].byteLength;if(declared>binLength||binLength-declared>3)throw new Error("Размер BIN chunk не соответствует объявленной длине буфера");}
     return {json,byteLength:buffer.byteLength,binChunks,binLength};
   }
   root.TANK_ARENA_GLB_CONTAINER={inspect};
