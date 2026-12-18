@@ -1,0 +1,49 @@
+name: TANK ARENA local GLB importer build
+
+on:
+  push:
+    branches:
+      - refactor/tank-arena-modular
+    paths:
+      - "tank-arena/package.json"
+      - "tank-arena/js/gltf-importer-entry.js"
+      - "tank-arena/js/gltf-adapter.js"
+      - ".github/workflows/tank-arena-gltf-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-local-importer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: refactor/tank-arena-modular
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tank-arena/package-lock.json
+      - name: Install pinned dependencies
+        working-directory: tank-arena
+        run: npm install --no-audit --no-fund
+      - name: Build offline editor importer
+        working-directory: tank-arena
+        run: npm run build:gltf-importer
+      - name: Validate generated bundle
+        run: node --check tank-arena/vendor/tank-arena-gltf-importer.js
+      - name: Commit lockfile and local bundle
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tank-arena/package-lock.json tank-arena/vendor/tank-arena-gltf-importer.js
+          if git diff --cached --quiet; then
+            echo "No generated changes"
+          else
+            git commit -m "Build local Three.js GLB importer bundle"
+            git push origin HEAD:refactor/tank-arena-modular
+          fi
