@@ -1998,7 +1998,28 @@ function renderCustomModel(entry){
  if(!api||typeof api.validate!=="function")throw new Error("Не загружен валидатор пользовательских моделей");
  const placement=api.validatePlacement(entry),model=api.validate(entry.model);
  const {x:x0,z:z0,scale:sc,height:sy,rotation}=placement;
- const mesh=new Mesh(),ang=rotation*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang),y0=terrainBaseAt(x0,z0)+(Number(entry.elevation)||0);
+ if(model.schemaVersion===2){
+ const yScale=sy/3,b=model.bounds,cxLocal=(b.minX+b.maxX)/2,czLocal=(b.minZ+b.maxZ)/2;
+ const cx=x0+(cxLocal*sc*c+czLocal*sc*s),cz=z0+(-cxLocal*sc*s+czLocal*sc*c);
+ const width=(b.maxX-b.minX)*sc,depth=(b.maxZ-b.minZ)*sc;
+ const colliderW=Math.abs(c)*width+Math.abs(s)*depth,colliderD=Math.abs(s)*width+Math.abs(c)*depth;
+ const colliderBase=y0+b.minY*yScale,colliderHeight=Math.max(.1,(b.maxY-b.minY)*yScale);
+ boxSolid(cx,cz,colliderW,colliderD,colliderHeight,colliderBase);
+ for(const part of model.meshes){
+  const v=part.vertices;
+  for(let i=0;i<v.length;i+=9){
+   const px=v[i],py=v[i+1],pz=v[i+2];
+   const nx=v[i+3]/sc,ny=v[i+4]/yScale,nz=v[i+5]/sc;
+   const wx=x0+(px*sc*c+pz*sc*s),wy=y0+py*yScale,wz=z0+(-px*sc*s+pz*sc*c);
+   let wnx=nx*c+nz*s,wny=ny,wnz=-nx*s+nz*c;
+   const nl=Math.hypot(wnx,wny,wnz)||1;wnx/=nl;wny/=nl;wnz/=nl;
+   props.a.push(wx,wy,wz,wnx,wny,wnz,v[i+6],v[i+7],v[i+8]);
+  }
+ }
+ mapObjects.push({type:"custom-model",x:x0,z:z0,r:model.radius*sc,w:width,d:depth,bounds:b});
+ return;
+}
+const mesh=new Mesh(),ang=rotation*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang),y0=terrainBaseAt(x0,z0)+(Number(entry.elevation)||0);
  for(const b of model.boxes){
   const color=typeof b.color==="number"?b.color:parseInt(b.color.slice(1),16);
   mesh.box(b.x,b.y,b.z,b.w,b.h,b.d,color);
