@@ -56,6 +56,22 @@ jobs:
         run: node --test versions/final/tests/webgl-context-lifecycle.test.mjs
       - name: Test WebGL renderer resource factory
         run: node --test versions/final/tests/webgl-renderer-resources.test.mjs
+      - name: Check legacy gamepad HTML scripts
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import { Script } from 'node:vm';
+          import assert from 'node:assert/strict';
+          for (const file of ['Долины рассвета4.html', 'Долины рассвета5.html']) {
+            const html = readFileSync(file, 'utf8');
+            const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+              .map(match => match[1]).filter(source => source.trim());
+            assert.ok(scripts.length, `No inline game script found in ${file}`);
+            new Script(scripts.at(-1), { filename: file });
+            assert.match(html, /function updateGamepad\\(dt\\)/);
+            assert.match(html, /activeGamepadIndex/);
+          }
+          NODE
       - name: Check build script syntax
         run: node --check versions/final/scripts/build.mjs
       - name: Check ES module syntax
