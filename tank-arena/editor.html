@@ -382,8 +382,9 @@ function exportLevel(){
  const js='/* Создано в TANK ARENA Level Editor */\nwindow.TANK_ARENA_LEVELS = window.TANK_ARENA_LEVELS || {};\nwindow.TANK_ARENA_LEVELS['+JSON.stringify(id)+'] = '+JSON.stringify(level,null,2)+';\n';
  const registryEntry='  { id: '+JSON.stringify(id)+', src: '+JSON.stringify('levels/'+id+'.js')+' },\n';
  if(!binaryFiles.length)delete level.modelAssets;
- const assetInstructions=binaryFiles.length?'\n5. Создайте папку tank-arena/assets/models/ (если её ещё нет) и скопируйте туда бинарные файлы: '+binaryFiles.map(f=>f.filename).join(', ')+'.\n':'';
- const instructions='TANK ARENA — установка пользовательской карты\n\n1. Скопируйте '+id+'.js в папку tank-arena/levels/.\n2. Откройте tank-arena/levels/registry.js.\n3. Внутри массива TANK_ARENA_LEVEL_FILES добавьте строку из файла '+id+'.registry-entry.txt перед закрывающей ];\n4. Опубликуйте изменения репозитория. Карта появится в списке уровней после обновления игры.\n'+assetInstructions+'\nФайл карты, бинарные assets и запись реестра подготовлены редактором. Для статического GitHub Pages редактор не может сам записать файлы в GitHub; требуется добавить их в репозиторий.\n';
+ const assetInstructions=binaryFiles.length?'4. Создайте папку tank-arena/assets/models/ (если её ещё нет) и скопируйте туда бинарные файлы: '+binaryFiles.map(f=>f.filename).join(', ')+'.\\n':'';
+ const publishInstruction=(binaryFiles.length?'5. ':'4. ')+'Опубликуйте изменения репозитория. Карта появится в списке уровней после обновления игры.\\n';
+ const instructions='TANK ARENA — установка пользовательской карты\\n\\n1. Скопируйте '+id+'.js в папку tank-arena/levels/.\\n2. Откройте tank-arena/levels/registry.js.\\n3. Внутри массива TANK_ARENA_LEVEL_FILES добавьте строку из файла '+id+'.registry-entry.txt перед закрывающей ];\\n'+assetInstructions+publishInstruction+'\\nФайл карты, бинарные assets и запись реестра подготовлены редактором. Для статического GitHub Pages редактор не может сам записать файлы в GitHub; требуется добавить их в репозиторий.\\n';
  downloadText(id+'.js',js,'text/javascript');
  binaryFiles.forEach(file=>downloadBinary(file.filename,file.buffer));
  downloadText(id+'.registry-entry.txt',registryEntry,'text/plain;charset=utf-8');
