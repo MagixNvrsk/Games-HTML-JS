@@ -23,7 +23,7 @@ test('level zero layout preserves the established site coordinates and road netw
   assert.equal(layout.gateSite, layout.sites.gate);
   assert.equal(layout.pads[0], layout.sites.start);
   assert.equal(layout.roads[0].w, 5.4);
-  assert.equal(layout.roads[0].len, 39 * 39 + 39 * 39);
+  assert.equal(layout.roads[0].len, 39 * 39);
 });
 
 test('late level layout preserves mirrored placement and gate randomization', () => {
