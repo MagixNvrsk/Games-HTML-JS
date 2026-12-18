@@ -3814,8 +3814,8 @@ function shadowText(g,text,x,y,col,size,weight=800){
   g.lineJoin="round";g.strokeStyle="#0b1c2ca8";g.lineWidth=Math.max(2.6,size*.22);
   g.strokeText(text,x,y);g.fillStyle=col;g.fillText(text,x,y)
 }
-function drawMarker(t,player=primaryPlayerContext,viewport=null){
-  const viewer=player?.tank||me,vp=normalizeViewport(viewport||camera?.viewport);
+function drawMarker(t,player=primaryPlayerContext){
+  const viewer=player?.tank||me,vp=normalizeViewport(camera?.viewport);
   if(!t.alive||t===viewer)return;
   let d=hypot(t.x-viewer.x,t.z-viewer.z);
   if(!camera.ortho&&(d>71||!clearLine({x:camera.e[0],z:camera.e[2]},t,0,3.12)))return;
@@ -3849,7 +3849,8 @@ function drawMarker(t,player=primaryPlayerContext,viewport=null){
   ctx.shadowBlur=0;ctx.shadowOffsetY=0;
   shadowText(ctx,label,x+8.7*scale,my+.5,"#fff",size);
   ctx.restore()
-}function crosshair(x,y,player=primaryPlayerContext,viewport=null){
+}
+function crosshair(x,y,player=primaryPlayerContext){
   const tank=player?.tank||me,hud=player?.hud||{};
   const vp=normalizeViewport(viewport||camera?.viewport);
   let s=clamp(Math.min(vp.width,vp.height)/815,.71,1.36);
@@ -3906,7 +3907,7 @@ function drawEffects(player=primaryPlayerContext,viewport=null){
   }
   const sorted=tanks.slice().sort((a,b)=>hypot(b.x-tank.x,b.z-tank.z)-hypot(a.x-tank.x,a.z-tank.z));
   const viewportScale=clamp(shortSide/815,.71,1.36);
-  for(let t of sorted)drawMarker(t,player,vp);
+  for(let t of sorted)drawMarker(t,player);
   for(let f of player?.floaters||[]){
     let p=project(f.x,f.y,f.z);if(!p)continue;
     ctx.save();ctx.globalAlpha=1-Math.pow(f.age/f.life,2);
@@ -3938,7 +3939,7 @@ function drawEffects(player=primaryPlayerContext,viewport=null){
       if(playerPointer.valid){x=playerPointer.x;y=playerPointer.y}
       else{x=p.x+sin(tank.gun)*camera.scale*12;y=p.y-cos(tank.gun)*camera.scale*12}
     }
-    crosshair(x,y,player,vp)
+    crosshair(x,y,player)
   }
   if(camState.opticActive&&mode===2&&tank.alive&&!camState.independent){
     const radius=shortSide*.39;
