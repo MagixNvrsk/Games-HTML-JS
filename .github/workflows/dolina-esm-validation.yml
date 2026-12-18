@@ -38,6 +38,8 @@ jobs:
         run: node --test versions/final/tests/terrain-height.test.mjs
       - name: Test terrain surface
         run: node --test versions/final/tests/terrain-surface.test.mjs
+      - name: Test terrain color
+        run: node --test versions/final/tests/terrain-color.test.mjs
       - name: Test WebGL program factory
         run: node --test versions/final/tests/webgl-program.test.mjs
       - name: Test WebGL buffer factory
