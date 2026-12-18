@@ -1362,7 +1362,7 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Legacy уровни без `modelAssets[]` и schema v1/v2 embedded models продолжают использовать прежний путь без конвертации.
 - Исправлена обнаруженная при анализе ошибка v2 renderer: `c`, `s` и `y0` использовались schema v2 веткой до инициализации. Объявление трансформации перенесено выше условной ветки; legacy boxes используют те же значения.
 - Добавлен `tests/model-assets.test.js` для безопасного resolver, deduplication, legacy fallback и порядка bootstrap. Workflow path filters дополнены для resolver и codec как push, так и pull_request.
-- Текущий статус: runtime resolver готов на уровне кода, CI для последнего набора изменений ожидается. Editor exporter теперь создаёт отдельный `.tam` на уникальный schema v2 model-library entry, добавляет `modelAssets[]` и заменяет geometry на `modelAssetId`; schema v1 models остаются embedded. Скачиваются JS, все TAM1-файлы, registry entry и INSTALL-инструкция. Пользователь вручную помещает `.tam` в `tank-arena/assets/models/` и публикует все файлы.
+- Текущий статус: runtime resolver и редакторный TAM1 exporter готовы на уровне кода. Editor exporter теперь создаёт отдельный `.tam` на уникальный schema v2 model-library entry, добавляет `modelAssets[]` и заменяет geometry на `modelAssetId`; schema v1 models остаются embedded. Скачиваются JS, все TAM1-файлы, registry entry и INSTALL-инструкция. Пользователь вручную помещает `.tam` в `tank-arena/assets/models/` и публикует все файлы.
 - Не выполнены: реальный браузерный/Android WebView тест бинарного файла, импорт Blender модели на устройстве, WebGL/software fallback и физические тесты TV/gamepad/split-screen.
 - Regression workflow #579 (`50354021900`, HEAD `e29e3f8bda974826b31e6d9498a1e7d065317fc4`) completed successfully: gameplay-regression 260/260, build-local-importer success, generated bundle syntax check and GLTFLoader integration smoke test passed.
 - GitHub Pages deployment for this HEAD was still in progress at the time of this note; do not claim deployment success until rechecked.
@@ -1372,4 +1372,7 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Уникальные v2 модели из model library кодируются в TAM1 и скачиваются отдельно; несколько размещений одной записи библиотеки ссылаются на один asset ID.
 - Level JS содержит `modelAssets[]` и `customModels[].modelAssetId`, а не повторяющиеся vertex arrays; legacy schema v1 boxes остаются embedded.
 - Пакет включает `<id>.js`, все `.tam`, registry entry и INSTALL; инструкция копирует бинарники в `tank-arena/assets/models/` до публикации. Редактор не получает GitHub write credentials.
-- Добавлены source-contract assertions в `tests/registered-levels.test.js`; CI по текущему HEAD ещё не подтверждён.
+- Добавлены source-contract assertions в `tests/registered-levels.test.js`; Regression #584 подтвердил 260/260 тестов.
+
+- Regression workflow #584 (`50354544858`, HEAD `20e76b860e2d3bcdc3e7a19794dc60cf62a41d0f`) completed successfully: 260/260 tests, build-local-importer success. This includes the editor export contract and TAM1 runtime resolver tests.
+- GitHub Pages deployment for the subsequent documentation HEAD `4dfff8f6329b29d37e3dec45e3969ef14c3e9d23` was queued/waiting at the last status check; no deployment claim yet.
