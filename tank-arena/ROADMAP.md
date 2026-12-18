@@ -1349,3 +1349,12 @@ GitHub Pages run 50060832252 — success.
 - [x] Regression workflow #579 / run `50354021900`: `gameplay-regression` passed 260/260 tests; `build-local-importer` and GLTFLoader smoke test completed successfully.
 - [ ] GitHub Pages deployment for the same HEAD `e29e3f8bda974826b31e6d9498a1e7d065317fc4` is still in progress at the time of this update.
 - [x] Source-contract проверки редакторного экспорта подтверждают локальный TAM1 codec, `modelAssetId`, отдельные бинарные скачивания и динамический состав пакета; Regression #584 passed.
+
+
+### Актуальная проверка TAM1 pipeline — 18.12.2026
+- [x] Логика подготовки экспорта вынесена в `js/model-export.js`; editor использует модуль, а не формирует descriptors вручную.
+- [x] Добавлены unit tests: дедупликация повторных размещений, legacy schema v1 fallback, безопасный ID и проверка ссылок на библиотеку.
+- [x] Добавлен сквозной integration test `tests/model-pipeline.test.js`: editor export helper → TAM1 encode → same-origin fetch → decode → разрешённые runtime placements.
+- [x] Regression workflow #597 / run `50367988397`: 264/264 tests passed; local Three.js importer build, syntax validation and GLTFLoader smoke test passed.
+- [ ] Browser manual test: импортировать реальный GLB, скачать пакет, разместить файлы на GitHub Pages и открыть зарегистрированную карту.
+- [ ] Android WebView/TV: проверить same-origin загрузку `.tam`, WebGL/software renderer, производительность, коллизии и управление.
