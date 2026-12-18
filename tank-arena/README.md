@@ -435,4 +435,4 @@
 ### Импорт моделей GLB — текущий статус
 В редактор добавлена команда «Проверить GLB (Three.js)». Используется отдельный lazy-loaded локальный bundle на Three.js 0.187.0 + GLTFLoader; CDN и runtime-загрузка не используются. Поддерживаемый начальный профиль — статические mesh с позициями/нормалями и однотонными материалами; внешние ресурсы, текстуры, обязательные extensions, skinning, instancing, morph targets и несколько материалов на mesh отклоняются.
 
-Пока это режим проверки и преобразования геометрии: размещение GLB на карте, сохранение asset descriptor, экспорт уровня и отображение в игровом runtime ещё не подключены. Сборка bundle выполняется GitHub Actions job-ом и создаёт `vendor/tank-arena-gltf-importer.js` и lockfile.
+Пока это режим проверки и преобразования геометрии: размещение GLB на карте, сохранение asset descriptor, экспорт уровня и отображение в игровом runtime ещё не подключены. Локальный bundle уже собран GitHub Actions: `vendor/tank-arena-gltf-importer.js` (395.3 KB), lockfile и MIT LICENSE сохранены в репозитории. Regression #536: 239/239 тестов, сборочный job Success.
