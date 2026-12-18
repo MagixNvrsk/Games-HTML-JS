@@ -459,3 +459,7 @@ The editor export now prepares three files in one action:
 - `<id>.INSTALL.txt` — installation steps.
 
 The level ID must contain 1–48 Latin letters, digits, hyphens or underscores; `random` is reserved. Since the editor is hosted as a static GitHub Pages site and has no repository write credentials, it cannot commit the files to GitHub automatically. After adding both the level file and registry entry, publish the repository changes; the map then appears in the game selector.
+
+
+### Пользовательские 3D-модели: бинарный формат
+Подготовлен codec `js/model-binary.js` (TAM1 v1) для компактного хранения schema v2 vertex geometry отдельно от JS уровня. На текущем этапе это только формат и тесты; экспорт `.tam` и загрузка runtime будут подключены отдельным следующим шагом. Подробности и ограничения — в `MODEL_FORMAT.md`.
