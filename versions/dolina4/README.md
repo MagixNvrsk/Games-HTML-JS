@@ -11,6 +11,8 @@
 - `src/world/terrain-noise.js` — хеширование координат, value noise и FBM; модуль получает актуальный seed уровня через функцию, не меняя алгоритм.
 - `src/world/terrain-geometry.js` — поиск ближайшего отрезка дороги и линия русла реки; алгоритмы перенесены без изменения формул.
 - `src/world/terrain-height-base.js` — базовая высота рельефа и затухание высоты у границ карты; активный биом читается динамически.
+- `src/world/terrain-surface.js` — итоговая высота с учётом дорог, площадок, реки и озера, расстояние до воды и уровень воды.
+- `tests/terrain-surface.test.mjs` — регрессионные проверки трёх функций относительно прежних формул.
 - `tests/terrain-geometry.test.mjs` — регрессионные проверки геометрии дорог и русла реки относительно исходных формул.
 - `tests/terrain-noise.test.mjs` — регрессионные тесты, сравнивающие результаты с исходными формулами на нескольких seed и координатах.
 - `tests/math.test.mjs` — автоматические тесты математического модуля и детерминизма RNG.
@@ -35,6 +37,7 @@ node --test tests/math.test.mjs
 node --test tests/terrain-noise.test.mjs
 node --test tests/terrain-geometry.test.mjs
 node --test tests/terrain-height-base.test.mjs
+node --test tests/terrain-surface.test.mjs
 ```
 
 GitHub Actions проверяет тесты, синтаксис ES-модулей и наличие подключённых файлов.
