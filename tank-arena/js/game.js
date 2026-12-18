@@ -3580,6 +3580,8 @@ function generateRandomArena(half,seedOverride){
   return level
 }
 function rebuildGeneratedMap(){
+  if(levelSelect)levelSelect.value="random";
+  try{localStorage.removeItem("ta_selected_level")}catch(e){}
   HALF=clamp(Number($("worldSize").value)||80,60,140);
   currentLevel=validateLevel(generateRandomArena(HALF));setLevelBounds(currentLevel);
   themeIndex=currentLevel.themeIndex;T=THEMES[themeIndex];seed=currentLevel.seed;
@@ -3588,6 +3590,17 @@ function rebuildGeneratedMap(){
   if(state==="menu")announce("Новая случайная арена готова",1.5)
 }
 
+function rebuildRegisteredLevel(id){
+  const source=window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[id];
+  if(!source)throw new Error("Уровень не найден в реестре: "+id);
+  currentLevel=validateLevel(source);setLevelBounds(currentLevel);
+  themeIndex=currentLevel.themeIndex??0;T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
+  solids.length=0;shotSolids.length=0;mapObjects.length=0;brk.length=0;flags.length=0;nodes=[];breakableBatchDirty=true;
+  makeWorld();makeMapBase();buildNav();resetMatch();
+  try{localStorage.setItem("ta_selected_level",id)}catch(e){}
+  $("biomeName").textContent=T.name;
+  announce("Загружен уровень: "+currentLevel.name,1.8);
+}
 function applyTheme(i){
   themeIndex=(i+THEMES.length)%THEMES.length;
   T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
@@ -4097,12 +4110,37 @@ if(editorPreview){
     $("tankClass").value=selectedTankClass
   }catch(e){}
   HALF=clamp(Number($("worldSize").value)||80,60,140);
-  currentLevel=validateLevel(generateRandomArena(HALF));setLevelBounds(currentLevel);themeIndex=currentLevel.themeIndex;T=THEMES[themeIndex];seed=currentLevel.seed;
+  let requestedLevelId="";
+  try{requestedLevelId=localStorage.getItem("ta_selected_level")||""}catch(e){}
+  const registeredLevel=window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[requestedLevelId];
+  currentLevel=validateLevel(registeredLevel||generateRandomArena(HALF));setLevelBounds(currentLevel);themeIndex=currentLevel.themeIndex??0;T=THEMES[themeIndex];seed=currentLevel.seed??T.seed;
+}
+const levelSelect=$("levelPick");
+if(levelSelect){
+  for(const entry of (window.TANK_ARENA_LEVEL_FILES||[])){
+    const level=window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[entry.id];
+    if(!level)continue;
+    const option=document.createElement("option");option.value=entry.id;option.textContent=level.name||entry.id;levelSelect.appendChild(option);
+  }
+  levelSelect.value=currentLevel.id&&window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[currentLevel.id]?"": "random";
+  if(window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[currentLevel.id])levelSelect.value=currentLevel.id;
 }
 makeWorld();makeModels();makeMapBase();buildNav();resize();resetMatch();
 if(editorPreview){tanks.length=0;state="menu";started=false;view.focus();window.focus();editorCamera.x=0;editorCamera.y=Math.max(22,HALF*.58);editorCamera.z=-HALF*1.32;editorCamera.yaw=Math.PI;editorCamera.pitch=-.36;editorCamera.speed=Math.max(2.5,HALF*.045);document.body.classList.add("editor-preview");$("ui").hidden=true;$("hud").hidden=true;$("screenShade").hidden=true;$("overlay").hidden=true;view.style.cursor="grab";view.addEventListener("pointerdown",e=>{view.focus();window.focus();editorCamera.drag={x:e.clientX,y:e.clientY};view.setPointerCapture(e.pointerId);e.preventDefault()});view.addEventListener("pointermove",e=>{if(!editorCamera.drag)return;const d=editorCamera.drag;editorCamera.yaw-=(e.clientX-d.x)*.0045;editorCamera.pitch=clamp(editorCamera.pitch-(e.clientY-d.y)*.0035,-1.35,.35);d.x=e.clientX;d.y=e.clientY});view.addEventListener("pointerup",()=>editorCamera.drag=null);view.addEventListener("pointercancel",()=>editorCamera.drag=null);view.addEventListener("wheel",e=>{e.preventDefault();editorCamera.speed=clamp(editorCamera.speed*(e.deltaY<0?1.12:.89),1,HALF*.16)},{passive:false})}
 syncUI();
 $("biomeName").textContent=T.name;
+if(levelSelect){
+  levelSelect.value=window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[currentLevel.id]?currentLevel.id:"random";
+  levelSelect.onchange=()=>{
+    try{
+      if(levelSelect.value==="random"){
+        try{localStorage.removeItem("ta_selected_level")}catch(e){}
+        rebuildGeneratedMap();
+      }else rebuildRegisteredLevel(levelSelect.value);
+      soundFx("click");
+    }catch(error){announce("Не удалось загрузить уровень: "+String(error.message||error),3);levelSelect.value=window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[currentLevel.id]?currentLevel.id:"random";}
+  };
+}
 $("biomePrev").onclick=()=>{applyTheme(themeIndex-1);soundFx("click")};
 $("worldSize").onchange=()=>{try{localStorage.setItem("ta_world_size",$("worldSize").value)}catch(e){}soundFx("click")};
 $("tankClass").onchange=()=>{
