@@ -859,7 +859,7 @@ function buildLife(){
  actors.push(()=>{if(breadDrop&&breadDrop.t>0)drawMesh(meshes.bread,breadDrop.x,breadDrop.y,breadDrop.z,.4,1.35)});
 }
 function createWorld(){
- geometry.forEach(m=>{if(gl&&m.buffer)gl.deleteBuffer(m.buffer)});
+ geometry.forEach(m=>{if(gl&&!contextLost&&m.buffer)gl.deleteBuffer(m.buffer)});
  geometry=[];buckets.clear();chunks=[];actors=[];pile=null;meshes={};
  pads=[];roads=[];blocks=[];sites={};points=[];actions=[];labels=[];glows=[];creatures=[];geese=[];vehicles=[];coins=[];treeDots=[];surfaces=[];houses=[];statueItems=[];lake=null;
  targetId='';near=null;breadDrop=null;ride=-1;particles=[];
