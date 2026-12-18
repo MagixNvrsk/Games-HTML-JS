@@ -8,6 +8,7 @@ on:
       - "tank-arena/package.json"
       - "tank-arena/js/gltf-importer-entry.js"
       - "tank-arena/js/gltf-adapter.js"
+      - "tank-arena/js/gltf-container.js"
       - ".github/workflows/tank-arena-gltf-build.yml"
   workflow_dispatch:
 
@@ -26,8 +27,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: tank-arena/package-lock.json
       - name: Install pinned dependencies
         working-directory: tank-arena
         run: npm install --no-audit --no-fund
