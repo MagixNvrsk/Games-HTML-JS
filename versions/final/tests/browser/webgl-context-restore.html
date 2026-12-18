@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WebGL context restoration — manual test</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui,sans-serif;background:#111820;color:#e7edf2}
+body{max-width:760px;margin:32px auto;padding:0 18px}
+canvas{display:block;width:100%;max-width:480px;height:270px;background:#202c36;border:1px solid #52616d}
+button{margin:12px 8px 12px 0;padding:10px 14px;font:inherit}
+#status{padding:12px;background:#1c2933;white-space:pre-wrap;min-height:100px}
+.pass{color:#8de0a3}.fail{color:#ff9b9b}
+</style>
+</head>
+<body>
+<h1>WebGL context restoration</h1>
+<p>Manual browser test for the shared WebGL lifecycle observer and transactional resource factory. This fixture does not start the game renderer.</p>
+<canvas id="test-canvas" width="480" height="270"></canvas>
+<div>
+<button id="lose" type="button">Lose context</button>
+<button id="restore" type="button">Restore context</button>
+<button id="verify" type="button">Verify resources</button>
+</div>
+<pre id="status" role="status">Initializing…</pre>
+<script type="module">
+import { observeWebGLContext } from '../../src/modules/core/webgl-context-lifecycle.js';
+import { createWebGLRendererResources } from '../../src/modules/core/webgl-renderer-resources.js';
+
+const canvas = document.querySelector('#test-canvas');
+const status = document.querySelector('#status');
+const loseButton = document.querySelector('#lose');
+const restoreButton = document.querySelector('#restore');
+const verifyButton = document.querySelector('#verify');
+const gl = canvas.getContext('webgl');
+const extension = gl?.getExtension('WEBGL_lose_context');
+const config = {
+  vertexSource: 'attribute vec3 aPosition; void main(){ gl_Position=vec4(aPosition,1.0); }',
+  fragmentSource: 'precision mediump float; void main(){ gl_FragColor=vec4(0.2,0.7,0.9,1.0); }',
+  attributes: [{ name: 'aPosition', location: 0 }],
+  uniforms: [],
+  geometries: [{ data: new Float32Array([0,0,0, 0.5,0,0, 0,0.5,0]) }]
+};
+let resources = null;
+let lostEvents = 0;
+let restoredEvents = 0;
+let observer = null;
+
+function report(message, ok = null) {
+  status.textContent += '\\n' + message;
+  status.className = ok === true ? 'pass' : ok === false ? 'fail' : '';
+}
+function createResources() {
+  resources = createWebGLRendererResources(gl, config);
+  report('Program and geometry buffer created.', gl.isProgram(resources.program) && resources.buffers.length === 1 && gl.isBuffer(resources.buffers[0]));
+}
+if (!gl) {
+  report('FAIL: WebGL is unavailable.', false);
+  loseButton.disabled = restoreButton.disabled = verifyButton.disabled = true;
+} else if (!extension) {
+  report('FAIL: WEBGL_lose_context extension is unavailable in this browser.', false);
+  loseButton.disabled = restoreButton.disabled = true;
+} else {
+  observer = observeWebGLContext(canvas, {
+    onLost(event) {
+      lostEvents++;
+      resources = null;
+      report('webglcontextlost received; default restoration behavior was prevented.');
+    },
+    onRestored() {
+      restoredEvents++;
+      report('webglcontextrestored received.');
+      try { createResources(); }
+      catch (error) { report('FAIL rebuilding resources: ' + error.message, false); }
+    }
+  });
+  try { createResources(); }
+  catch (error) { report('FAIL initializing resources: ' + error.message, false); }
+}
+loseButton.addEventListener('click', () => {
+  if (!extension) return;
+  report('Requesting context loss…');
+  extension.loseContext();
+});
+restoreButton.addEventListener('click', () => {
+  if (!extension) return;
+  report('Requesting context restoration…');
+  extension.restoreContext();
+});
+verifyButton.addEventListener('click', () => {
+  const ok = !!resources && gl.isProgram(resources.program) &&
+    resources.buffers.length === 1 && gl.isBuffer(resources.buffers[0]) &&
+    lostEvents === 1 && restoredEvents === 1;
+  report(ok ? 'PASS: one loss, one restore, program and buffer recreated.' :
+    'NOT PASS: expected one loss/restore and valid recreated resources.', ok);
+});
+window.addEventListener('pagehide', () => observer?.dispose(), { once: true });
+</script>
+</body>
+</html>
