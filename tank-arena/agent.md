@@ -1339,3 +1339,10 @@ Standalone bundle was synchronized with the production CSS and current game.js r
 - Требуется дождаться CI и проверить, что редакторный JS синтаксически корректен; ручное скачивание в браузере пока не проверено.
 
 Editor export package follow-up: regression workflow #570 (run `50316267773`) gameplay-regression passed 250/250 tests, 0 failures. The importer build job and Pages deployment are not yet confirmed complete. Browser download UX remains untested manually.
+
+
+## Binary model assets — текущий этап
+- Добавлен тестируемый codec `js/model-binary.js` (формат TAM1, version 1) для выноса schema v2 geometry из level JS в отдельные локальные бинарные файлы.
+- Codec пока автономный: экспортёр, реестр assets, bootstrap и runtime ещё не используют `.tam`. Текущие опубликованные карты продолжают работать через embedded schema v1/v2.
+- Перед интеграцией обязательно сохранить embedded fallback, загружать локальные assets до `game.js`, проверять ID/пути и ограничения, а также поддержать editorPreview без сетевых запросов.
+- Проверки после добавления codec ожидаются в GitHub Actions; браузерный и Android/TV smoke test не выполнен.
