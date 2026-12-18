@@ -5,13 +5,6 @@ const LIMIT=107;
 function hash2(x,z,s=0){return hashTerrain2(x,z,seed,s)}
 function noise(x,z){return terrainNoise(x,z,seed)}
 function baseHeight(x,z){return getBaseTerrainHeight(x,z,seed,level)}
-function site(id,x,z,r,y=baseHeight(x,z)){
- const p={id,x,z,r,y};pads.push(p);sites[id]=p;return p;
-}
-function road(a,b,w=3.3){
- const x=b.x-a.x,z=b.z-a.z;
- roads.push({a,b,x,z,len:x*x+z*z||1,w});
-}
 function roadData(x,z){return findRoadData(x,z,roads)}
 const riverZ=x=>getRiverCenterZ(x);
 function ground(x,z){
@@ -45,35 +38,9 @@ function glowAt(p,h=0,size=2,color='#ffcf61',visible=()=>true){glows.push({p,h,s
 function at(x,y,z){return {x,y,z}}
 function getPoint(id){return points.find(p=>p.id===id)}
 function setupSites(){
- const j=()=>R()*7-3.5;
- mirror=level===0?1:(R()<.5?-1:1);
- const s=mirror;
- let start=site('start',0,68,10,5.8),tower=site('tower',0,0,10,2.35);
- let mill=site('mill',s*(39+j()),-21+j(),14,3.6+R()*1.45);
- let well=site('well',-s*(36+j()),-23+j(),10,2.3+R());
- let farm=site('farm',-s*(43+j()),35+j(),16,3+R());
- let grove=site('grove',s*(43+j()),39+j(),11,2.9+R());
- let house=site('house',-s*(20+j()*.5),10+j(),8,3.1);
- let statues=site('statues',s*(21+j()*.5),15+j(),8,3.6+R());
- let stone=site('stone',-s*(14+j()*.55),45+j(),5.7,4.25);
- let camp=site('camp',s*13,51,6,4.8);
- let gear=site('gear',(level>=6?s:-s)*(16+j()),-39+j(),7,2.5);
- let north=site('north',0,-73,3.5,bridgeY),south=site('south',0,-49,3.5,bridgeY);
- let shrine=site('shrine',-s*(34+j()),-80+j(),8,4.8);
- gateSite=site('gate',level>=6?Math.round(j()*3):0,-98,8,3.25);
- lake={x:s*(level===7?65:70),z:72,r:level===7?28:18};
- road({x:0,z:107,y:8},start,5.4);road(start,tower,5.4);road(tower,south,5.4);road(south,north,5.3);road(north,gateSite,5.4);
- for(let q of [mill,well,farm,grove,house,statues,stone,camp,gear]){
-  let z=q.z+(q===mill?10:q===farm||q===house?6:q===statues?3:2);
-  let a={x:0,z,y:z>0?mix(tower.y,start.y,z/68):mix(tower.y,south.y,-z/49)};
-  road(a,{x:q.x,z,y:q.y},q===mill||q===farm?3.8:3);
- }
- road({x:0,z:-80,y:2.3},shrine,3.3);
- road({x:house.x,z:house.z+6,y:house.y},{x:farm.x,z:farm.z+6,y:farm.y},2.8);
- road({x:statues.x,z:statues.z+3,y:statues.y},{x:grove.x,z:grove.z+3,y:grove.y},2.8);
- road({x:camp.x,z:camp.z+2,y:camp.y},{x:grove.x,z:grove.z+3,y:grove.y},2.6);
- road({x:stone.x,z:stone.z+2,y:stone.y},{x:farm.x,z:farm.z+6,y:farm.y},2.7);
- road({x:grove.x,z:grove.z+4,y:grove.y},{x:lake.x-s*(lake.r+5),z:lake.z,y:2.7},2.7);
+ const layout=createWorldLayout({level,random:R,bridgeY});
+ pads=layout.pads;roads=layout.roads;sites=layout.sites;
+ lake=layout.lake;mirror=layout.mirror;gateSite=layout.gateSite;
 }
 function terrainColor(x,z,y){
  return getTerrainColor(x,z,y,{noise,roadData,pads,level,palette:B});
