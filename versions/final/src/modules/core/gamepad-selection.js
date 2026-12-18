@@ -1,6 +1,6 @@
 // Select one connected controller by the first newly pressed button.
 export function selectGamepadByFirstButtonPress(gamepads, previousStates = new Map(), activeIndex = null) {
-  const connected = Array.from(gamepads || []).filter(pad => pad && pad.connected);
+  const connected = Array.from(gamepads || []).filter(pad => pad && pad.connected).sort((a, b) => a.index - b.index);
   const connectedIndices = new Set(connected.map(pad => pad.index));
   if (activeIndex !== null && !connectedIndices.has(activeIndex)) activeIndex = null;
   const nextStates = new Map();
