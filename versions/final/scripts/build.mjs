@@ -27,6 +27,7 @@ import { rgb, hex, cssRGB, blend } from './modules/core/color.js';
 import { appendTriangleVertices, appendQuadVertices, appendBlockVertices, appendColumnVertices, appendBlobVertices, appendBeamVertices, appendDiskVertices, buildGeometryData } from './modules/core/geometry.js';
 import { createChunkDescriptor } from './modules/core/world-chunks.js';
 import { findRoadData } from './modules/core/road-geometry.js';
+import { getRiverCenterZ, isWaterClearanceBlocked } from './modules/core/water-geometry.js';
 import { createStaticBuffer } from './modules/core/webgl-buffer.js';
 import { createWebGLContext } from './modules/core/webgl-context.js';
 import { observeWebGLContext } from './modules/core/webgl-context-lifecycle.js';
