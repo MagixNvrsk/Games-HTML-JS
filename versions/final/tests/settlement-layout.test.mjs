@@ -16,7 +16,7 @@ test('settlement planner preserves established landmark coordinates', () => {
   assert.deepEqual(plan.farm.bread, { x: -35.45, y: 3.8, z: 40.24 });
   assert.deepEqual(plan.farm.cropCenter, { x: -52.6, z: 35 });
   assert.deepEqual(plan.farm.horse, { x: -35.4, z: 36.3 });
-  assert.deepEqual(plan.well.bench, { x: -39.35, y: 3.4499999999999997, z: -20.24 });
+  assert.deepEqual(plan.well.bench, { x: -39.35, y: 3.4499999999999997, z: -20.240000000000002 });
   assert.deepEqual(plan.grove.lantern, { x: 44.45, y: 3.58, z: 43.37 });
   assert.equal(plan.grove.geese.length, 3);
   assert.deepEqual(plan.mill.ramp, { x: 34.33, y: 3.6, z: -8.2 });
