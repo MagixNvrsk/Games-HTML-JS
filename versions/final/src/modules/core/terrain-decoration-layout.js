@@ -37,8 +37,8 @@ export function createTerrainDecorationLayout({ level, random, lake, riverCenter
     const angle = random() * Math.PI * 2;
     const radius = random() * lake.r;
     const width = .5 + random() * 2;
-    const depth = .045 + random() * .08;
-    lakeRipples.push({ angle, radius, width, depth });
+    const thickness = .045 + random() * .08;
+    lakeRipples.push({ angle, radius, width, thickness });
   }
 
   const boats = [];
