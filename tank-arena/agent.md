@@ -1301,7 +1301,9 @@
 - [x] Добавлены тесты `gltf-container.test.js`, `gltf-editor.test.js` и расширен `gltf-adapter.test.js`. Изолированный Node 22 прогон новых проверок: 15/15 passed.
 - [x] Добавлен `THIRD_PARTY_NOTICES.md`; build job копирует официальный Three.js MIT LICENSE рядом с bundle.
 - [x] Существующий regression workflow расширен job-ом локальной сборки и публикации bundle/lockfile в ту же ветку после успешного тестового job.
-- [ ] Подтвердить полный GitHub Actions run после последнего исправления тестов и получить generated `package-lock.json` + `vendor/tank-arena-gltf-importer.js`. Предыдущий run #523 завершился на промежуточной версии теста с синтаксической ошибкой; файл исправлен, но успешный повторный CI пока не подтверждён.
+- [x] GitHub Actions regression #536 (run 50297049801): syntax check PASS, 239/239 тестов, 0 failures; job `build-local-importer` завершился Success.
+- [x] Workflow создал `package-lock.json`, локальный `vendor/tank-arena-gltf-importer.js` (395.3 KB) и `vendor/THREE-LICENSE.txt`; bundle прошёл `node --check`.
+- [x] Промежуточный run #523 падал из-за синтаксической ошибки в тестовом файле; после исправления последующая регрессия #536 зелёная.
 - [ ] Подключить импортированную vertex geometry к размещению на карте, сериализации asset descriptor, runtime WebGL/software renderer и collision bounds.
 
-Важно: текущая кнопка выполняет чтение/валидацию GLB и преобразование геометрии, но пока не размещает модель в уровне и не экспортирует её. До появления bundle в `vendor/` редактор сообщит, что локальная сборка ещё не создана. Не считать GLB pipeline завершённым.
+Важно: локальный bundle уже собран и доступен редактору. Кнопка выполняет чтение/валидацию GLB и преобразование геометрии, но пока не размещает модель в уровне и не экспортирует её. Не считать GLB pipeline завершённым.
