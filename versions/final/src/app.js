@@ -2,7 +2,7 @@ import { PI, TAU, cos, sin, abs, hypot, clamp, mix, smooth, mod, diff } from './
 import { createSaveStore } from './modules/core/save-store.js';
 import { SAVE_KEY, createBlankLevel, isCompatibleSave } from './modules/core/save-schema.js';
 import { rgb, hex, cssRGB, blend } from './modules/core/color.js';
-import { appendTriangleVertices, appendQuadVertices, appendBlockVertices, appendColumnVertices, appendBlobVertices, appendBeamVertices, appendDiskVertices, createGeometryData } from './modules/core/geometry.js';
+import { appendTriangleVertices, appendQuadVertices, appendBlockVertices, appendColumnVertices, appendBlobVertices, appendBeamVertices, appendDiskVertices, buildGeometryData, createGeometryData } from './modules/core/geometry.js';
 import { createStaticBuffer } from './modules/core/webgl-buffer.js';
 import { createWebGLContext } from './modules/core/webgl-context.js';
 import { observeWebGLContext } from './modules/core/webgl-context-lifecycle.js';
@@ -780,13 +780,20 @@ function initRenderer(){
  });
  rebuildRendererResources();
 }
-function pack(a){
- const {n,data}=createGeometryData(a),m={n,data,a:data,buffer:null};
+function pack({n,data}){
+ const m={n,data,a:data,buffer:null};
  if(gl&&!contextLost)m.buffer=createStaticBuffer(gl,data);
  geometry.push(m);return m;
 }
 function model(builder){
- const old=pile,oldDec=decor;pile=[];decor=false;builder();let m=pack(pile);pile=old;decor=oldDec;return m;
+ const old=pile,oldDec=decor;
+ let m;
+ try{
+  decor=false;
+  const packed=buildGeometryData(vertices=>{pile=vertices;builder()});
+  m=pack(packed);
+ }finally{pile=old;decor=oldDec}
+ return m;
 }
 function batch(x,z,detail=false){
  const a=Math.floor(x/24),b=Math.floor(z/24),k=a+','+b+','+(detail?1:0);
