@@ -168,3 +168,10 @@ TANK ARENA использует собственный 3D runtime на JavaScrip
 Для следующего этапа выбран официальный `GLTFLoader` из Three.js `0.187.0`, но только как parser. Игровой renderer остаётся собственным: GLB геометрия будет преобразовываться в текущий Mesh API, а затем использоваться и WebGL backend, и software fallback. Загрузка библиотеки должна быть локальной и ленивой только для редактора; CDN и обязательная зависимость при старте матча исключены.
 
 Подробные ограничения, лицензия, offline-подход, browser fallback и порядок реализации записаны в [GLTF_IMPORT_PLAN.md](GLTF_IMPORT_PLAN.md). Сам импорт пока не реализован.
+
+
+## GLB model pipeline (18.12.2026)
+
+The editor-only importer uses a locally bundled Three.js 0.187.0 + GLTFLoader. Its output is normalized into model schema v2 (static triangle meshes with position, normal and RGB vertex data). The editor places these models and serializes them into level `customModels[]`; the game runtime and standalone build consume the same schema through the existing `Mesh` vertex buffer.
+
+Three.js is not part of the game renderer. WebGL and software backends continue to use the existing runtime mesh pipeline. Schema v1 JSON boxes remain supported. V2 collision is a conservative AABB derived from model bounds. Current limits and unsupported glTF features are documented in [MODEL_FORMAT.md](MODEL_FORMAT.md).
