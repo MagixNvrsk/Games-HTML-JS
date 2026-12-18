@@ -275,7 +275,7 @@ test("2D overlay render helpers consume an explicit player context", () => {
 
 test("2D effects clear and clip only their assigned logical viewport", () => {
   const start = game.indexOf("function drawEffects(player=primaryPlayerContext,viewport=null)");
-  const end = game.indexOf("\nlet oldHP", start);
+  const end = game.indexOf("\nlet oldTimer", start);
   assert.ok(start >= 0 && end > start, "viewport-aware effects pass exists");
   const pass = game.slice(start, end);
   for (const fragment of [
