@@ -1317,3 +1317,13 @@ GitHub Pages run 50060832252 — success.
 - [x] Regression workflow #570 / run `50316267773`: gameplay-regression passed, 250/250 tests, 0 failures.
 - [ ] Build-local-importer job and GitHub Pages deployment are still queued/in progress; update after completion.
 - [ ] Download flow has not yet been manually exercised in a browser; automated checks validate generated script syntax and export/registry contracts.
+
+
+## Binary model asset codec v1 — 18.12.2026
+- [x] Добавлен независимый `js/model-binary.js`: компактный little-endian формат `TAM1` для schema v2, имена mesh и Float32 vertex payload.
+- [x] Декодер проверяет magic/version/header, дескрипторы mesh, размеры, число вершин, finite float values и отсутствие лишних байтов; после декодирования применяется общий schema v2 validator.
+- [x] Добавлены `tests/model-binary.test.js`: round-trip нескольких mesh, проверка имён/данных, неверной сигнатуры, версии, обрезанного файла, несовпадения счётчиков, повреждённых дескрипторов, NaN и trailing bytes.
+- [ ] Подключить codec к редактору: экспортировать level JS + один `.tam` на модель и registry metadata.
+- [ ] Реализовать безопасную загрузку локальных `.tam` до запуска `game.js`, сохранив режим editorPreview и embedded schema v1/v2 fallback.
+- [ ] Провести CI после добавления codec и проверить реальный браузерный импорт/экспорт.
+- [ ] Не считать asset pipeline завершённым до ручного теста на WebGL/software fallback и Android WebView/TV.
