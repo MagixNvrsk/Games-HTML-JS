@@ -1209,3 +1209,11 @@
 - Добавлен tests/split-screen-render-passes.test.js: проверка неизменного single-player пути, порядка world/effects pass для P1/P2, отказа от неподдерживаемого числа игроков и явного viewport прицела.
 - standalone.html синхронизирован с актуальными game.js и game.css.
 - Ветка P2 по умолчанию не активируется. До реального запуска и визуальной проверки на широком/портретном экране нельзя считать split-screen визуально подтверждённым; также требуется отдельная проверка расположения DOM HUD и сенсорных элементов.
+
+
+## Portrait HUD и результат regression CI — 18.12.2026
+- Для portrait split-screen добавлены CSS-границы HUD и touch controls: P1 закреплён в верхней половине, P2 — в нижней; уведомления, respawn, мини-карты, огонь и стики размещаются в своих областях.
+- Добавлен тест CSS-контракта portrait HUD в tests/split-screen-render-passes.test.js.
+- Regression workflow 50275709706 завершился Success: 209/209 тестов, 0 failures. В набор входят тесты single-player fallback, порядка P1/P2 render passes, viewport прицела и CSS-границ portrait HUD.
+- Pages workflow для runtime + CSS commit 4e605fc пока queued/in progress; дождаться публикации последнего состояния.
+- Автоматические тесты проверяют структуру и маршрутизацию passes, но не заменяют визуальную проверку WebGL/software renderer на настоящих экранах. P2 по умолчанию не включать.
