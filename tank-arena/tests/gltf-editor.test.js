@@ -10,6 +10,7 @@ test("editor exposes a GLB file picker and loads parser/adapter locally",()=>{
  assert.match(editor,/id="glbFile" type="file" accept="\.glb,model\/gltf-binary"/);
  assert.match(editor,/js\/gltf-container\.js/);
  assert.match(editor,/js\/gltf-adapter\.js/);
+ assert.doesNotMatch(editor,/\\n<script src=/);
 });
 
 test("Three.js importer is loaded lazily from the local bundle, never a CDN",()=>{
