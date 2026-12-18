@@ -1327,4 +1327,4 @@ The normal game startup now loads `levels/registry.js` and each registered local
 
 Automated source-contract tests were added in `tests/registered-levels.test.js`. CI and Pages results for this milestone must be recorded only after the corresponding workflows finish. Browser/TV/gamepad and manual visual checks have not been performed.
 
-Standalone bundle was synchronized with the production CSS and current game.js runtime after the first regression run exposed the existing exact-bundle contract. The follow-up CI result is still pending.
+Standalone bundle was synchronized with the production CSS and current game.js runtime after the first regression run exposed the existing exact-bundle contract. Regression workflow run `50307308904` completed successfully: gameplay-regression 249/249 tests, build-local-importer Success. GitHub Pages deployment for the final documentation HEAD is being checked.
