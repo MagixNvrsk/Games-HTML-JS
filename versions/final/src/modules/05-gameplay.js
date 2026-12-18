@@ -25,7 +25,7 @@ function gamepadNavigate(pad,pressed){
   buttons[index].focus();
  }
  if(pressed(0)){
-  let target=buttons.includes(document.activeElement)?document.activeElement:buttons[0];
+  let target=buttons.includes(document.activeElement)?document.activeElement:(buttons.includes(document.querySelector('#start-btn'))?document.querySelector('#start-btn'):buttons[0]);
   if(target){target.focus();target.click()}
  }
  if(pressed(1))gamepadBack();
@@ -48,7 +48,7 @@ function updateGamepad(){
  const selection=selectGamepadByFirstButtonPress(pads,gamepadPrev,activeGamepadIndex);
  gamepadPrev=selection.previousStates;activeGamepadIndex=selection.activeIndex;
  const pad=selection.pad;
- if(!pad){gamepad.x=gamepad.y=gamepad.lookX=gamepad.lookY=0;gamepad.run=false;return}
+ if(!pad){gamepad.x=gamepad.y=gamepad.lookX=gamepad.lookY=0;gamepad.run=false;gamepadNavAxisX=gamepadNavAxisY=0;return}
  const axis=v=>{v=Number(v)||0;const a=Math.abs(v);return a<.16?0:Math.sign(v)*Math.min(1,(a-.16)/.84)};
  const b=pad.buttons||[],down=i=>!!(b[i]&&(b[i].pressed||b[i].value>.55));
  const pressed=i=>!!selection.pressedButtons[i];
@@ -93,7 +93,7 @@ function watchTalk(){
  if(level===11)lines.push('Я напишу ответ. Только помоги мне решить, как его отправить. Идём к воротам.');
  talk(level===0?'Ночной Сторож':'Элиас',level<6?'Ночной Сторож':'Спутник рассвета',lines,()=>{
   D.watch=true;targetId='gate';persist();resume();chord([330,494,659],.1);
-  toast('Ворота открылись. Пройдите через них или нажмите E рядом.');
+  toast('Ворота открылись. Пройдите через них или '+(gamepadConnected?'нажмите X рядом.':'нажмите E рядом.'));
  });
 }
 function touchStatue(i){
