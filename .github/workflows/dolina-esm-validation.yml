@@ -100,6 +100,8 @@ jobs:
         run: node --test versions/dolina4/tests/terrain-color.test.mjs
       - name: Test Dolina 4 terrain grid
         run: node --test versions/dolina4/tests/terrain-grid.test.mjs
+      - name: Test Dolina 4 decoration placement
+        run: node --test versions/dolina4/tests/decoration-placement.test.mjs
       - name: Check Dolina 4 extracted JavaScript syntax
         run: node --check --input-type=module < versions/dolina4/src/app.js
       - name: Check Dolina 4 math module syntax
@@ -114,6 +116,8 @@ jobs:
         run: node --check versions/dolina4/src/world/terrain-color.js
       - name: Check Dolina 4 terrain grid module syntax
         run: node --check versions/dolina4/src/world/terrain-grid.js
+      - name: Check Dolina 4 decoration placement module syntax
+        run: node --check versions/dolina4/src/world/decoration-placement.js
       - name: Test Dolina 4 terrain geometry builder
         run: node --test versions/dolina4/tests/terrain-geometry-build.test.mjs
       - name: Check Dolina 4 terrain geometry builder module syntax
