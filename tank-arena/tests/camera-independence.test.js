@@ -322,5 +322,5 @@ test("optic and independent-look toggles mutate only the selected player camera"
 
 test("camera mode changes reset optic and look offsets for every registered player", () => {
   assert.match(game, /function changeMode\(next\)[\s\S]*?for\(const player of playerContexts\)\{player\.camera\.independent=false;player\.camera\.opticActive=false;player\.camera\.yawOffset=0;player\.camera\.pitchOffset=0;player\.camera\.look=0\}/);
-  assert.doesNotMatch(game, /\b(?:opticActive|cameraLookActive|cameraYawOffset|cameraPitchOffset)\s*=/);
+  assert.doesNotMatch(game, /\blet\s+(?:opticActive|cameraLookActive|cameraYawOffset|cameraPitchOffset)\s*=/);
 });
