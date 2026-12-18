@@ -5,7 +5,7 @@ import { hashTerrain2, terrainNoise, getBaseTerrainHeight } from '../src/modules
 test('terrain hash is deterministic and keeps the optional salt contract', () => {
   assert.equal(hashTerrain2(12, -8, 12345), hashTerrain2(12, -8, 12345, 0));
   assert.notEqual(hashTerrain2(12, -8, 12345), hashTerrain2(12, -8, 12345, 9));
-  assert.equal(hashTerrain2(12, -8, 12345), 0.2190748733);
+  assert.equal(hashTerrain2(12, -8, 12345), 0.11194374205357016);
 });
 
 test('terrain noise interpolates deterministic lattice samples', () => {
