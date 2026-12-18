@@ -93,3 +93,9 @@ test("clearing input releases P2 touch controls and resets their visual state", 
   assert.match(game, /player\.hud\.clearTouch=\(\)=>\{/);
   assert.match(game, /knob\.style\.transform="translate\(0,0\)";fire\.classList\.remove\("pressed"\)/);
 });
+
+
+test("shared match utilities and kill feed stay in P1 viewport in landscape duel", () => {
+  assert.match(css, /@media\(orientation:landscape\)\{\s*body\.local-duel #utilities\{right:calc\(50% \+ var\(--edge\)\)\}\s*body\.local-duel #feed\{right:calc\(50% \+ var\(--edge\)\)\}/);
+  assert.match(css, /#scoreboard\{position:absolute;top:calc\(var\(--edge\) - 3px\);left:50%/);
+});
