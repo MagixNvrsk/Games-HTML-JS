@@ -42,6 +42,11 @@ test("editor export prepares a safe level filename, registry entry and install i
   assert.match(editor, /downloadText\(id\+'\.js',js,'text\/javascript'\)/);
   assert.match(editor, /downloadText\(id\+'\.registry-entry\.txt',registryEntry/);
   assert.match(editor, /downloadText\(id\+'\.INSTALL\.txt',instructions/);
+  assert.ok(editor.includes("js/model-binary.js?v=tam1-v1"));
+  assert.ok(editor.includes("window.TANK_ARENA_MODEL_BINARY.encode(model)"));
+  assert.ok(editor.includes("modelAssetId:assetId"));
+  assert.ok(editor.includes("downloadBinary(file.filename,file.buffer)"));
+  assert.ok(editor.includes("const fileCount=3+binaryFiles.length"));
   assert.match(editor, /levels\/'\+id\+'\.js/);
   assert.match(editor, /TANK_ARENA_LEVEL_FILES/);
   assert.match(editor, /редактор не может сам записать файлы в GitHub/);
