@@ -12,7 +12,9 @@
 <aside class="side right"><section><h3>Помощник редактора</h3><div class="assistant" id="assistant"><b>Привет, командир!</b><br>Я помогу собрать арену. Начните с мастер-построения или расставьте объекты вручную. Оставляйте свободные зоны вокруг точек появления.</div><div style="display:flex;gap:7px;margin-top:8px"><button id="hintBtn" style="flex:1">Совет</button><button id="balanceBtn" style="flex:1">Баланс</button></div></section><section><h3>Валидатор уровня</h3><div id="report" class="result">Проверка ещё не запускалась.</div><h3 style="margin-top:16px">Состав карты</h3><div id="counts" class="result"></div></section></aside>
 </div></div>
 <div id="webglPreview" style="display:none;position:fixed;inset:0;z-index:100;background:#101b27"><iframe title="Полноценный 3D-просмотр уровня" style="width:100%;height:100%;border:0;display:block" allow="fullscreen"></iframe><button id="closeWebglPreview" style="position:absolute;right:18px;top:18px;z-index:2;background:#ffcf30;color:#17212a;border:1px solid #ffe47c;font-weight:bold;padding:11px 16px;border-radius:9px;box-shadow:0 4px 18px #0008">↩ В редактор</button><div style="position:absolute;left:18px;top:18px;padding:10px 14px;border-radius:8px;background:#101b27d9;border:1px solid #ffffff44;pointer-events:none;color:#fff;font-size:13px">WebGL · WASD движение · Q/E высота · стрелки обзор · перетаскивание мышью · колесо скорость</div></div>
-<script src="js/gltf-container.js?v=glb-container-v1"></script>\n<script src="js/gltf-adapter.js?v=glb-adapter-v1"></script>\n<script src="js/custom-model.js?v=asset-schema-v1"></script>
+<script src="js/gltf-container.js?v=glb-container-v1"></script>
+<script src="js/gltf-adapter.js?v=glb-adapter-v1"></script>
+<script src="js/custom-model.js?v=asset-schema-v1"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('map'),ctx=canvas.getContext('2d');
