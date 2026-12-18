@@ -62,4 +62,4 @@ node versions/final/scripts/build.mjs
 
 ### WebGL context lifecycle
 
-Добавлен тестируемый observer `src/modules/core/webgl-context-lifecycle.js` для событий потери и восстановления WebGL-контекста. Он управляет подписками и передаёт события callbacks, но пока не пересоздаёт GPU-ресурсы и намеренно не подключён к renderer до появления полного безопасного механизма восстановления. Проверка: `node --test versions/final/tests/webgl-context-lifecycle.test.mjs`.
+Renderer сохраняет CPU-копии геометрии и использует `src/modules/core/webgl-renderer-resources.js` для транзакционного создания shader program и GPU-буферов. При `webglcontextlost` draw calls приостанавливаются; при `webglcontextrestored` program, uniforms, GL state и все буферы пересоздаются из сохранённых данных. Обработчик событий находится в `src/modules/core/webgl-context-lifecycle.js`. Проверки: `node --test versions/final/tests/webgl-context-lifecycle.test.mjs` и `node --test versions/final/tests/webgl-renderer-resources.test.mjs`. Браузерный/GPU прогон пока не выполнен.
