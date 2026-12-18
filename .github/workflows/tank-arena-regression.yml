@@ -8,9 +8,10 @@ on:
       - "tank-arena/js/game.js"
       - "tank-arena/js/custom-model.js"
       - "tank-arena/js/bootstrap.js"
-      - "tank-arena/editor.html"
-      - "tank-arena/js/custom-model.js"
-      - "tank-arena/js/bootstrap.js"
+      - "tank-arena/js/gltf-adapter.js"
+      - "tank-arena/js/gltf-container.js"
+      - "tank-arena/js/gltf-importer-entry.js"
+      - "tank-arena/package.json"
       - "tank-arena/editor.html"
       - "tank-arena/index.html"
       - "tank-arena/css/game.css"
@@ -30,6 +31,9 @@ on:
       - "tank-arena/standalone.html"
       - "tank-arena/tests/**"
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   gameplay-regression:
@@ -63,14 +67,17 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build offline editor importer
         working-directory: tank-arena
-        run: npm run build:gltf-importer
+        run: |
+          mkdir -p vendor
+          npm run build:gltf-importer
+          cp node_modules/three/LICENSE vendor/THREE-LICENSE.txt
       - name: Validate generated bundle
         run: node --check tank-arena/vendor/tank-arena-gltf-importer.js
       - name: Commit lockfile and local bundle
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tank-arena/package-lock.json tank-arena/vendor/tank-arena-gltf-importer.js tank-arena/vendor/THREE-LICENSE.txt
+          git add tank-arena/package-lock.json tank-arena/vendor/tank-arena-gltf-importer.js tank-arena/vendor/THREE-LICENSE.txt tank-arena/vendor/THREE-LICENSE.txt
           if git diff --cached --quiet; then
             echo "No generated changes"
           else
