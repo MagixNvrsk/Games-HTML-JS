@@ -291,3 +291,36 @@ test("WebGL and software renderers convert logical viewports to physical canvas 
   assert.match(game, /const logicalVp=normalizeViewport\(viewport\|\|cam\.viewport\),vp=scaleViewport\(logicalVp,view\.width\/W,view\.height\/H\);\s*if\(w!==vp\.width\|\|h!==vp\.height\)/);
   assert.match(game, /g\.putImageData\(image,vp\.x,vp\.y\)/);
 });
+
+
+test("optic and independent-look toggles mutate only the selected player camera", () => {
+  const lookStart = game.indexOf("function toggleCameraLook(");
+  const lookEnd = game.indexOf("\nfunction turnCameraLook(", lookStart);
+  const opticStart = game.indexOf("function toggleOptic(");
+  const opticEnd = game.indexOf("\nfunction changeMode(", opticStart);
+  assert.ok(lookStart >= 0 && lookEnd > lookStart);
+  assert.ok(opticStart >= 0 && opticEnd > opticStart);
+  const makeLook = new Function("mode", "primaryPlayerContext", "syncUI", "soundFx", game.slice(lookStart, lookEnd) + ";return toggleCameraLook;");
+  const makeOptic = new Function("mode", "primaryPlayerContext", "syncUI", "soundFx", game.slice(opticStart, opticEnd) + ";return toggleOptic;");
+  const first = { tank: { alive: true }, camera: { independent: false, opticActive: false } };
+  const second = { tank: { alive: true }, camera: { independent: false, opticActive: false } };
+  let uiUpdates = 0;
+  const look = makeLook(2, first, () => uiUpdates++, () => {});
+  const optic = makeOptic(2, first, () => uiUpdates++, () => {});
+  optic(true, second);
+  assert.equal(second.camera.opticActive, true);
+  assert.equal(first.camera.opticActive, false);
+  look(true, second);
+  assert.equal(second.camera.independent, true);
+  assert.equal(second.camera.opticActive, false);
+  assert.equal(first.camera.independent, false);
+  assert.equal(first.camera.opticActive, false);
+  assert.equal(uiUpdates, 0);
+  look(true, first);
+  assert.equal(uiUpdates, 1);
+});
+
+test("camera mode changes reset optic and look offsets for every registered player", () => {
+  assert.match(game, /function changeMode\(next\)[\s\S]*?for\(const player of playerContexts\)\{player\.camera\.independent=false;player\.camera\.opticActive=false;player\.camera\.yawOffset=0;player\.camera\.pitchOffset=0;player\.camera\.look=0\}/);
+  assert.doesNotMatch(game, /\b(?:opticActive|cameraLookActive|cameraYawOffset|cameraPitchOffset)\s*=/);
+});
