@@ -3853,7 +3853,7 @@ function drawMarker(t,player=primaryPlayerContext){
   shadowText(ctx,label,x+8.7*scale,my+.5,"#fff",size);
   ctx.restore()
 }
-function crosshair(x,y,player=primaryPlayerContext){
+function crosshair(x,y,player=primaryPlayerContext,viewport=null){
   const tank=player?.tank||me,hud=player?.hud||{};
   const vp=normalizeViewport(viewport||camera?.viewport);
   let s=clamp(Math.min(vp.width,vp.height)/815,.71,1.36);
@@ -3942,7 +3942,7 @@ function drawEffects(player=primaryPlayerContext,viewport=null){
       if(playerPointer.valid){x=playerPointer.x;y=playerPointer.y}
       else{x=p.x+sin(tank.gun)*camera.scale*12;y=p.y-cos(tank.gun)*camera.scale*12}
     }
-    crosshair(x,y,player)
+    crosshair(x,y,player,vp)
   }
   if(camState.opticActive&&mode===2&&tank.alive&&!camState.independent){
     const radius=shortSide*.39;
@@ -3955,6 +3955,21 @@ function drawEffects(player=primaryPlayerContext,viewport=null){
     ctx.fillStyle="#07132158";ctx.fillRect(vp.x,vp.y,vp.width,vp.height)
   }
   ctx.restore()
+}
+/* Последовательные camera/render passes. Каждый игрок получает свой viewport,
+   свою камеру и свой 2D overlay; одиночный режим сохраняет прежний путь. */
+function renderPlayerViews(stamp){
+  if(playerContexts.length===1){
+    renderWorld(stamp);drawEffects();
+    return
+  }
+  if(playerContexts.length!==2)throw new Error("Поддерживается не более двух локальных игроков");
+  const viewports=splitScreenViewports(W,H);
+  for(let i=0;i<2;i++){
+    const player=playerContexts[i],viewport=viewports[i];
+    renderWorld(stamp,player,viewport);
+    drawEffects(player,viewport)
+  }
 }
 let oldTimer="";
 function updateHUD(force=false){
@@ -4811,7 +4826,7 @@ function loop(stamp){
       for(let i=0;i<pieces&&state==="run";i++)simulate(dt/pieces)
     }
     aimTarget=getAimTarget();
-    renderWorld(stamp);drawEffects();updateHUD();updateMotor();
+    renderPlayerViews(stamp);updateHUD();updateMotor();
     if(stamp-lastMap>42||state==="menu"){
       drawMap(miniCtx,false,primaryPlayerContext);
       for(const player of playerContexts)if(player.slot!==1&&player.hud.elements?.minimap)drawMap(player.hud.elements.minimap.getContext("2d"),false,player);
