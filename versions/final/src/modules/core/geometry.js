@@ -73,6 +73,13 @@ export function appendQuadVertices(vertices, a, b, c, d, color, intensity = 1) {
   return vertices;
 }
 
+/** Build a fresh vertex stream through a callback, then pack it for renderer upload. */
+export function buildGeometryData(builder) {
+  const vertices = [];
+  builder(vertices);
+  return createGeometryData(vertices);
+}
+
 /** Convert the renderer's packed vertex stream into upload-ready geometry data. */
 export function createGeometryData(vertices) {
   return {
