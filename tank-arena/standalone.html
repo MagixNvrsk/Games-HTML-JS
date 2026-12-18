@@ -744,8 +744,6 @@ window.TANK_ARENA_THEMES.push(
     mapTreeHi:"#92906a",mapTreeSh:"#3d473799",dust:[0x8a806b,0x9a8b72,0x777365],tries:210,treeRate:.035,treeH:[4.5,7],rockR:[2,4],extraCrates:16
   })
 );
-</script>
-<script>
 /* Inline copy of js/custom-model.js for the standalone build. */
 (function(root){
 "use strict";
@@ -762,7 +760,8 @@ const radius=Math.max(1,...boxes.map(b=>Math.hypot(b.x,b.z)+Math.hypot(b.w,b.d)/
 function validatePlacement(entry){if(!entry||typeof entry!=="object")throw new Error("Некорректное размещение пользовательской модели");const get=(k,d)=>entry[k]===undefined?d:entry[k],x=get("x",0),z=get("z",0),scale=get("scale",1),height=get("height",3),rotation=get("rotation",0),elevation=get("elevation",0);if(![x,z,scale,height,rotation,elevation].every(finite))throw new Error("Параметры размещения модели должны быть конечными числами");if(Math.abs(x)>200||Math.abs(z)>200)throw new Error("Положение модели выходит за допустимые границы");if(scale<.1||scale>5)throw new Error("Масштаб модели должен быть от 0.1 до 5");if(height<.2||height>30)throw new Error("Высота модели должна быть от 0.2 до 30");if(Math.abs(rotation)>36000)throw new Error("Угол поворота модели слишком велик");if(elevation<0||elevation>30)throw new Error("Подъём модели должен быть от 0 до 30");return {x,z,scale,height,rotation,elevation}}
 root.TANK_ARENA_CUSTOM_MODELS={validate,validatePlacement,limits:{maxBoxes:MAX_BOXES,maxCoordinate:MAX_ABS_COORD,maxDimension:MAX_DIMENSION}};
 })(window);
-
+</script>
+<script>
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
