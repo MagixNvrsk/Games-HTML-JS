@@ -1254,3 +1254,12 @@
 - Итоговая проверка кода: regression workflow `50287013984` для runtime/standalone HEAD `098adf8dbc3cd1259f1118344ef027cb8f31882f` — Success, 219/219 тестов, 0 failures.
 - GitHub Pages workflow `50287011410` для того же HEAD — build, report-build-status и deploy завершились Success.
 - Ручная проверка в браузере (импорт реальной модели, визуальные габариты, движение/стрельба рядом с составными коллайдерами) ещё не выполнена.
+
+ 
+## Дополнение: решение по GLB/glTF (18.12.2026)
+
+- Изучена официальная документация Three.js: GLTFLoader поддерживает glTF 2.0, принимает ArrayBuffer через parse и является отдельным addon.
+- Выбран кандидат `three@0.187.0` с официальным GLTFLoader; лицензия MIT, copyright/license notice будет включён при vendor-сборке.
+- Принципиальное решение: Three.js используется только как parser для GLB, не как игровой renderer. Геометрия конвертируется во внутренний Mesh, JSON остаётся fallback, загрузчик не участвует в обычном старте матча.
+- Ограничения первой версии: статическая геометрия, transforms, normals, vertex/base color; текстуры, skinning, animation clips и Draco/meshopt отложены.
+- План реализации и риски старых Android/TV WebView описаны в `GLTF_IMPORT_PLAN.md`; runtime dependency пока не добавлена.
