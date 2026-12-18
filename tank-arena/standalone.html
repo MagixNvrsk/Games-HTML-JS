@@ -3906,7 +3906,7 @@ function drawEffects(player=primaryPlayerContext,viewport=null){
     ctx.beginPath();ctx.moveTo(0,-p.k*5.3);ctx.lineTo(0,-p.k*15);ctx.stroke();ctx.restore()
   }
   const sorted=tanks.slice().sort((a,b)=>hypot(b.x-tank.x,b.z-tank.z)-hypot(a.x-tank.x,a.z-tank.z));
-  const viewportScale=clamp(shortSide/815,.71,1.36);
+  const viewportScale=clamp(Math.min(vp.width,vp.height)/815,.71,1.36);
   for(let t of sorted)drawMarker(t,player);
   for(let f of player?.floaters||[]){
     let p=project(f.x,f.y,f.z);if(!p)continue;
