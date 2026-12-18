@@ -42,3 +42,12 @@ test("ignores invisible nodes and rejects singular transforms",()=>{
  const singular=mesh({matrix:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1]});
  assert.throws(()=>adapter().convert({scene:{children:[singular]}}),/вырожденную/);
 });
+
+test("rejects skinned, instanced and multi-material meshes instead of importing them incorrectly",()=>{
+ const skinned=mesh();skinned.isSkinnedMesh=true;
+ assert.throws(()=>adapter().convert({scene:{children:[skinned]}}),/skinning/);
+ const instanced=mesh();instanced.isInstancedMesh=true;
+ assert.throws(()=>adapter().convert({scene:{children:[instanced]}}),/instancing/);
+ const multi=mesh();multi.material=[multi.material,{color:{r:1,g:0,b:0}}];
+ assert.throws(()=>adapter().convert({scene:{children:[multi]}}),/несколькими материалами/);
+});
