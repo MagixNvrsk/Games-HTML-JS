@@ -225,4 +225,4 @@ GitHub Pages run 50060832252 завершился success.
 ### Уточнение regression-проверки overlay — 18.12.2026
 
 - Run 418 выявил ещё одну неточность только в тесте: hit/kill markers принадлежат helper-функции `crosshair`, а не `drawEffects`. Проверка разделена по реальным зонам ответственности: `flash/hurt` — в effects pass, `hitMarker/killMarker` — в crosshair.
-- [x] Исправление внесено в commit `49f5417`; ожидается повторный regression workflow.
+- [x] Исправление внесено в commit `00d5f29`; ожидается повторный regression workflow.
