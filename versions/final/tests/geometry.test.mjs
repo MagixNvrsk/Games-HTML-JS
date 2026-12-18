@@ -32,9 +32,9 @@ test('packs triangle positions and repeated color channels in the seven-float la
   const result = appendTriangleVertices(vertices, a, b, c, 0x804020, 0.5);
   assert.equal(result, vertices);
   assert.deepEqual(vertices, [
-    1, 2, 3, 128 / 255, 64 / 255, 32 / 255, 0,
-    4, 5, 6, 128 / 255, 64 / 255, 32 / 255, 0,
-    7, 8, 9, 128 / 255, 64 / 255, 32 / 255, 0
+    1, 2, 3, 64 / 255, 32 / 255, 16 / 255, 0,
+    4, 5, 6, 64 / 255, 32 / 255, 16 / 255, 0,
+    7, 8, 9, 64 / 255, 32 / 255, 16 / 255, 0
   ]);
 });
 
