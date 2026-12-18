@@ -1,9 +1,19 @@
 /* Движок низкополигонального мира */
 const worldCanvas=$('world'),skyCanvas=$('sky'),effects=$('effects');
-let gl=null,softCtx=null,program=null,U={},geometry=[],initialized=false;
+let gl=null,softCtx=null,program=null,U={},geometry=[],initialized=false,contextLost=false,contextObserver=null,shaderConfig=null;
 let chunks=[],buckets=new Map(),pile=null,actors=[],decor=false,meshes={};
 let camera={x:0,y:0,z:0,f:1,r:[1,0,0],u:[0,1,0],v:[0,0,-1]};
 let fog=[.95,.88,.7],ambient=[1,1,1],night=0,far=165,softFaces=[];
+function configureRendererGL(context){
+ context.enableVertexAttribArray(0);context.enableVertexAttribArray(1);
+ context.enable(context.DEPTH_TEST);context.depthFunc(context.LEQUAL);context.disable(context.CULL_FACE);context.clearColor(0,0,0,0);
+}
+function rebuildRendererResources(){
+ const resources=createWebGLRendererResources(gl,{...shaderConfig,geometries:geometry,configure:configureRendererGL});
+ program=resources.program;U=resources.uniforms;
+ geometry.forEach((m,i)=>{m.buffer=resources.buffers[i]});
+ contextLost=false;
+}
 function initRenderer(){
  if(initialized)return;
  initialized=true;
@@ -38,20 +48,26 @@ function initRenderer(){
   float a=smoothstep(24.0,horizon,distanceToEye);
   gl_FragColor=vec4(mix(color,fogColor,a*.97),1.);
  }`;
- const linked=createWebGLProgram(gl,{
-  vertexSource:vs,
-  fragmentSource:fs,
+ shaderConfig={
+  vertexSource:vs,fragmentSource:fs,
   attributes:[{name:'aPosition',location:0},{name:'aColor',location:1}],
   uniforms:['eye','axisR','axisU','axisF','offset','light','lens','turn','scale','clock','fogColor','horizon']
+ };
+ contextObserver=observeWebGLContext(worldCanvas,{
+  onLost(){
+   contextLost=true;program=null;U={};
+   for(const m of geometry)m.buffer=null;
+  },
+  onRestored(){
+   try{rebuildRendererResources()}
+   catch(error){contextLost=true;console.error('WebGL resources could not be restored',error)}
+  }
  });
- program=linked.program;U=linked.uniforms;
- gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
- gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
+ rebuildRendererResources();
 }
 function pack(a){
- const {n,data}=createGeometryData(a),m={n};
- if(gl){m.buffer=createStaticBuffer(gl,data)}
- else m.a=data;
+ const {n,data}=createGeometryData(a),m={n,data,a:data,buffer:null};
+ if(gl&&!contextLost)m.buffer=createStaticBuffer(gl,data);
  geometry.push(m);return m;
 }
 function model(builder){
@@ -151,6 +167,7 @@ function drawMesh(m,x=0,y=0,z=0,angle=0,scale=1,roll=0){
  gl.drawArrays(gl.TRIANGLES,0,m.n);
 }
 function drawScene(){
+ if(contextLost)return;
  if(gl){
   gl.viewport(0,0,worldCanvas.width,worldCanvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.uniform3f(U.eye,camera.x,camera.y,camera.z);
