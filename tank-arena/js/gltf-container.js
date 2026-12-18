@@ -10,6 +10,7 @@
     let offset=12,json=null,binChunks=0,binLength=0;
     while(offset+8<=buffer.byteLength){
       const length=view.getUint32(offset,true),type=view.getUint32(offset+4,true);
+      if(offset===12&&type!==0x4e4f534a)throw new Error("Первым chunk GLB должен быть JSON");
       offset+=8;
       if(length%4!==0)throw new Error("Длина GLB chunk должна быть кратна четырём байтам");
       if(length>buffer.byteLength-offset)throw new Error("Повреждённый GLB: chunk выходит за границы файла");
@@ -24,6 +25,10 @@
     }
     if(offset!==buffer.byteLength)throw new Error("Повреждённая структура GLB chunks");
     if(!json)throw new Error("В GLB отсутствует JSON chunk");
+    if(!json.asset||json.asset.version!=="2.0")throw new Error("В GLB должен быть asset.version 2.0");
+    if((json.images||[]).length||(json.textures||[]).length)throw new Error("GLB с текстурами пока не поддерживается; используйте модель с однотонными материалами");
+    if((json.extensionsRequired||[]).length)throw new Error("Обязательные GLB extensions пока не поддерживаются: "+json.extensionsRequired.join(", "));
+    if((json.buffers||[]).length>1)throw new Error("Поддерживается один встроенный GLB buffer");
     if(binChunks>1)throw new Error("GLB содержит несколько BIN chunks; этот профиль не поддерживается");
     for(const item of [...(json.buffers||[]),...(json.images||[])])
       if(item.uri)throw new Error("Внешние URI запрещены: используйте самодостаточный GLB со встроенными ресурсами");
