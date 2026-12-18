@@ -37,7 +37,7 @@ test("level selector exists in the main menu and registry contains only safe loc
 
 test("editor export prepares a safe level filename, registry entry and install instructions", () => {
   const editor = read("editor.html");
-  assert.match(editor, /!\/\^\[a-zA-Z0-9_\\-\]\{1,48\}\$\//);
+  assert.ok(editor.includes("if(!/^[a-zA-Z0-9_-]{1,48}$/.test(id)||id==='random')"));
   assert.match(editor, /id==='random'/);
   assert.match(editor, /downloadText\(id\+'\.js',js,'text\/javascript'\)/);
   assert.match(editor, /downloadText\(id\+'\.registry-entry\.txt',registryEntry/);
@@ -46,4 +46,8 @@ test("editor export prepares a safe level filename, registry entry and install i
   assert.match(editor, /TANK_ARENA_LEVEL_FILES/);
   assert.match(editor, /редактор не может сам записать файлы в GitHub/);
   assert.match(editor, /setTimeout\(\(\)=>URL\.revokeObjectURL\(url\),1500\)/);
+  const vm = require("node:vm");
+  const inlineScripts = [...editor.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
+  assert.ok(inlineScripts.length > 0);
+  assert.doesNotThrow(() => new vm.Script(inlineScripts.at(-1), { filename: "editor-inline.js" }));
 });
