@@ -1276,3 +1276,19 @@ GitHub Pages run 50060832252 — success.
 - [ ] Проверить полный импорт GLB и экспорт уровня в браузере без интернета.
 
 Статус: подготовлен адаптер геометрии, но полный GLB импорт ещё не реализован. Адаптер пока не подключён к интерфейсу редактора и runtime.
+
+
+### 4.3.2 Редакторный GLB importer prototype — 18.12.2026
+- [x] Закреплены точные версии Three.js 0.187.0 и esbuild 0.25.0 в `tank-arena/package.json`.
+- [x] Подготовлен importer entry с официальным GLTFLoader и `parse(ArrayBuffer)`; сетевые пути для моделей не используются.
+- [x] Добавлен GLB 2 container validator: magic/version/length/chunk order, embedded buffer и запрет внешних URI, текстур и required extensions.
+- [x] Добавлена lazy GLB inspection кнопка в редактор; Three.js bundle запрашивается только после выбора файла и с локального `vendor/`.
+- [x] Добавлены проверки unsupported skinning/instancing/morph targets/multi-material mesh.
+- [x] Добавлены тесты GLB container/editor wiring; изолированный Node 22 прогон новых тестов — 15/15 passed.
+- [x] Создан `THIRD_PARTY_NOTICES.md`; workflow настроен на копирование upstream MIT LICENSE и commit lockfile/bundle.
+- [ ] Успешно прогнать GitHub Actions после исправления промежуточной синтаксической ошибки в тесте; подтвердить генерацию lockfile и vendor bundle.
+- [ ] Расширить формат уровня для сохранения vertex geometry/asset descriptor; подключить размещение GLB в редакторе и экспорт.
+- [ ] Добавить runtime загрузку asset descriptor, WebGL/software rendering и collision bounds.
+- [ ] Проверить реальный Blender GLB в браузере и офлайн режиме.
+
+Статус: GLB уже можно выбрать в редакторе для проверки после появления локального bundle; это пока inspector/prototype, а не полноценное размещение и сохранение модели в игровом уровне.
