@@ -6,8 +6,8 @@ import { createTerrainSurface } from './world/terrain-surface.js';
 import { createTerrainColor } from './world/terrain-color.js';
 import { createTerrainGrid } from './world/terrain-grid.js';
 import { createTerrainGeometry } from './world/terrain-geometry-build.js';
-import { planEvenPlacements } from './world/decoration-placement.js';
 import { createDecorationField } from './world/decoration-field.js';
+import { createDecorationScatter } from './world/decoration-scatter.js';
 import { createBiomeDecorationBias } from './world/biome-decoration-rules.js';
 
 (() => {
@@ -438,7 +438,7 @@ function createChunk(cx,cz){
  const free=(x,z,k)=>{for(const p of pads)if(Math.hypot(x-p.x,z-p.z)<p.radius+k)return false;for(const p of keepOut)if(Math.hypot(x-p.x,z-p.z)<p.r+k)return false;return nearestRoad(x,z,roads).d>k+2.7};
  const field=createDecorationField();
  const biomeBias=createBiomeDecorationBias({biome,noise,waterD});
- const scatter=(count,random,valid,variantCount=1,clearance=0,reserveRadius=0,candidateBias)=>{const side=Math.max(1,Math.ceil(Math.sqrt(Math.max(0,count))));const points=planEvenPlacements({count,random,x0:X0,z0:Z0,size:CHUNK,isValid:(x,z)=>field.isClear(x,z,clearance)&&valid(x,z),minDistance:(CHUNK/side)*.18,variantCount,candidateBias});field.reserve(points,reserveRadius);return points};
+ const scatter=createDecorationScatter({field,x0:X0,z0:Z0,size:CHUNK});
  // Деревья: равномерная первая раскладка, затем добивание до целевого числа.
  {const r=stream(0x13579bdf),treeTypes=trees[biome].length,points=scatter(Math.round(B.density*Q),r,(x,z)=>free(x,z,2.5)&&waterD(x,z)>=3,treeTypes,0,2.5,biomeBias('tree'));
   for(const {x,z,variantIndex} of points){const y=height(x,z),s=.8+r()*.7,T=trees[biome][variantIndex];
