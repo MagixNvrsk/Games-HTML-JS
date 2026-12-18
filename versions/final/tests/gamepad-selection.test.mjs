@@ -28,5 +28,5 @@ test('does not repeat a held button as a new press', () => {
   assert.equal(result.activeIndex,null);assert.equal(result.pressedButtons.length,0);
 });
 test('uses the lowest Gamepad API index when presses appear in the same polling frame', () => {
-  assert.equal(selectGamepadByFirstButtonPress([pad(2,[0]),pad(1,[0])]).activeIndex,2);
+  assert.equal(selectGamepadByFirstButtonPress([pad(2,[0]),pad(1,[0])]).activeIndex,1);
 });
