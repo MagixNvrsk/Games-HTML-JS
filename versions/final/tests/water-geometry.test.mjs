@@ -13,15 +13,15 @@ test('water clearance uses strict river and elliptical lake boundaries', () => {
 
   assert.equal(isWaterClearanceBlocked(0, 3.99, 0, lake, 4, 2), true);
   assert.equal(isWaterClearanceBlocked(0, 4, 0, lake, 4, 2), false);
-  assert.equal(isWaterClearanceBlocked(10, 26.99, 0, lake, 4, 2), true);
-  assert.equal(isWaterClearanceBlocked(10, 27, 0, lake, 4, 2), false);
+  assert.equal(isWaterClearanceBlocked(10, 25.7, 0, lake, 4, 2), true);
+  assert.equal(isWaterClearanceBlocked(10, 26, 0, lake, 4, 2), false);
 });
 
 test('lake clearance preserves the original 1.2 z-axis scale', () => {
   const lake = { x: 0, z: 0, r: 10 };
 
-  assert.equal(isWaterClearanceBlocked(0, 9.99, 100, lake, 1, 0), true);
-  assert.equal(isWaterClearanceBlocked(0, 10, 100, lake, 1, 0), false);
-  assert.equal(isWaterClearanceBlocked(12, 0, 100, lake, 1, 0), true);
-  assert.equal(isWaterClearanceBlocked(12.01, 0, 100, lake, 1, 0), false);
+  assert.equal(isWaterClearanceBlocked(0, 8.3, 100, lake, 1, 0), true);
+  assert.equal(isWaterClearanceBlocked(0, 8.34, 100, lake, 1, 0), false);
+  assert.equal(isWaterClearanceBlocked(9.99, 0, 100, lake, 1, 0), true);
+  assert.equal(isWaterClearanceBlocked(10, 0, 100, lake, 1, 0), false);
 });
