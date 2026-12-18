@@ -42,7 +42,7 @@ test("editor export prepares a safe level filename, registry entry and install i
   assert.match(editor, /downloadText\(id\+'\.js',js,'text\/javascript'\)/);
   assert.match(editor, /downloadText\(id\+'\.registry-entry\.txt',registryEntry/);
   assert.match(editor, /downloadText\(id\+'\.INSTALL\.txt',instructions/);
-  assert.match(editor, /levels\/\+id\+'\.js'/);
+  assert.match(editor, /levels\/'\+id\+'\.js/);
   assert.match(editor, /TANK_ARENA_LEVEL_FILES/);
   assert.match(editor, /редактор не может сам записать файлы в GitHub/);
   assert.match(editor, /setTimeout\(\(\)=>URL\.revokeObjectURL\(url\),1500\)/);
