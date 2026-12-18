@@ -2,12 +2,9 @@
 let seed=1,R=rng(1),pads=[],roads=[],blocks=[],sites={},points=[],actions=[],labels=[],glows=[],creatures=[],geese=[],vehicles=[],coins=[],treeDots=[],surfaces=[],houses=[],statueItems=[];
 let targetId='',near=null,breadDrop=null,gateSite=null,bridgeY=1.8,lake=null,mirror=1,phaseShift=0;
 const LIMIT=107;
-function hash2(x,z,s=0){let n=Math.imul(x|0,374761393)^Math.imul(z|0,668265263)^seed^Math.imul(s,974711);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295}
-function noise(x,z){let ix=Math.floor(x),iz=Math.floor(z),a=smooth(0,1,x-ix),b=smooth(0,1,z-iz);return mix(mix(hash2(ix,iz),hash2(ix+1,iz),a),mix(hash2(ix,iz+1),hash2(ix+1,iz+1),a),b)}
-function baseHeight(x,z){
- const a=[5,7,13,6,7,4,7,5,11,8,6,5][level];
- return 1.45+(noise(x*.028+8,z*.028-13)-.34)*a+(noise(x*.083,z*.083)-.5)*1.2+sin(x*.055+z*.025)*.8+smooth(79,119,Math.max(abs(x),abs(z)))*9;
-}
+function hash2(x,z,s=0){return hashTerrain2(x,z,seed,s)}
+function noise(x,z){return terrainNoise(x,z,seed)}
+function baseHeight(x,z){return getBaseTerrainHeight(x,z,seed,level)}
 function site(id,x,z,r,y=baseHeight(x,z)){
  const p={id,x,z,r,y};pads.push(p);sites[id]=p;return p;
 }
