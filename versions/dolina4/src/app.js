@@ -1,5 +1,6 @@
 import { TAU, clamp, mix, smooth, angDiff, rng } from './core/math.js';
 import { createTerrainNoise } from './world/terrain-noise.js';
+import { nearestRoad, riverZ } from './world/terrain-geometry.js';
 
 (() => {
 'use strict';
@@ -388,13 +389,9 @@ function rawHeight(x,z){const B=BIOMES[biome],a=noise(x*.0105,z*.0105),b=noise(x
  if(biome===2)h=mix(h,Math.floor(h/4)*4+smooth(.62,.95,(h/4)%1)*4,.4);
  if(biome===3)h+=Math.sin(x*.05+z*.022)*1.4;
  return h+edgeK(x,z)*14}
-function nearestRoad(x,z){let d=1e9,y=0,w=4;
- for(const r of roads){const dx=r.b.x-r.a.x,dz=r.b.z-r.a.z,t=clamp(((x-r.a.x)*dx+(z-r.a.z)*dz)/(dx*dx+dz*dz||1),0,1),dd=Math.hypot(x-r.a.x-dx*t,z-r.a.z-dz*t);if(dd<d){d=dd;y=mix(r.a.y,r.b.y,t);w=r.w}}
- return{d,y,w}}
-function riverZ(x){return -116+Math.sin(x*.025)*8}
 function height(x,z){
  let h=rawHeight(x,z);
- const rd=nearestRoad(x,z);if(rd.d<rd.w/2+6)h=mix(h,rd.y,1-smooth(rd.w/2,rd.w/2+6,rd.d));
+ const rd=nearestRoad(x,z,roads);if(rd.d<rd.w/2+6)h=mix(h,rd.y,1-smooth(rd.w/2,rd.w/2+6,rd.d));
  for(const p of pads){const dx=x-p.x,dz=z-p.z,r=p.radius+8;if(dx>r||dx<-r||dz>r||dz<-r)continue;const d=Math.hypot(dx,dz);if(d<r)h=mix(h,p.y,1-smooth(p.radius,r,d))}
  const rv=Math.abs(z-riverZ(x));if(Math.abs(x)<177&&rv<13)h=mix(h,riverWater-1.4,1-smooth(3.8,13,rv));
  if(lakeP){const d=Math.hypot(x-lakeP.x,(z-lakeP.z)*1.15);if(d<15.5)h=mix(h,lakeP.y-2.5,1-smooth(10,15.5,d))}
@@ -422,7 +419,7 @@ function terrainColor(x,z,slope,out){const B=BIOMES[biome];
  out.lerp(lin(B.soil),soilK(x,z)*.8);
  const wd=waterD(x,z);if(wd<6)out.lerp(lin(biome===4?0xcfe4ee:0xe8d49a),(1-smooth(0,6,wd))*.9);
  for(const p of pads){if(p.type==='lake')continue;const d=Math.hypot(x-p.x,z-p.z);if(d<p.radius)out.lerp(lin(B.soil),(1-smooth(p.radius*.45,p.radius,d))*.55)}
- const nr=nearestRoad(x,z);if(nr.d<nr.w/2+2.2)out.lerp(lin(ROADC[biome]),(1-smooth(nr.w/2-.6,nr.w/2+2.2,nr.d))*.95);
+ const nr=nearestRoad(x,z,roads);if(nr.d<nr.w/2+2.2)out.lerp(lin(ROADC[biome]),(1-smooth(nr.w/2-.6,nr.w/2+2.2,nr.d))*.95);
  out.lerp(lin(B.rock),smooth(.5,1.2,slope)*.9);
  return out.multiplyScalar(.84+hash(Math.round(x*2),Math.round(z*2),12)*.3)}
 function createChunk(cx,cz){
@@ -436,7 +433,7 @@ function createChunk(cx,cz){
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(colr,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();owned.add(g);
  group.add(new THREE.Mesh(g,terrainMat));
  const dec=[],sh=[],cols=[],r=rng((levelSeed^Math.imul(cx,73856093)^Math.imul(cz,19349663))>>>0);
- const free=(x,z,k)=>{for(const p of pads)if(Math.hypot(x-p.x,z-p.z)<p.radius+k)return false;for(const p of keepOut)if(Math.hypot(x-p.x,z-p.z)<p.r+k)return false;return nearestRoad(x,z).d>k+2.7};
+ const free=(x,z,k)=>{for(const p of pads)if(Math.hypot(x-p.x,z-p.z)<p.radius+k)return false;for(const p of keepOut)if(Math.hypot(x-p.x,z-p.z)<p.r+k)return false;return nearestRoad(x,z,roads).d>k+2.7};
  for(let i=0,c=Math.round(B.density*Q);i<c;i++){const x=X0+r()*64,z=Z0+r()*64;if(!free(x,z,2.5)||waterD(x,z)<3)continue;
   const y=height(x,z),s=.8+r()*.7,T=trees[biome][Math.floor(r()*trees[biome].length)];
   dec.push(part(T.g,null,x,y-.1,z,s,s*(.9+r()*.25),s,0,r()*TAU));sh.push(part('disk',null,x,y+.07,z,T.sh*s));cols.push({type:'circle',x,z,r:T.r*s,y:y-1,top:y+5*s,active:true})}
