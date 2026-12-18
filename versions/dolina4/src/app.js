@@ -8,6 +8,7 @@ import { createTerrainGrid } from './world/terrain-grid.js';
 import { createTerrainGeometry } from './world/terrain-geometry-build.js';
 import { planEvenPlacements } from './world/decoration-placement.js';
 import { createDecorationField } from './world/decoration-field.js';
+import { createBiomeDecorationBias } from './world/biome-decoration-rules.js';
 
 (() => {
 'use strict';
@@ -436,13 +437,14 @@ function createChunk(cx,cz){
  const stream=salt=>rng((seed^salt)>>>0);
  const free=(x,z,k)=>{for(const p of pads)if(Math.hypot(x-p.x,z-p.z)<p.radius+k)return false;for(const p of keepOut)if(Math.hypot(x-p.x,z-p.z)<p.r+k)return false;return nearestRoad(x,z,roads).d>k+2.7};
  const field=createDecorationField();
- const scatter=(count,random,valid,variantCount=1,clearance=0,reserveRadius=0)=>{const side=Math.max(1,Math.ceil(Math.sqrt(Math.max(0,count))));const points=planEvenPlacements({count,random,x0:X0,z0:Z0,size:CHUNK,isValid:(x,z)=>field.isClear(x,z,clearance)&&valid(x,z),minDistance:(CHUNK/side)*.18,variantCount});field.reserve(points,reserveRadius);return points};
+ const biomeBias=createBiomeDecorationBias({biome,noise,waterD});
+ const scatter=(count,random,valid,variantCount=1,clearance=0,reserveRadius=0,candidateBias)=>{const side=Math.max(1,Math.ceil(Math.sqrt(Math.max(0,count))));const points=planEvenPlacements({count,random,x0:X0,z0:Z0,size:CHUNK,isValid:(x,z)=>field.isClear(x,z,clearance)&&valid(x,z),minDistance:(CHUNK/side)*.18,variantCount,candidateBias});field.reserve(points,reserveRadius);return points};
  // Деревья: равномерная первая раскладка, затем добивание до целевого числа.
- {const r=stream(0x13579bdf),treeTypes=trees[biome].length,points=scatter(Math.round(B.density*Q),r,(x,z)=>free(x,z,2.5)&&waterD(x,z)>=3,treeTypes,0,2.5);
+ {const r=stream(0x13579bdf),treeTypes=trees[biome].length,points=scatter(Math.round(B.density*Q),r,(x,z)=>free(x,z,2.5)&&waterD(x,z)>=3,treeTypes,0,2.5,biomeBias('tree'));
   for(const {x,z,variantIndex} of points){const y=height(x,z),s=.8+r()*.7,T=trees[biome][variantIndex];
    dec.push(part(T.g,null,x,y-.1,z,s,s*(.9+r()*.25),s,0,r()*TAU));sh.push(part('disk',null,x,y+.07,z,T.sh*s));cols.push({type:'circle',x,z,r:T.r*s,y:y-1,top:y+5*s,active:true})}}
  // Кусты и папоротники используют общий лимит посадочных мест.
- {const r=stream(0x2468ace1),count=Math.round((biome===1?40:biome===3?10:biome===4?12:26)*Q),bushTypes=biome===1?2:1,points=scatter(count,r,(x,z)=>free(x,z,.8)&&waterD(x,z)>=1.2,bushTypes,.2,.8);
+ {const r=stream(0x2468ace1),count=Math.round((biome===1?40:biome===3?10:biome===4?12:26)*Q),bushTypes=biome===1?2:1,points=scatter(count,r,(x,z)=>free(x,z,.8)&&waterD(x,z)>=1.2,bushTypes,.2,.8,biomeBias('bush'));
   for(const {x,z,variantIndex} of points){const y=height(x,z),s=.6+r(),fern=biome===1&&variantIndex===1;
    dec.push(part(fern?fernGeo:bushGeo,fern?0x3f9a4a:[0x4a9c40,0x3c8a44,0x6aa858,0x9aa84a,0xdcebe6,0x52a440][biome],x,y-.05,z,s,s*(.8+r()*.4),s,0,r()*TAU));if(!fern)sh.push(part('disk',null,x,y+.06,z,1.2*s))}}
  // Проход 1 завершён: крупные объекты уже зарезервировали зоны. Проход 2 — мелкая растительность.
@@ -457,10 +459,10 @@ function createChunk(cx,cz){
  {const r=stream(0x31415926),count=Math.round(B.detail*8*B.gd*Q),points=scatter(count,r,(x,z)=>free(x,z,-1.6)&&waterD(x,z)>=.3&&r()>=soilK(x,z)*.9,tuftGeos.length,.1);
   for(const {x,z,variantIndex} of points){const y=height(x,z),s=.7+r()*.9;dec.push(part(tuftGeos[variantIndex],B.grass[Math.floor(r()*4)],x,y-.03,z,s,s*(.7+r()*.7),s,0,r()*TAU))}}
  // Цветы: учитываются исходные маски почвы и шума.
- {const r=stream(0x27182818),count=Math.round(4096*B.fl*.6*Q),points=scatter(count,r,(x,z)=>free(x,z,-1.2)&&waterD(x,z)>=.5&&noise(x*.07+50,z*.07+9)>=.42,3,.1);
+ {const r=stream(0x27182818),count=Math.round(4096*B.fl*.6*Q),points=scatter(count,r,(x,z)=>free(x,z,-1.2)&&waterD(x,z)>=.5&&noise(x*.07+50,z*.07+9)>=.42,3,.1,0,biomeBias('flower'));
   for(const {x,z,variantIndex} of points){const y=height(x,z),s=.8+r()*.7,ci=Math.floor(noise(x*.03,z*.03+70)*7+r()*2)%7;dec.push(part(flowerGeos[variantIndex*7+ci],null,x,y,z,s,s,s,0,r()*TAU))}}
  // Камыш размещается только в исходном диапазоне глубины воды.
- {const r=stream(0xabcdef01),points=scatter(Math.round(70*Q),r,(x,z)=>{const wd=waterD(x,z);return wd>=-.8&&wd<=2.4},1,.1);
+ {const r=stream(0xabcdef01),points=scatter(Math.round(70*Q),r,(x,z)=>{const wd=waterD(x,z);return wd>=-.8&&wd<=2.4},1,.1,0,biomeBias('reed'));
   for(const {x,z} of points){const y=height(x,z),s=.8+r()*.7;dec.push(part(reedGeo,B.reed,x,y-.1,z,s,s*(1+r()*.5),s,0,r()*TAU))}}
  if(dec.length)bakedMesh(dec,group,swayMat);if(sh.length)bakedMesh(sh,group,shadowMat);
  chunks.set(key,{group,cols,cx,cz})}
