@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createNatureLayout } from '../src/modules/core/nature-layout.js';
 
-function fixture({ level = 1, webgl = false, mobile = false, values = [], treeKind = 'oak' } = {}) {
+function fixture({ level = 1, webgl = false, mobile = false, values = [], constant = null, treeKind = 'oak' } = {}) {
   let index = 0;
   const calls = [];
   const random = () => {
     calls.push(index);
+    if (constant !== null) { index++; return constant; }
     return values.length ? values[index++ % values.length] : ((index++ * 37) % 997) / 997;
   };
   const layout = createNatureLayout({
@@ -33,6 +34,11 @@ test('nature planner emits stable descriptor counts and preserves seeded sequenc
   assert.equal(a.layout.flowers.length, 1200);
   assert.equal(a.layout.landmarks.length, 4);
   assert.equal(a.draws, b.draws);
+});
+
+test('legacy level-one random draw count is unchanged', () => {
+  const { draws } = fixture({ level: 1, constant: .9 });
+  assert.equal(draws, 19120);
 });
 
 test('level three shrub branch keeps its conditional random draw order', () => {
