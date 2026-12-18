@@ -12,7 +12,7 @@ test('ground height remains the base height outside surface features', () => {
 });
 
 test('road transition blends from road height to terrain using the original smooth range', () => {
-  const roadData = () => ({ d: 2, w: 4, y: 2 });
+  const roadData = () => ({ d: 4, w: 4, y: 2 });
   const result = getGroundSurfaceHeight(0, 0, {
     baseHeight: base, roadData, pads: [], riverCenterZ: () => -1000, lake: null
   });
