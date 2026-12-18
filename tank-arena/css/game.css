@@ -189,6 +189,7 @@ kbd{font-family:Arial,sans-serif;font-size:11px;font-weight:800;display:inline-f
 .resultStats{display:flex;justify-content:space-evenly;padding:15px 4px;border-radius:12px;background:#0a17277a;border:1px solid #ffffff10}
 .resultStats div{display:flex;flex-direction:column;gap:4px;color:#bbccda;font-size:12px}
 .resultStats b{color:#fff;font-size:23px;font-weight:900}
+#panel.resultPanel{width:min(560px,100%);padding:clamp(20px,4vw,32px)}
 #panel.mapPanel{width:min(600px,95vw,78vh);padding:19px 20px 12px}
 #panel.mapPanel h1{font-size:22px;margin:0 0 13px;letter-spacing:-.6px}
 #bigMap{display:block;width:100%;aspect-ratio:1;border:1px solid #ffffff46;border-radius:10px}
@@ -407,7 +408,7 @@ body.editor-preview #world:active{cursor:grabbing}
 @media(max-width:600px) and (orientation:portrait){#aimPad{top:24%;width:52%}}
 
 /* Итоговая статистика всех локальных участников, а не только первого игрока. */
-.resultPlayerStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:9px;max-height:30vh;overflow:auto;padding:2px 3px}
+.resultPlayerStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:9px;max-height:min(42vh,340px);overflow-y:auto;overscroll-behavior:contain;padding:2px 3px;scrollbar-width:thin}
 .resultPlayerCard{min-width:0;padding:9px;border:1px solid #ffffff12;border-radius:12px;background:#0a172744}
 .resultPlayerCard h2{margin:0 0 7px;color:#dceaf5;font-size:13px;font-weight:800;letter-spacing:.2px}
 .resultPlayerCard .resultStats{padding:9px 3px}
