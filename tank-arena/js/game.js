@@ -1231,11 +1231,31 @@ function editorProp(type,x,z,r=3,base=0){
  ambient.blob(x,z,dimensions[0]*.62,dimensions[1]*.62,.36);shiftMeshY(ambient,ground,ambientStart);
 }
 function renderCustomModel(entry){
- const model=entry.model;if(!model||!Array.isArray(model.boxes))throw new Error("Некорректная пользовательская 3D-модель");
- const mesh=new Mesh(),sc=clamp(Number(entry.scale)||1,.1,5),sy=clamp(Number(entry.height)||3,.2,30),ang=(Number(entry.rotation)||0)*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang),x0=Number(entry.x)||0,z0=Number(entry.z)||0,y0=terrainBaseAt(x0,z0)+(Number(entry.elevation)||0);
- for(const b of model.boxes){const bx=Number(b.x)||0,by=Number(b.y)||0,bz=Number(b.z)||0,w=Number(b.w),h=Number(b.h),d=Number(b.d);if(![w,h,d].every(v=>Number.isFinite(v)&&v>0))continue;mesh.box(bx,by,bz,w,h,d,Number.isFinite(Number(b.color))?Number(b.color):parseInt(String(b.color||"#71818b").replace("#",""),16));}
- const a=mesh.a;for(let i=0;i<a.length;i+=9){const px=a[i],py=a[i+1],pz=a[i+2];a[i]=x0+(px*sc*c+pz*sc*s);a[i+1]=y0+py*sy/3;a[i+2]=z0+(-px*sc*s+pz*sc*c);const nx=a[i+3],ny=a[i+4],nz=a[i+5];a[i+3]=nx*c+nz*s;a[i+4]=ny;a[i+5]=-nx*s+nz*c;}
- for(let i=0;i<a.length;i++)props.a.push(a[i]);const radius=Math.max(1,Number(model.radius)||4)*sc;roundSolid(x0,z0,radius,sy,y0);mapObjects.push({type:"custom-model",x:x0,z:z0,r:radius});
+ const api=window.TANK_ARENA_CUSTOM_MODELS;
+ if(!api||typeof api.validate!=="function")throw new Error("Не загружен валидатор пользовательских моделей");
+ const placement=api.validatePlacement(entry),model=api.validate(entry.model);
+ const {x:x0,z:z0,scale:sc,height:sy,rotation,elevation}=placement;
+ const mesh=new Mesh(),ang=rotation*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang),y0=terrainBaseAt(x0,z0)+elevation;
+ for(const b of model.boxes){
+  const color=typeof b.color==="number"?b.color:parseInt(b.color.slice(1),16);
+  mesh.box(b.x,b.y,b.z,b.w,b.h,b.d,color);
+  /* Conservative axis-aligned compound collider for each rotated box. */
+  const cx=x0+(b.x*sc*c+b.z*sc*s),cz=z0+(-b.x*sc*s+b.z*sc*c);
+  const colliderW=sc*(Math.abs(c)*b.w+Math.abs(s)*b.d);
+  const colliderD=sc*(Math.abs(s)*b.w+Math.abs(c)*b.d);
+  const base=y0+b.y*sy/3,colliderH=b.h*sy/3;
+  boxSolid(cx,cz,colliderW,colliderD,colliderH,base);
+ }
+ const a=mesh.a;
+ for(let i=0;i<a.length;i+=9){
+  const px=a[i],py=a[i+1],pz=a[i+2];
+  a[i]=x0+(px*sc*c+pz*sc*s);a[i+1]=y0+py*sy/3;a[i+2]=z0+(-px*sc*s+pz*sc*c);
+  const nx=a[i+3],ny=a[i+4],nz=a[i+5];
+  a[i+3]=nx*c+nz*s;a[i+4]=ny;a[i+5]=-nx*s+nz*c;
+ }
+ for(let i=0;i<a.length;i++)props.a.push(a[i]);
+ const radius=model.radius*sc;
+ mapObjects.push({type:"custom-model",x:x0,z:z0,r:radius,w:(model.bounds.maxX-model.bounds.minX)*sc,d:(model.bounds.maxZ-model.bounds.minZ)*sc,bounds:model.bounds});
 }
 function makeWorld(){
   const level=validateLevel(currentLevel);
