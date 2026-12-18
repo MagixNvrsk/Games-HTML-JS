@@ -1298,10 +1298,10 @@
 - [x] Добавлен `js/gltf-container.js`: проверка заголовка GLB 2, длины файла/chunks, JSON-first, asset.version 2.0, одного встроенного buffer; отклоняются внешние URI, текстуры и обязательные extensions.
 - [x] Адаптер явно отклоняет skinning, instancing, morph targets и multi-material mesh вместо тихой потери данных.
 - [x] В редактор добавлена кнопка «Проверить GLB (Three.js)»; bundle загружается лениво с локального пути только при выборе GLB. Ограничение файла — 64 МБ, лимит — 300 000 вершин.
-- [x] Добавлены тесты `gltf-container.test.js`, `gltf-editor.test.js` и расширен `gltf-adapter.test.js`. Изолированный Node 22 прогон новых проверок: 15/15 passed.
+- [x] Добавлены тесты `gltf-container.test.js`, `gltf-editor.test.js` и расширен `gltf-adapter.test.js`. Полный regression #552: 245/245 passed; добавлен интеграционный smoke test GLTFLoader.
 - [x] Добавлен `THIRD_PARTY_NOTICES.md`; build job копирует официальный Three.js MIT LICENSE рядом с bundle.
 - [x] Существующий regression workflow расширен job-ом локальной сборки и публикации bundle/lockfile в ту же ветку после успешного тестового job.
-- [x] GitHub Actions regression #536 (run 50297049801): syntax check PASS, 239/239 тестов, 0 failures; job `build-local-importer` завершился Success.
+- [x] GitHub Actions regression #552: syntax check PASS, 245/245 тестов, 0 failures; job `build-local-importer` завершился Success.
 - [x] Workflow создал `package-lock.json`, локальный `vendor/tank-arena-gltf-importer.js` (395.3 KB) и `vendor/THREE-LICENSE.txt`; bundle прошёл `node --check`.
 - [x] Промежуточный run #523 падал из-за синтаксической ошибки в тестовом файле; после исправления последующая регрессия #536 зелёная.
 - [ ] Подключить импортированную vertex geometry к размещению на карте, сериализации asset descriptor, runtime WebGL/software renderer и collision bounds.
