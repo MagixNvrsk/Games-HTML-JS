@@ -25,9 +25,9 @@ import { createSaveStore } from './modules/core/save-store.js';
 import { SAVE_KEY, createBlankLevel, isCompatibleSave } from './modules/core/save-schema.js';
 import { rgb, hex, cssRGB, blend } from './modules/core/color.js';
 import { createGeometryData } from './modules/core/geometry.js';
-import { createWebGLProgram } from './modules/core/webgl-program.js';
-import { createStaticBuffer } from './modules/core/webgl-buffer.js';
 import { createWebGLContext } from './modules/core/webgl-context.js';
+import { observeWebGLContext } from './modules/core/webgl-context-lifecycle.js';
+import { createWebGLRendererResources } from './modules/core/webgl-renderer-resources.js';
 
 `;
 const bundle = imports + parts.join('');
