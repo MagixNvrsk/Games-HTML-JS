@@ -74,7 +74,7 @@ function chapterIntro(){
  if(level===6)text=['Шесть маяков снова горят. Но солнце не отражается в воде. На обороте старой карты проступают ещё шесть долин — и печать Лады, матери Элиаса.',C.intro];
  storyBook((level===0?'Пролог':level===6?'Книга II':'Глава '+roman[level])+' · '+BOOKS[level<6?0:1],level===0?'Потерянное письмо':C.name,text,()=>{
   resume();banner(C.name,C.sub);chord([392,523,659],.15,.75);
-  if(level===0)setTimeout(()=>{if(playing&&level===0&&!D.met)toast(mobile?'Левый круг — движение. Ведите пальцем по миру, чтобы смотреть вокруг.':'WASD — идти · Тяните мышью для обзора · Q — повернуться к цели · E — действие',6000)},3300);
+  if(level===0)setTimeout(()=>{if(playing&&level===0&&!D.met)toast(gamepadConnected?'Левый стик — движение · правый — обзор · A — действие · B — цель · Start — пауза':mobile?'Левый круг — движение. Ведите пальцем по миру, чтобы смотреть вокруг.':'WASD — идти · Тяните мышью для обзора · Q — повернуться к цели · E — действие',6000)},3300);
  },level>=6?'feather':'lantern','Войти в долину');
 }
 function talk(name,role,lines,onDone=resume){
@@ -82,7 +82,7 @@ function talk(name,role,lines,onDone=resume){
  function draw(){
   const next=()=>{if(++i<lines.length){tone(430+i*25,.09,'triangle',.06);draw()}else onDone()};
   panel(`<div class="speaker"><div class="badge">${I('person',27)}</div><div><h2>${name}</h2><div class="eyebrow">${role}</div></div></div>
-  <p class="lead">${lines[i]}</p><div class="spread"><span class="muted small">${i+1} / ${lines.length} · Запись в дневнике</span><button class="primary" id="talk-next">${i===lines.length-1?'Закончить':'Дальше'} ${mobile?I('arrow',17):'<span>· E</span>'}</button></div>`,'',onDone,next,'talk');
+  <p class="lead">${lines[i]}</p><div class="spread"><span class="muted small">${i+1} / ${lines.length} · Запись в дневнике</span><button class="primary" id="talk-next">${i===lines.length-1?'Закончить':'Дальше'} ${gamepadConnected?'<span>· A</span>':mobile?I('arrow',17):'<span>· E</span>'}</button></div>`,'',onDone,next,'talk');
   $('talk-next').onclick=next;
  }
  tone(415,.1,'triangle',.06);draw();
@@ -108,7 +108,7 @@ function pause(){
 function openHelp(back=closePanel){
  panel(`<div class="eyebrow">Памятка путнику</div><h2>Дорога найдётся</h2>
  <p>В двенадцати долинах нужно вернуть свет маякам и доставить потерянное письмо. Путешествуйте по сюжету или выберите любую главу в книге.</p>
- <div class="help-grid">
+ <div class="help-grid keyboard-controls">
  <div><i class="key">WASD</i> Движение</div><div><i class="key">Мышь</i> Тянуть для обзора, щелчок — захват</div>
  <div><i class="key">← →</i> Поворот камеры</div><div><i class="key">Q</i> Повернуться к выбранной цели</div>
  <div><i class="key">E</i> Взаимодействие, разговор, транспорт</div><div><i class="key">Shift</i> Бег или галоп</div>
@@ -116,7 +116,7 @@ function openHelp(back=closePanel){
  <div><i class="key">B</i> Оставить хлеб</div><div><i class="key">Esc</i> Пауза или закрыть окно</div>
  <div><i class="key">M</i> Звук</div><div><i class="key">F</i> Во весь экран</div>
  </div>
- <div class="help-block"><h3>Геймпад (Gamepad API)</h3><p>Левый стик или крестовина — движение; правый стик — обзор камеры. A / крест — прыжок; X / квадрат — действие и разговор; Y / треугольник — оставить хлеб; B / круг — повернуться к цели. LB / RB / RT / нажатие левого стика — бег или галоп. View / Back — карта и дневник; Start / Menu — пауза. В окнах A подтверждает выбранную кнопку, B возвращает назад.</p><p>Используется стандартная раскладка браузерного Gamepad API (Standard mapping).</p></div>
+ <div class="help-block gamepad-controls"><h3>Геймпад (Gamepad API)</h3><p>Левый стик или крестовина — движение; правый стик — обзор камеры. A / крест — прыжок; X / квадрат — действие и разговор; Y / треугольник — оставить хлеб; B / круг — повернуться к цели. LB / RB / RT / нажатие левого стика — бег или галоп. View / Back — карта и дневник; Start / Menu — пауза. В окнах A подтверждает выбранную кнопку, B возвращает назад.</p><p>Используется стандартная раскладка браузерного Gamepad API (Standard mapping).</p></div>
  <div class="help-block"><h3>На телефоне</h3><p>Передвигайтесь левым джойстиком. Ведите пальцем по свободной части экрана для обзора. Справа — действие, прыжок и переключатель бега. Нажмите на компас, чтобы повернуться к цели, или на хлеб, чтобы угостить гусей.</p></div>
  <div class="help-block"><h3>Три огонька</h3><p>В каждой долине есть шесть источников света. Возьмите любые три: фонарик на балконе мельницы, на скамье у колодца, в роще гусей или награды за три загадки. Принесите свет к центральному маяку. После этого поговорите с Элиасом за мостом и пройдите в северные ворота.</p></div>
  <div class="help-block"><h3>36 загадок</h3><p>Камень задаёт вопрос с тремя ответами. Круг статуй нужно обойти в правильном порядке — его знает хранитель. Третье испытание меняется: повторите мелодию, соедините путь луча, зажгите девять огней или уравновесьте весы. Каждая загадка даёт фонарик и 25 искр.</p>
