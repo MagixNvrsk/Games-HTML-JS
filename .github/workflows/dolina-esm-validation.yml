@@ -86,6 +86,14 @@ jobs:
             assert.match(html, /activeGamepadIndex/);
           }
           NODE
+      - name: Check Dolina 4 extracted JavaScript syntax
+        run: node --check versions/dolina4/src/app.js
+      - name: Verify Dolina 4 source entry references
+        run: |
+          grep -q 'href="styles.css"' versions/dolina4/index.html
+          grep -q 'src="src/app.js"' versions/dolina4/index.html
+          test -s versions/dolina4/styles.css
+          test -s versions/dolina4/src/app.js
       - name: Check build script syntax
         run: node --check versions/final/scripts/build.mjs
       - name: Check ES module syntax
