@@ -965,18 +965,7 @@ function setupSites(){
  road({x:grove.x,z:grove.z+4,y:grove.y},{x:lake.x-s*(lake.r+5),z:lake.z,y:2.7},2.7);
 }
 function terrainColor(x,z,y){
- let n=noise(x*.043,z*.043),color=blend(B[0],B[1],clamp(n*.83+.12,0,1));
- let rd=roadData(x,z);
- if(rd.d<rd.w/2+1.6)color=blend(color,B[5],1-smooth(rd.w/2-.6,rd.w/2+1.4,rd.d));
- for(let p of pads){
-  let a=x-p.x,b=z-p.z;
-  if(abs(a)>p.r||abs(b)>p.r)continue;
-  let t=hypot(a,b);
-  if(t<p.r*.83)color=blend(color,B[5],(1-smooth(0,p.r,t))*.36);
- }
- if(y<1.4)color=blend(color,level===4?0xe6f4fc:0xdfc68d,.66);
- if(y>8.4)color=blend(color,B[4],smooth(8.4,17,y)*.75);
- return color;
+ return getTerrainColor(x,z,y,{noise,roadData,pads,level,palette:B});
 }
 function buildTerrain(){
  const step=gl?2:3,N=120;
