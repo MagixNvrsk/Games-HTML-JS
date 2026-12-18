@@ -1,0 +1,34 @@
+(function(root){
+  "use strict";
+  function inspect(buffer){
+    if(!(buffer instanceof ArrayBuffer))throw new Error("Для импорта требуется ArrayBuffer файла .glb");
+    if(buffer.byteLength<20)throw new Error("Файл слишком короткий для GLB 2.0");
+    const view=new DataView(buffer);
+    if(view.getUint32(0,true)!==0x46546c67)throw new Error("Неверная сигнатура файла: ожидается GLB");
+    if(view.getUint32(4,true)!==2)throw new Error("Поддерживается только GLB версии 2");
+    if(view.getUint32(8,true)!==buffer.byteLength)throw new Error("Размер GLB не совпадает с заголовком");
+    let offset=12,json=null,binChunks=0;
+    while(offset+8<=buffer.byteLength){
+      const length=view.getUint32(offset,true),type=view.getUint32(offset+4,true);
+      offset+=8;
+      if(length%4!==0)throw new Error("Длина GLB chunk должна быть кратна четырём байтам");
+      if(length>buffer.byteLength-offset)throw new Error("Повреждённый GLB: chunk выходит за границы файла");
+      if(type===0x4e4f534a){
+        if(json)throw new Error("GLB содержит несколько JSON chunks");
+        try{
+          const text=new TextDecoder("utf-8",{fatal:true}).decode(new Uint8Array(buffer,offset,length));
+          json=JSON.parse(text.replace(/[\\u0000\\s]+$/g,""));
+        }catch(e){throw new Error("Не удалось прочитать JSON chunk GLB: "+e.message);}
+      }else if(type===0x004e4942)binChunks++;
+      offset+=length;
+    }
+    if(offset!==buffer.byteLength)throw new Error("Повреждённая структура GLB chunks");
+    if(!json)throw new Error("В GLB отсутствует JSON chunk");
+    if(binChunks>1)throw new Error("GLB содержит несколько BIN chunks; этот профиль не поддерживается");
+    for(const item of [...(json.buffers||[]),...(json.images||[])])
+      if(item.uri)throw new Error("Внешние URI запрещены: используйте самодостаточный GLB со встроенными ресурсами");
+    if((json.buffers||[]).some(b=>b.byteLength>0)&&binChunks!==1)throw new Error("GLB с бинарными данными должен содержать BIN chunk");
+    return {json,byteLength:buffer.byteLength,binChunks};
+  }
+  root.TANK_ARENA_GLB_CONTAINER={inspect};
+})(typeof window!=="undefined"?window:globalThis);
