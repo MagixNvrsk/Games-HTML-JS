@@ -462,4 +462,4 @@ The level ID must contain 1–48 Latin letters, digits, hyphens or underscores; 
 
 
 ### Пользовательские 3D-модели: бинарный формат
-Подготовлен codec `js/model-binary.js` (TAM1 v1) для компактного хранения schema v2 vertex geometry отдельно от JS уровня. На текущем этапе это только формат и тесты; экспорт `.tam` и загрузка runtime будут подключены отдельным следующим шагом. Подробности и ограничения — в `MODEL_FORMAT.md`.
+Подготовлен TAM1 v1 codec и подключён runtime resolver `js/model-assets.js`: зарегистрированные уровни могут ссылаться на локальные `assets/models/<id>.tam`, которые безопасно загружаются и декодируются до запуска `game.js`. Старые уровни с embedded geometry продолжают работать. Экспортёр пока ещё не генерирует `.tam` и descriptors; этот следующий шаг остаётся открытым. Подробности и ограничения — в `MODEL_FORMAT.md`.
