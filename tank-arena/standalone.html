@@ -512,6 +512,15 @@ body.local-duel.touch.playing .playerTouchControls{display:block}
   .playerJoystick{width:clamp(100px,17vw,132px);height:clamp(100px,17vw,132px)}
   .playerFireButton{width:clamp(76px,13vw,100px);height:clamp(76px,13vw,100px)}
 }
+
+
+/* Общие матчевые элементы остаются едиными, но в landscape их вспомогательные
+   панели закреплены в зоне P1, чтобы не перекрывать обзор второго игрока.
+   Счёт и таймер остаются общими и расположены на линии разделения. */
+@media(orientation:landscape){
+  body.local-duel #utilities{right:calc(50% + var(--edge))}
+  body.local-duel #feed{right:calc(50% + var(--edge))}
+}
 </style>
 </head>
 <body>
