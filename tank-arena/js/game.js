@@ -2095,11 +2095,18 @@ function announce(text,duration=1.6){
   el.textContent=text;el.classList.add("show");noticeUntil=realTime+duration
 }
 function addFeed(a,b){
+  const attackerPlayer=playerContextForTank(a),victimPlayer=playerContextForTank(b);
   const item=document.createElement("div");item.className="feedItem";
+  if(attackerPlayer)item.dataset.attackerSlot=String(attackerPlayer.slot);
+  if(victimPlayer)item.dataset.victimSlot=String(victimPlayer.slot);
   const aa=document.createElement("span"),bb=document.createElement("span");
+  aa.className="feedPlayerName feedAttacker";bb.className="feedPlayerName feedVictim";
+  if(attackerPlayer)aa.dataset.playerSlot=String(attackerPlayer.slot);
+  if(victimPlayer)bb.dataset.playerSlot=String(victimPlayer.slot);
   aa.textContent=a.name;bb.textContent=b.name;
-  aa.style.color=a===me?"#ffda4d":a.team?"#ff8b81":"#79c8ff";
-  bb.style.color=b===me?"#ffda4d":b.team?"#ff8b81":"#79c8ff";
+  aa.style.color=attackerPlayer?"#ffda4d":a.team?"#ff8b81":"#79c8ff";
+  bb.style.color=victimPlayer?"#ffda4d":b.team?"#ff8b81":"#79c8ff";
+  item.setAttribute("aria-label",`${attackerPlayer?`P${attackerPlayer.slot} · `:""}${a.name} уничтожил ${victimPlayer?`P${victimPlayer.slot} · `:""}${b.name}`);
   item.append(aa);item.insertAdjacentHTML("beforeend",'<svg class="icon"><use href="#i-hit"/></svg>');item.append(bb);
   $("feed").append(item);feed.push({item,time:worldTime+4.2});
   if(feed.length>3)feed.shift().item.remove()
