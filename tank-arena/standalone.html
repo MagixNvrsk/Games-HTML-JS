@@ -2002,10 +2002,12 @@ function renderCustomModel(entry){
  for(const b of model.boxes){
   const color=typeof b.color==="number"?b.color:parseInt(b.color.slice(1),16);
   mesh.box(b.x,b.y,b.z,b.w,b.h,b.d,color);
+  /* Conservative axis-aligned compound collider for each rotated box. */
   const cx=x0+(b.x*sc*c+b.z*sc*s),cz=z0+(-b.x*sc*s+b.z*sc*c);
   const colliderW=sc*(Math.abs(c)*b.w+Math.abs(s)*b.d);
   const colliderD=sc*(Math.abs(s)*b.w+Math.abs(c)*b.d);
-  boxSolid(cx,cz,colliderW,colliderD,b.h*sy/3,y0+b.y*sy/3);
+  const base=y0+b.y*sy/3,colliderH=b.h*sy/3;
+  boxSolid(cx,cz,colliderW,colliderD,colliderH,base);
  }
  const a=mesh.a;
  for(let i=0;i<a.length;i+=9){
