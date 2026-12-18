@@ -43,8 +43,11 @@ test("editor export prepares a safe level filename, registry entry and install i
   assert.match(editor, /downloadText\(id\+'\.registry-entry\.txt',registryEntry/);
   assert.match(editor, /downloadText\(id\+'\.INSTALL\.txt',instructions/);
   assert.ok(editor.includes("js/model-binary.js?v=tam1-v1"));
-  assert.ok(editor.includes("window.TANK_ARENA_MODEL_BINARY.encode(model)"));
-  assert.ok(editor.includes("modelAssetId:assetId"));
+  assert.ok(editor.includes("js/model-export.js?v=tam1-export-v1"));
+  assert.ok(editor.includes("window.TANK_ARENA_MODEL_EXPORT.prepare(id,modelLibrary"));
+  const modelExport = read("js/model-export.js");
+  assert.ok(modelExport.includes("codec.encode(model)"));
+  assert.ok(modelExport.includes("modelAssetId:assetId"));
   assert.ok(editor.includes("downloadBinary(file.filename,file.buffer)"));
   assert.ok(editor.includes("const fileCount=3+binaryFiles.length"));
   assert.match(editor, /levels\/'\+id\+'\.js/);
