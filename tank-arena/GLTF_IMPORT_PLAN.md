@@ -92,3 +92,10 @@ Three.js будет **импортёром/парсером ассетов**, а
 - В редакторе есть lazy-loaded кнопка проверки GLB. Она показывает количество mesh/вершин и габариты после успешного преобразования.
 - Локальный изолированный прогон новых тестов Node 22: 15/15 passed. Полный GitHub Actions rerun и сборка bundle пока не подтверждены.
 - Это пока инспектор геометрии, а не полноценный import-to-level pipeline. Размещение, asset serialization, экспорт и runtime loading остаются следующими этапами.
+
+
+## 9. Подтверждение сборки — 18.12.2026
+
+GitHub Actions regression run #536 (`50297049801`) завершился успешно: syntax check PASS, 239/239 tests, 0 failures. Зависимости установлены из закреплённого package.json/lockfile; локальный bundle собран (395.3 KB), прошёл `node --check`; рядом сохранён upstream MIT LICENSE. В игровом runtime Three.js не подключается.
+
+Открытые пункты: сохранять геометрию как asset в проекте, размещать GLB на карте, экспортировать asset descriptor, загружать геометрию в текущие WebGL/software backends, строить collision bounds и проверить реальный Blender GLB в браузере/offline.
