@@ -1194,5 +1194,8 @@ GitHub Pages run 50060832252 — success.
 - [x] Добавить tests/split-screen-render-passes.test.js.
 - [x] Синхронизировать standalone.html с game.js и game.css.
 - [ ] Проверить реальный WebGL и software fallback визуально в альбомной и портретной ориентации.
-- [ ] Проверить DOM HUD, таймер/счёт, мини-карты, уведомления и сенсорные органы управления на отсутствие перекрытия соседнего viewport.
+- [x] Добавить portrait CSS-раскладку HUD и touch controls по двум вертикальным viewport; автоматический CSS contract test включён. [ ] Проверить визуально DOM HUD, таймер/счёт, мини-карты, уведомления и сенсорные органы управления на отсутствие перекрытия соседнего viewport.
 - [ ] Провести ручной бой двумя контроллерами и multi-touch; до этого P2 не включать по умолчанию.
+
+- [x] Regression CI run 50275709706: 209/209 тестов, 0 failures.
+- [ ] Дождаться GitHub Pages deploy для коммита 4e605fc и подтвердить публикацию portrait HUD/runtime.
