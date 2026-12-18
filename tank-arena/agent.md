@@ -1353,3 +1353,14 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Workflow #50327815601 завершился успешно: gameplay-regression — 254/254 теста, build-local-importer — success. Успешный запуск проверил binary codec и сохранил сборку локального GLTF importer.
 
 - Успешный CI: https://github.com/MagixNvrsk/Games-HTML-JS/actions/runs/50327815601 (254/254; build-local-importer success).
+
+
+## TAM1 runtime asset resolver — 18.12.2026
+- В репозитории добавлен `js/model-assets.js`; он разрешает ссылки `modelAssets[]` / `modelAssetId` до запуска игрового runtime.
+- Поддерживаемый путь: `assets/models/<id>.tam`; ID и имя файла должны совпадать, путь не может быть внешним или содержать traversal. Максимальный размер файла — 1 MiB; same-origin fetch; повторные ссылки на один src используют общий Promise/cache.
+- Bootstrap теперь загружает custom-model validator и TAM1 codec перед зарегистрированными уровнями, затем resolver и только после успешного разрешения всех assets — `game.js`. Editor preview продолжает использовать embedded localStorage data и пропускает registry loading.
+- Legacy уровни без `modelAssets[]` и schema v1/v2 embedded models продолжают использовать прежний путь без конвертации.
+- Исправлена обнаруженная при анализе ошибка v2 renderer: `c`, `s` и `y0` использовались schema v2 веткой до инициализации. Объявление трансформации перенесено выше условной ветки; legacy boxes используют те же значения.
+- Добавлен `tests/model-assets.test.js` для безопасного resolver, deduplication, legacy fallback и порядка bootstrap. Workflow path filters дополнены для resolver и codec как push, так и pull_request.
+- Текущий статус: runtime resolver готов на уровне кода, CI для последнего набора изменений ожидается. Exporter ещё не создаёт `.tam` и descriptors; не публиковать уровни с binary refs вручную до завершения exporter.
+- Не выполнены: реальный браузерный/Android WebView тест бинарного файла, импорт Blender модели на устройстве, WebGL/software fallback и физические тесты TV/gamepad/split-screen.
