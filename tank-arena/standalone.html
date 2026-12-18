@@ -514,6 +514,26 @@ body.local-duel.touch.playing .playerTouchControls{display:block}
 }
 
 
+/* В portrait P1 занимает верхнюю половину, P2 — нижнюю:
+   все HUD и touch controls привязываются к границе своего viewport. */
+@media(orientation:portrait){
+  body.local-duel #status{top:var(--edge);bottom:auto;left:var(--edge)}
+  body.local-duel #combatInfo{top:calc(50% - 52px);bottom:auto;left:25%;transform:translateX(-50%)}
+  body.local-duel #notice{top:24%;left:25%}
+  body.local-duel #respawn{top:25%;left:25%}
+  body.local-duel #miniFrame{top:calc(50% - 166px);bottom:auto;right:var(--edge)}
+  .playerStatus{bottom:calc(var(--edge) + 145px);right:var(--edge)}
+  .playerCombatInfo{bottom:calc(var(--edge) + 94px);right:25%}
+  .playerNotice{top:calc(50% + 17%);right:25%}
+  .playerRespawn{top:calc(50% + 23%);right:25%}
+  .playerMiniFrame{right:var(--edge);bottom:var(--edge)}
+  body.local-duel.touch.playing #joystick{left:var(--edge);bottom:calc(50% + var(--edge))}
+  body.local-duel.touch.playing #fireButton{right:var(--edge);bottom:calc(50% + var(--edge))}
+  body.local-duel.touch.playing #aimPad{left:0;right:0;top:0;bottom:50%;width:100%;border-left:0;border-bottom:1px dashed #ffffff20}
+  .playerJoystick{left:var(--edge);bottom:var(--edge)}
+  .playerFireButton{right:var(--edge);bottom:var(--edge)}
+  .playerAimPad{left:0;right:0;top:50%;bottom:0;width:100%;border-left:0;border-top:1px dashed #ffffff20}
+}
 /* Общие матчевые элементы остаются едиными, но в landscape их вспомогательные
    панели закреплены в зоне P1, чтобы не перекрывать обзор второго игрока.
    Счёт и таймер остаются общими и расположены на линии разделения. */
