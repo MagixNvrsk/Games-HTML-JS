@@ -36,6 +36,8 @@ jobs:
         run: node --test versions/final/tests/settlement-layout.test.mjs
       - name: Test nature layout planner
         run: node --test versions/final/tests/nature-layout.test.mjs
+      - name: Test life layout planner
+        run: node --test versions/final/tests/life-layout.test.mjs
       - name: Test road geometry
         run: node --test versions/final/tests/road-geometry.test.mjs
       - name: Test water geometry
