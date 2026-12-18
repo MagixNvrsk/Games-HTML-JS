@@ -10,6 +10,7 @@ import { hashTerrain2, terrainNoise, getBaseTerrainHeight } from './modules/core
 import { getGroundSurfaceHeight } from './modules/core/terrain-surface.js';
 import { getTerrainColor } from './modules/core/terrain-color.js';
 import { createTerrainGridSampler } from './modules/core/terrain-grid.js';
+import { isWorldPositionBlocked } from './modules/core/world-collision.js';
 import { createStaticBuffer } from './modules/core/webgl-buffer.js';
 import { createWebGLContext } from './modules/core/webgl-context.js';
 import { observeWebGLContext } from './modules/core/webgl-context-lifecycle.js';
@@ -913,14 +914,7 @@ function addBox(x,z,w,d,enabled=null,top=100){
 function addCircle(x,z,r,top=100){blocks.push({x,z,r,top})}
 function blocked(x,z,y){
  const radius=ride>=0?.42:.28;
- for(let b of blocks){
-  if(y>=b.top-.08||b.enabled&&!b.enabled())continue;
-  const dx=abs(x-b.x),dz=abs(z-b.z);
-  if(b.r){
-   if(dx<b.r+radius&&dz<b.r+radius&&dx*dx+dz*dz<(b.r+radius)**2)return true;
-  }else if(dx<b.w+radius&&dz<b.d+radius)return true;
- }
- return false;
+ return isWorldPositionBlocked(x,z,y,blocks,radius);
 }
 function point(id,x,y,z,name,icon='pin',done=()=>false,visible=()=>true){
  const p={id,x,y,z,name,icon,done,visible};points.push(p);return p;
