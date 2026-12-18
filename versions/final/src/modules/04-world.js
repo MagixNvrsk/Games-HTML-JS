@@ -156,21 +156,21 @@ function buildNature(){
   level,mobile,webgl:!!gl,random:R,freeSpace,ground,roadData,
   riverCenter:riverZ,lake,pads,palette:B,mirror
  });
- for(const item of layout.trees){
-  batch(item.x,item.z);
-  tree(item.x,item.y,item.z,item.scale,item.kind,true,item.crystalHeights);
-  treeDots.push([item.x,item.z]);
- }
- for(const item of layout.shrubs){
+ for(const item of layout.vegetation){
   const {x,y,z,scale}=item;
   batch(x,z);
-  column(x,y,z,.31,.28,2.7*scale,0x6c9b4b,7);
-  for(let i=0;i<2;i++){
-   const k=i===0?-1:1;
-   block(x+k*.45,y+1.28*scale,z,.9,.26,.25,0x639543);
-   column(x+k*.79,y+1.15*scale,z,.15,.15,item.sproutHeights[i],0x7aa64a,6);
+  if(item.type==='shrub'){
+   column(x,y,z,.31,.28,2.7*scale,0x6c9b4b,7);
+   for(let i=0;i<2;i++){
+    const k=i===0?-1:1;
+    block(x+k*.45,y+1.28*scale,z,.9,.26,.25,0x639543);
+    column(x+k*.79,y+1.15*scale,z,.15,.15,item.sproutHeights[i],0x7aa64a,6);
+   }
+   addCircle(x,z,.35);
+  }else{
+   tree(x,y,z,scale,item.kind,true,item.crystalHeights);
+   treeDots.push([x,z]);
   }
-  addCircle(x,z,.35);
  }
  for(const item of layout.bushes){
   const {x,y,z,scale}=item;
