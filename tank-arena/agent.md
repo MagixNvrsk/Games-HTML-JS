@@ -1350,4 +1350,6 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 ### CI correction — binary codec tests
 - Первичный CI выявил, что точное сравнение десятичных чисел не учитывает Float32 precision (например, 0.4 декодируется как 0.40000000596). Это исправлено проверкой с допуском 1e-6; формат и декодер не менялись.
 - Regression workflow теперь отслеживает напрямую `tank-arena/js/model-binary.js`.
-- Повторные workflows для актуального HEAD `42ee01516f55c8387130dfd7d0566ed9c87344a1` ещё выполняются/в очереди; не считать CI успешным до получения результата.
+- Workflow #50327815601 завершился успешно: gameplay-regression — 254/254 теста, build-local-importer — success. Успешный запуск проверил binary codec и сохранил сборку локального GLTF importer.
+
+- Успешный CI: https://github.com/MagixNvrsk/Games-HTML-JS/actions/runs/50327815601 (254/254; build-local-importer success).
