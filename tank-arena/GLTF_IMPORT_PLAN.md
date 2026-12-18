@@ -56,7 +56,7 @@ Three.js WebGLRenderer не используется. WebGL и software renderer
 
 ## 6. Автоматическая проверка
 
-GitHub Actions regression #558: **246/246 тестов, 0 failures**. Добавлен интеграционный Node smoke test: локальный собранный GLTFLoader разбирает синтетический самодостаточный GLB с треугольником, после чего адаптер формирует schema v2 geometry. Сборочный job также проходит успешно.
+GitHub Actions regression #559: **246/246 тестов, 0 failures**. Добавлен интеграционный Node smoke test: локальный собранный GLTFLoader разбирает синтетический самодостаточный GLB с треугольником, после чего адаптер формирует schema v2 geometry. Сборочный job также проходит успешно.
 
 ## 7. Что ещё проверить вручную
 
