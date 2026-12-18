@@ -2228,7 +2228,7 @@ let touchRun=false,jumpQueued=false,lookId=null,stickId=null,lookX=0,lookY=0,dow
 
 /* Поддержка стандартных Xbox/Microsoft Gamepad API */
 const gamepadButtonStates=new Map();
-let activeGamepadIndex=-1;
+let activeGamepadIndex=-1,gamepadRun=false;
 function updateGamepad(dt){
  const pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean).sort((a,b)=>a.index-b.index);
  const connected=new Set(pads.map(p=>p.index));
@@ -2247,7 +2247,7 @@ function updateGamepad(dt){
  for(const [index,state] of states)gamepadButtonStates.set(index,state);
  const pad=pads.find(p=>p.index===activeGamepadIndex);
  if(!pad||!playing||modalOpen()){
-  joy.x=joy.y=0;
+  joy.x=joy.y=0;gamepadRun=false;
   return;
  }
  const axis=v=>Math.abs(v)>.18?v:0;
@@ -2263,7 +2263,7 @@ function updateGamepad(dt){
   player.yaw+=rx*dt*2.7;
   player.pitch=clamp(player.pitch+ry*dt*2.2,-1.22,1.25);
  }
- touchRun=down(10);
+ gamepadRun=down(10);
  if(justPressed(0))jumpQueued=true;
  if(justPressed(2))use();
  if(justPressed(3))dropBread();
@@ -2411,7 +2411,7 @@ function advancePlayer(dt){
  p.pitch=clamp(p.pitch+((keys.KeyI?1:0)-(keys.KeyK?1:0))*dt*1.4,-1.22,1.25);
  let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,iz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;
  let len=hypot(ix,iz);if(len>1){ix/=len;iz/=len}
- const run=(keys.ShiftLeft||keys.ShiftRight||touchRun)&&len>.1&&!p.tired;
+ const run=(keys.ShiftLeft||keys.ShiftRight||touchRun||gamepadRun)&&len>.1&&!p.tired;
  if(run){p.stamina=Math.max(0,p.stamina-dt*(ride<0?17:7));if(p.stamina<=0)p.tired=true}
  else{p.stamina=Math.min(100,p.stamina+dt*(len>.1?10:18));if(p.stamina>24)p.tired=false}
  const wet=p.y<.01&&level!==4,sp=(ride<0?(run?9.8:5.55):vehicles[ride].kind==='horse'?(run?17:10.2):(run?19:11.8))*(wet?.54:1);
