@@ -13,13 +13,14 @@ function fixture({ blocked = () => false } = {}) {
   const roads = Array.from({ length: 3 }, (_, i) => ({
     a: { x: i * 10, z: i * -5 }, x: 12 + i, z: -8 - i
   }));
+  const sourceSnapshot = structuredClone({ sites, roads });
   const layout = createLifeLayout({
     sites, roads, random,
     floorY: (x, z) => x * .01 + z * .02,
     ground: (x, z) => x * .03 + z * .04,
     blocked
   });
-  return { layout, draws, sites };
+  return { layout, draws, sites, roads, sourceSnapshot };
 }
 
 test('life planner places nine sheep and preserves their legacy fields', () => {
@@ -50,8 +51,6 @@ test('blocked coin positions are filtered after consuming all three placement dr
 });
 
 test('life planner does not mutate source site or road coordinates', () => {
-  const { sites } = fixture();
-  const before = structuredClone(sites);
-  fixture();
-  assert.deepEqual(sites, before);
+  const { sites, roads, sourceSnapshot } = fixture();
+  assert.deepEqual({ sites, roads }, sourceSnapshot);
 });
