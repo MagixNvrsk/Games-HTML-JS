@@ -301,12 +301,12 @@ test("optic and independent-look toggles mutate only the selected player camera"
   assert.ok(lookStart >= 0 && lookEnd > lookStart);
   assert.ok(opticStart >= 0 && opticEnd > opticStart);
   const makeLook = new Function("mode", "primaryPlayerContext", "syncUI", "soundFx", game.slice(lookStart, lookEnd) + ";return toggleCameraLook;");
-  const makeOptic = new Function("mode", "primaryPlayerContext", "syncUI", "soundFx", game.slice(opticStart, opticEnd) + ";return toggleOptic;");
+  const makeOptic = new Function("mode", "primaryPlayerContext", "syncUI", "soundFx", "shadowDirty", game.slice(opticStart, opticEnd) + ";return toggleOptic;");
   const first = { tank: { alive: true }, camera: { independent: false, opticActive: false } };
   const second = { tank: { alive: true }, camera: { independent: false, opticActive: false } };
   let uiUpdates = 0;
   const look = makeLook(2, first, () => uiUpdates++, () => {});
-  const optic = makeOptic(2, first, () => uiUpdates++, () => {});
+  const optic = makeOptic(2, first, () => uiUpdates++, () => {}, false);
   optic(true, second);
   assert.equal(second.camera.opticActive, true);
   assert.equal(first.camera.opticActive, false);
