@@ -1337,3 +1337,5 @@ Standalone bundle was synchronized with the production CSS and current game.js r
 - Редактор не имеет GitHub credentials и не пытается автоматически менять репозиторий; это ограничение явно описано в сообщении и INSTALL-файле.
 - Добавлен регрессионный source-contract тест экспорта в `tests/registered-levels.test.js`.
 - Требуется дождаться CI и проверить, что редакторный JS синтаксически корректен; ручное скачивание в браузере пока не проверено.
+
+Editor export package follow-up: regression workflow #570 (run `50316267773`) gameplay-regression passed 250/250 tests, 0 failures. The importer build job and Pages deployment are not yet confirmed complete. Browser download UX remains untested manually.
