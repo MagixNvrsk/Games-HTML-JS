@@ -33,6 +33,7 @@ import { getGroundSurfaceHeight } from './modules/core/terrain-surface.js';
 import { getTerrainColor } from './modules/core/terrain-color.js';
 import { createTerrainGridSampler } from './modules/core/terrain-grid.js';
 import { isWorldPositionBlocked } from './modules/core/world-collision.js';
+import { selectGamepadByFirstButtonPress } from './modules/core/gamepad-selection.js';
 import { createStaticBuffer } from './modules/core/webgl-buffer.js';
 import { createWebGLContext } from './modules/core/webgl-context.js';
 import { observeWebGLContext } from './modules/core/webgl-context-lifecycle.js';
