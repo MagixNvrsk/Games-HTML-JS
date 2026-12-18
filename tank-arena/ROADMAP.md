@@ -1166,6 +1166,7 @@ GitHub Pages run 50060832252 — success.
 - [x] Исправить ReferenceError: aimZ is not defined в 3D-ветке shoot(): X/Y/Z точки прицеливания вычисляются по одному лучу активной камеры.
 - [x] Вынести вычисление точки луча в cameraAimPoint(view, distance) и покрыть автоматическим тестом.
 - [x] Синхронизировать standalone.html с runtime.
+- [x] Обновить cache-busting token в js/bootstrap.js, чтобы клиент не загружал закешированную версию runtime с дефектом.
 - [x] Исправить область видимости зависимостей в тесте local-input-routing.test.js, который падал на CI из-за изолированного извлечения routePlayerKey.
 - [x] Regression CI после исправлений: run 50272571935 — 203/203 теста, 0 failures.
 - [ ] Проверить выстрелы P1/P2 в режимах 3D/FPS и совпадение прицела с траекторией в браузере.
