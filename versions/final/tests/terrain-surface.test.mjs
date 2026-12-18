@@ -11,12 +11,12 @@ test('ground height remains the base height outside surface features', () => {
   }), 10);
 });
 
-test('road transition blends from road height to terrain using the original smooth range', () => {
+test('road transition uses the original 4.5-unit smooth fade', () => {
   const roadData = () => ({ d: 4, w: 4, y: 2 });
   const result = getGroundSurfaceHeight(0, 0, {
     baseHeight: base, roadData, pads: [], riverCenterZ: () => -1000, lake: null
   });
-  assert.equal(result, 6);
+  assert.ok(Math.abs(result - 5.336076817558299) < 1e-12);
 });
 
 test('site pads flatten the center and preserve the original six-unit fade', () => {
