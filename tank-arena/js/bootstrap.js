@@ -1,9 +1,9 @@
-/* Load registered level data and shared model validation before the game runtime. */
+/* Load level data, shared model validation and local binary assets before the game runtime. */
 (function(){
   function showLoadError(message){
     document.body.insertAdjacentHTML("beforeend",'<div style="position:fixed;inset:0;z-index:99999;background:#111;color:#fff;padding:24px;font:16px sans-serif">'+message+'</div>');
   }
-  const version="registered-levels-v1-20261218";
+  const version="tam-assets-v1-20261218";
   function loadScript(src){
     return new Promise((resolve,reject)=>{
       const script=document.createElement("script");
@@ -15,6 +15,8 @@
   }
   async function boot(){
     try{
+      await loadScript("js/custom-model.js");
+      await loadScript("js/model-binary.js");
       if(!new URLSearchParams(location.search).has("editorPreview")){
         await loadScript("levels/registry.js");
         const entries=window.TANK_ARENA_LEVEL_FILES;
@@ -27,7 +29,8 @@
           if(!window.TANK_ARENA_LEVELS[entry.id])throw new Error("Файл "+entry.src+" не зарегистрировал уровень "+entry.id);
         }
       }
-      await loadScript("js/custom-model.js");
+      await loadScript("js/model-assets.js");
+      await window.TANK_ARENA_MODEL_ASSETS.resolveAll(window.TANK_ARENA_LEVELS||{});
       const engine=document.createElement("script");
       const build=new URLSearchParams(location.search).get("build");
       engine.src="js/game.js?v="+encodeURIComponent((build||"release")+"-"+version);
