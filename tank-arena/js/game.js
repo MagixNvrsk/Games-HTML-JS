@@ -3809,20 +3809,25 @@ function movePadFocus(dir){
 function pollPad(){
   if(editorPreview)return;
   const pads=navigator.getGamepads?Array.from(navigator.getGamepads()):[];
+  const hasSecondary=playerContexts.some(player=>player.slot===2);
   let gp=padIdx>=0?pads.find(item=>item&&item.connected&&item.index===padIdx):null;
   if(padIdx<0){
-    gp=pads.find(item=>item&&item.connected);
+    gp=pads.find(item=>item&&item.connected&&(!hasSecondary||item.index!==pad2Idx));
     if(gp){
       padIdx=gp.index;pad1Connected=true;padName=/xbox|standard gamepad|360|one|series/i.test(gp.id)?"Xbox-геймпад":gp.id.slice(0,26);
       announce(padName+" подключён",2.2);syncUI();
       if(state==="menu")focusPadTarget($("worldSize"));
       else if(state!=="run")focusPadTarget($("panelMain")||$("closePanel"))
     }
+  }else if(!gp&&!pad1Connected&&hasSecondary){
+    /* После потери P1 можно назначить ему новый контроллер, но не перехватывать P2. */
+    gp=pads.find(item=>item&&item.connected&&item.index!==pad2Idx)||null;
+    if(gp){padIdx=gp.index;pad1Connected=true;padPrev=null;announce("Геймпад P1 переподключён",1.8);syncUI()}
   }else if(gp&&!pad1Connected){
     pad1Connected=true;announce("Геймпад P1 подключён",1.8);syncUI()
   }else if(!gp&&pad1Connected){
     pad1Connected=false;padPrev=null;fireInput.gamepad=false;padMove.x=padMove.y=padLook.x=padLook.y=0;
-    if(!playerContexts.some(player=>player.slot===2))padIdx=-1;
+    if(!hasSecondary)padIdx=-1;
     focusPadTarget(null);syncUI();
     if(state==="run")announce("Геймпад P1 отключён")
   }
@@ -3872,8 +3877,9 @@ function pollSecondaryPad(){
   if(editorPreview)return;
   const player=playerContexts.find(item=>item.slot===2);
   if(!player){pad2Idx=-1;return}
-  let gp=null;
-  if(navigator.getGamepads)for(const candidate of navigator.getGamepads())if(candidate&&candidate.connected&&candidate.index!==padIdx){gp=candidate;break}
+  const pads=navigator.getGamepads?Array.from(navigator.getGamepads()):[];
+  let gp=pad2Idx>=0?pads.find(candidate=>candidate&&candidate.connected&&candidate.index===pad2Idx&&candidate.index!==padIdx):null;
+  if(!gp)gp=pads.find(candidate=>candidate&&candidate.connected&&candidate.index!==padIdx)||null;
   const input=player.input;
   if(!gp){
     if(pad2Idx>=0)announce("Геймпад P2 отключён",1.8);
