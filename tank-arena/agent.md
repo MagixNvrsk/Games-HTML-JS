@@ -1193,3 +1193,10 @@
 - Автоматическая проверка подтверждает вычисление X/Y/Z точки прицеливания из луча камеры; ручной запуск игры и физические устройства в этой сессии не проверялись.
 
 - Дополнительно изменён cache-busting идентификатор в js/bootstrap.js на camera-aim-fix-20261218-1: браузер должен запросить новый URL game.js вместо ошибочно закешированного release-procedural-maps-20261216-final2.
+
+
+## Продолжение аудита camera/render pipeline — 18.12.2026
+- Статический аудит подтвердил, что currentCamera(player) строит камеру из собственного tank.gun и player.camera (look/yawOffset/pitchOffset); shoot() получает view из контекста конкретного игрока. Существующие camera-independence.test.js и новый shoot-camera-aim.test.js покрывают эту изоляцию на уровне helpers/source.
+- Обнаружено ограничение до активации P2: текущий главный loop по-прежнему вызывает только renderWorld(stamp) и drawEffects() для primaryPlayerContext. splitScreenViewports() существует, но не включён в цикл рендеринга обоих игроков.
+- drawMarker()/crosshair()/project() опираются на текущие глобальные camera/viewport, поэтому полноценный split-screen должен рендерить каждый viewport последовательным camera pass и соответствующим overlay pass; нельзя просто добавить P2 в playerContexts.
+- Следующий этап: отдельный render orchestration для двух viewport, затем тесты горизонтальной/вертикальной раскладки, HUD и экрана результатов. P2 не активировать до завершения этих работ и ручного теста.
