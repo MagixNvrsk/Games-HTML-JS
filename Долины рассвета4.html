@@ -549,7 +549,7 @@ const keys={},joy={x:0,y:0};let touchRun=false,jumpQ=false,dragging=false,lookId
 
 /* Поддержка стандартных Xbox/Microsoft Gamepad API */
 const gamepadButtonStates=new Map();
-let activeGamepadIndex=-1;
+let activeGamepadIndex=-1,gamepadRun=false;
 function updateGamepad(dt){
  const pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean).sort((a,b)=>a.index-b.index);
  const connected=new Set(pads.map(p=>p.index));
@@ -568,7 +568,7 @@ function updateGamepad(dt){
  for(const [index,state] of states)gamepadButtonStates.set(index,state);
  const pad=pads.find(p=>p.index===activeGamepadIndex);
  if(!pad||state!=='play'||modalOpen()){
-  joy.x=joy.y=0;
+  joy.x=joy.y=0;gamepadRun=false;
   return;
  }
  const axis=v=>Math.abs(v)>.18?v:0;
@@ -584,7 +584,7 @@ function updateGamepad(dt){
   player.yaw+=rx*dt*2.7;
   player.pitch=clamp(player.pitch+ry*dt*2.2,-1.22,1.25);
  }
- touchRun=down(10);
+ gamepadRun=down(10);
  if(justPressed(0))jumpQ=true;
  if(justPressed(2))doUse();
  if(justPressed(3))dropBread();
@@ -709,7 +709,7 @@ function updatePlayer(dt){
  const frozen=!!dialogQ;
  let ix=frozen?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,iz=frozen?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;
  const l=Math.hypot(ix,iz);if(l>1){ix/=l;iz/=l}
- const V=ride?VEH[ride.type]:null,wet=player.y<waterLevel(player.x,player.z)-.35,run=(keys.ShiftLeft||keys.ShiftRight||touchRun)&&l>.2&&!player.tired&&!frozen;
+ const V=ride?VEH[ride.type]:null,wet=player.y<waterLevel(player.x,player.z)-.35,run=(keys.ShiftLeft||keys.ShiftRight||touchRun||gamepadRun)&&l>.2&&!player.tired&&!frozen;
  if(run){player.stamina=Math.max(0,player.stamina-dt*(V?(ride.type==='horse'?9:5):20));if(player.stamina<=0)player.tired=true}else{player.stamina=Math.min(100,player.stamina+dt*(l>.2?9:16));if(player.stamina>30)player.tired=false}
  const sp=(V?(run?V.run:V.walk):(run?8.4:4.7))*(wet?.55:1),s=Math.sin(player.yaw),c=Math.cos(player.yaw),k=1-Math.exp(-dt*(player.onGround?(V?V.k:12):3));
  player.vx=mix(player.vx,(-s*iz+c*ix)*sp,k);player.vz=mix(player.vz,(-c*iz-s*ix)*sp,k);
