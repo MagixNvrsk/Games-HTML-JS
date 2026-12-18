@@ -453,10 +453,11 @@
 
 The game loads local scripts listed in `levels/registry.js` before starting the runtime. Choose a map from the **Уровень** selector; **Случайная арена** remains the default. The editor preview continues to use isolated temporary data.
 
-The editor export now prepares three files in one action:
+The editor export prepares a package in one action:
 - `<id>.js` — the level data; copy it into `tank-arena/levels/`.
+- One `<asset-id>.tam` file for each unique schema v2 model; copy these into `tank-arena/assets/models/`.
 - `<id>.registry-entry.txt` — the ready-to-paste `{ id, src }` entry; add it inside the `TANK_ARENA_LEVEL_FILES` array in `levels/registry.js`.
-- `<id>.INSTALL.txt` — installation steps.
+- `<id>.INSTALL.txt` — installation steps, including the correct asset folder and publish order.
 
 The level ID must contain 1–48 Latin letters, digits, hyphens or underscores; `random` is reserved. Since the editor is hosted as a static GitHub Pages site and has no repository write credentials, it cannot commit the files to GitHub automatically. After adding both the level file and registry entry, publish the repository changes; the map then appears in the game selector.
 
