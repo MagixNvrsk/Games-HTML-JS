@@ -604,8 +604,9 @@ function updateGamepad(dt){
  const b=pad.buttons||[],down=i=>!!(b[i]&&(b[i].pressed||b[i].value>.5));
  const current=Array.from(b,x=>!!(x&&(x.pressed||x.value>.5))),old=previous.get(pad.index)||[];
  const justPressed=i=>!selectedNow&&!!current[i]&&!old[i];
+ const uiPressed=i=>!!current[i]&&!old[i];
  if(state!=='play'||modalOpen()){
-  joy.x=joy.y=0;gamepadRun=false;gamepadNavigate(pad,justPressed);return;
+  joy.x=joy.y=0;gamepadRun=false;gamepadNavigate(pad,uiPressed);return;
  }
  const axis=v=>Math.abs(v)>.18?v:0;
  joy.x=axis(pad.axes?.[0]||0);joy.y=axis(pad.axes?.[1]||0);
