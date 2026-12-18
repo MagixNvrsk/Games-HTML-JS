@@ -64,11 +64,11 @@ jobs:
           import assert from 'node:assert/strict';
           for (const file of ['Долины рассвета4.html', 'Долины рассвета5.html']) {
             const html = readFileSync(file, 'utf8');
-            const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+            const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
               .map(match => match[1]).filter(source => source.trim());
             assert.ok(scripts.length, `No inline game script found in ${file}`);
             new Script(scripts.at(-1), { filename: file });
-            assert.match(html, /function updateGamepad\\(dt\\)/);
+            assert.match(html, /function updateGamepad\(dt\)/);
             assert.match(html, /activeGamepadIndex/);
           }
           NODE
