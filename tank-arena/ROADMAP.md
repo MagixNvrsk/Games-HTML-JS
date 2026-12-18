@@ -1311,3 +1311,9 @@ GitHub Pages run 50060832252 — success.
 - [x] Regression workflow #565 / run `50307308904`: gameplay-regression 249/249 tests, build-local-importer Success.
 - [ ] Manually test arena-01, arena-02 and custom-arena in WebGL/software fallback; verify exported GLB model collisions and split-screen.
 - [x] Improve editor export UX: validate safe level IDs and download the level JS, ready-to-paste registry entry and installation instructions together. GitHub commit remains a manual repository operation because the static editor has no write credentials.
+
+
+### Editor export package regression — 18.12.2026
+- [x] Regression workflow #570 / run `50316267773`: gameplay-regression passed, 250/250 tests, 0 failures.
+- [ ] Build-local-importer job and GitHub Pages deployment are still queued/in progress; update after completion.
+- [ ] Download flow has not yet been manually exercised in a browser; automated checks validate generated script syntax and export/registry contracts.
