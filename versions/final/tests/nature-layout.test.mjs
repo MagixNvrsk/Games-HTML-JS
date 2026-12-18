@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createNatureLayout } from '../src/modules/core/nature-layout.js';
 
-function fixture({ level = 1, webgl = false, mobile = false, values = [] } = {}) {
+function fixture({ level = 1, webgl = false, mobile = false, values = [], treeKind = 'oak' } = {}) {
   let index = 0;
   const calls = [];
   const random = () => {
@@ -17,7 +17,7 @@ function fixture({ level = 1, webgl = false, mobile = false, values = [] } = {})
     riverCenter: () => -1000,
     lake: { x: 1000, z: 1000, r: 1 },
     pads: [],
-    palette: ['#1', '#2', '#3', '#4', '#5', '#6', '#7', '#8', '#9', 'oak'],
+    palette: ['#1', '#2', '#3', '#4', '#5', '#6', '#7', '#8', '#9', treeKind],
     mirror: 1
   });
   return { layout, draws: index };
@@ -28,6 +28,7 @@ test('nature planner emits stable descriptor counts and preserves seeded sequenc
   const b = fixture({ level: 1 });
   assert.deepEqual(a.layout, b.layout);
   assert.equal(a.layout.trees.length, 670);
+  assert.equal(a.layout.vegetation.length, 670);
   assert.equal(a.layout.bushes.length, 210);
   assert.equal(a.layout.flowers.length, 1200);
   assert.equal(a.layout.landmarks.length, 4);
@@ -42,8 +43,9 @@ test('level three shrub branch keeps its conditional random draw order', () => {
 });
 
 test('crystal tree variations are fully planned, without renderer-side random calls', () => {
-  const { layout } = fixture({ level: 2 });
-  assert.ok(layout.trees.every(tree => tree.kind === 'oak' || tree.crystalHeights === null));
+  const { layout } = fixture({ level: 2, treeKind: 'crystal' });
+  assert.ok(layout.trees.every(tree => tree.kind === 'crystal' && tree.crystalHeights.length === 5));
+  assert.ok(layout.trees.every(tree => tree.crystalHeights.every(Number.isFinite)));
 });
 
 test('special level structures and mirrored landmarks are represented as data', () => {
