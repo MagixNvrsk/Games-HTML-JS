@@ -1342,7 +1342,8 @@ GitHub Pages run 50060832252 — success.
 - [x] Найдена и исправлена ошибка инициализации transform в v2 renderer: ветка schema v2 использовала `c/s/y0` до объявления, стоявшего ниже по функции.
 - [x] Добавлен `tests/model-assets.test.js`: round-trip resolve, fetch deduplication, legacy compatibility, unsafe paths, missing/duplicate descriptors, failed/oversized responses, bootstrap order и v2 transform initialization.
 - [ ] Дождаться regression workflow для текущих изменений; отдельно проверить browser/WebView загрузку бинарного asset.
-- [ ] Подключить exporter: выдавать отдельный `.tam` на уникальную v2 модель, формировать `modelAssets[]`, registry entry и install instructions.
+- [x] Подключён exporter: каждая уникальная schema v2 модель кодируется в отдельный `.tam`, уровень получает `modelAssets[]` и `modelAssetId`; schema v1 остаётся embedded.
 - [ ] Ручной тест Blender GLB, WebGL/software fallback, Android WebView/TV и коллизий остаётся открытым.
 - [x] Regression workflow #579 / run `50354021900`: `gameplay-regression` passed 260/260 tests; `build-local-importer` and GLTFLoader smoke test completed successfully.
 - [ ] GitHub Pages deployment for the same HEAD `e29e3f8bda974826b31e6d9498a1e7d065317fc4` is still in progress at the time of this update.
+- [ ] Добавить отдельные source-contract проверки для deduplication экспортируемых моделей и корректного содержимого generated level; CI запускается после exporter changes.
