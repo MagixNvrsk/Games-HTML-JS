@@ -1290,3 +1290,18 @@
 - [ ] Добавить тесты полного импорта GLB из ArrayBuffer и проверить модель из Blender в браузере.
 
 Важно: адаптер — только слой преобразования уже загруженной сцены. Сам GLB-файл пока не открывается в редакторе; Three.js/GLTFLoader ещё не подключены, runtime и экспорт уровня не расширены под vertex-модели. Это не считать готовым GLB импортом.
+
+
+## GLB importer — редакторный прототип (18.12.2026)
+- [x] Добавлен `package.json` с точными версиями `three@0.187.0` и `esbuild@0.25.0`; importer собирается отдельным IIFE bundle под `vendor/`.
+- [x] Добавлен `js/gltf-importer-entry.js`: официальный `GLTFLoader.parse(ArrayBuffer)` и адаптер вызываются без сетевого URL.
+- [x] Добавлен `js/gltf-container.js`: проверка заголовка GLB 2, длины файла/chunks, JSON-first, asset.version 2.0, одного встроенного buffer; отклоняются внешние URI, текстуры и обязательные extensions.
+- [x] Адаптер явно отклоняет skinning, instancing, morph targets и multi-material mesh вместо тихой потери данных.
+- [x] В редактор добавлена кнопка «Проверить GLB (Three.js)»; bundle загружается лениво с локального пути только при выборе GLB. Ограничение файла — 64 МБ, лимит — 300 000 вершин.
+- [x] Добавлены тесты `gltf-container.test.js`, `gltf-editor.test.js` и расширен `gltf-adapter.test.js`. Изолированный Node 22 прогон новых проверок: 15/15 passed.
+- [x] Добавлен `THIRD_PARTY_NOTICES.md`; build job копирует официальный Three.js MIT LICENSE рядом с bundle.
+- [x] Существующий regression workflow расширен job-ом локальной сборки и публикации bundle/lockfile в ту же ветку после успешного тестового job.
+- [ ] Подтвердить полный GitHub Actions run после последнего исправления тестов и получить generated `package-lock.json` + `vendor/tank-arena-gltf-importer.js`. Предыдущий run #523 завершился на промежуточной версии теста с синтаксической ошибкой; файл исправлен, но успешный повторный CI пока не подтверждён.
+- [ ] Подключить импортированную vertex geometry к размещению на карте, сериализации asset descriptor, runtime WebGL/software renderer и collision bounds.
+
+Важно: текущая кнопка выполняет чтение/валидацию GLB и преобразование геометрии, но пока не размещает модель в уровне и не экспортирует её. До появления bundle в `vendor/` редактор сообщит, что локальная сборка ещё не создана. Не считать GLB pipeline завершённым.
