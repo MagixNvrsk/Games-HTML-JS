@@ -47,7 +47,8 @@ function startChapter(n){
    else{resume();banner(C.name,C.sub)}
   }catch(e){
    console.error(e);loading=false;active=false;$('loading').hidden=true;$('home').hidden=false;
-   panel(`<div class="badge">${I('sun',36)}</div><h2>Долина ещё спит</h2><p>Не удалось запустить графический режим. Попробуйте обновить страницу или включить аппаратное ускорение браузера.</p><div class="stack"><button class="primary" id="reload">Обновить страницу</button></div>`,'center',closePanel);
+   const startupError=String(e?.message||e||'Неизвестная ошибка').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+   panel(`<div class="badge">${I('sun',36)}</div><h2>Долина ещё спит</h2><p>Не удалось запустить игровой мир. Техническая причина:</p><p class="small" style="overflow-wrap:anywhere;user-select:text">${startupError}</p><div class="stack"><button class="primary" id="reload">Обновить страницу</button></div>`,'center',closePanel);
    $('reload').onclick=()=>location.reload();
   }
  }));
