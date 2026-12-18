@@ -10,6 +10,7 @@ import { createNatureLayout } from './modules/core/nature-layout.js';
 import { createLifeLayout } from './modules/core/life-layout.js';
 import { createTerrainDecorationLayout } from './modules/core/terrain-decoration-layout.js';
 import { createPuzzleLayout } from './modules/core/puzzle-layout.js';
+import { createCampLayout } from './modules/core/camp-layout.js';
 import { findRoadData } from './modules/core/road-geometry.js';
 import { getRiverCenterZ, isWaterClearanceBlocked } from './modules/core/water-geometry.js';
 import { hashTerrain2, terrainNoise, getBaseTerrainHeight } from './modules/core/terrain-height.js';
@@ -1616,14 +1617,12 @@ function buildPuzzles(){
  action(mechanism,3.8,'Настроить: '+MECH[level%4],openMechanism,()=>!(D.puz&4));
 }
 function buildCamp(){
- const {x,y,z}=sites.camp;batch(x,z);
- for(let i=0;i<10;i++){
-  let a=i*TAU/10;
-  blob(x+cos(a)*1.06,y+.16,z+sin(a)*1.06,.37,.24,.37,B[4],5);
- }
- for(let j=0;j<3;j++)block(x,y+.14+j*.11,z,1.65,.17,.24,0x744129,j*1.1);
+ const layout=createCampLayout({site:sites.camp});
+ const {x,y,z}=layout.center;batch(x,z);
+ for(const stone of layout.ring)blob(stone.x,stone.y,stone.z,.37,.24,.37,B[4],5);
+ for(const log of layout.logs)block(log.x,log.y,log.z,1.65,.17,.24,0x744129,log.rotation);
  actors.push(()=>drawMesh(meshes.flame,x,y+.07,z,time*.6,1+sin(time*6)*.08));
- for(let s of[-1,1])block(x+s*2.54,y+.35,z,.73,.63,3.4,0x9d623f);
+ for(const support of layout.seats)block(support.x,support.y,support.z,.73,.63,3.4,0x9d623f);
  const p=point('camp',x,y+.7,z,'Костёр','sun');
  tag(p,'Костёр',1.7,13);glowAt(p,.12,4.2,'#ff8539');
  action(p,3.65,'Отдохнуть до утра',()=>{
