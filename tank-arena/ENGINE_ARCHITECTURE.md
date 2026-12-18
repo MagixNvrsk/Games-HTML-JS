@@ -63,7 +63,7 @@ TANK ARENA использует собственный 3D runtime на JavaScrip
 Деревья, здания, камни, бочки, контейнеры, бункеры, мешки с песком, баррикады и обломки техники строятся специализированными функциями в `game.js`. У части объектов есть отдельная физическая зона, hit points и разрушаемый mesh. Геометрия и коллизия — разные подсистемы: совпадение их формы нужно задавать и проверять отдельно.
 
 ### Пользовательские модели редактора
-Сейчас редактор импортирует только JSON-модели с массивом `boxes`. Это не импорт GLB/GLTF/FBX/OBJ.
+Редактор поддерживает legacy JSON schema v1 (`boxes`) и статический GLB 2.0 import в schema v2 (`vertex meshes`). FBX/OBJ не поддерживаются.
 
 Формат:
 ```json
@@ -86,7 +86,7 @@ TANK ARENA использует собственный 3D runtime на JavaScrip
 - для пользовательской модели создаются составные box colliders по каждому JSON-блоку; после поворота каждый коллайдер аппроксимируется консервативным axis-aligned bounding box, поэтому возможна небольшая избыточная область столкновения;
 - у этой системы нет UV-текстур, PBR-материалов, вложенной иерархии узлов, скелетной анимации, morph targets или анимационных клипов.
 
-Таким образом, простые здания, укрытия и low-poly декорации добавлять можно достаточно удобно. Сложные органические/детализированные модели — неудобно. Готовую модель из Blender напрямую импортировать пока нельзя.
+Теперь low-poly статические модели можно экспортировать из Blender в GLB 2.0, импортировать через локальный Three.js, размещать и экспортировать с уровнем. Сложные текстурированные/анимированные модели пока не поддерживаются.
 
 ## 4. Практический процесс добавления простой модели
 
@@ -117,7 +117,7 @@ TANK ARENA использует собственный 3D runtime на JavaScrip
 | Добавить простое укрытие из блоков | Низкая/средняя — JSON и редактор |
 | Добавить штатный разрушаемый объект | Средняя/высокая — геометрия, collision, damage, minimap, tests |
 | Добавить новый танк из примитивов | Высокая — отдельные body/turret/barrel, hitbox, анимация и тесты |
-| Импортировать модель из Blender | Пока не поддерживается |
+| Импортировать статическую GLB-модель из Blender | Поддерживается schema v2, до 20 000 вершин; без текстур/анимации |
 | Добавить текстурированную/анимированную модель | Пока не поддерживается |
 
 С точки зрения сопровождения есть ещё одна проблема: хотя проект имеет отдельные файлы конфигурации, тем и bootstrap, основной runtime/engine по-прежнему сосредоточен в большом `js/game.js`. Это затрудняет независимую разработку рендера, геометрии, ассетов и физики. Следующий архитектурный шаг — выделять ES-модули с явными импортами, сохраняя проверенный runtime и standalone bundle как совместимые сборки.
@@ -175,3 +175,10 @@ TANK ARENA использует собственный 3D runtime на JavaScrip
 The editor-only importer uses a locally bundled Three.js 0.187.0 + GLTFLoader. Its output is normalized into model schema v2 (static triangle meshes with position, normal and RGB vertex data). The editor places these models and serializes them into level `customModels[]`; the game runtime and standalone build consume the same schema through the existing `Mesh` vertex buffer.
 
 Three.js is not part of the game renderer. WebGL and software backends continue to use the existing runtime mesh pipeline. Schema v1 JSON boxes remain supported. V2 collision is a conservative AABB derived from model bounds. Current limits and unsupported glTF features are documented in [MODEL_FORMAT.md](MODEL_FORMAT.md).
+
+
+## 8. GLB vertex pipeline (schema v2)
+
+The editor loads a local Three.js 0.187.0 bundle on demand, validates the GLB 2 container, calls GLTFLoader and converts static triangle geometry into schema v2. Each vertex is stored as 9 floats: position, normal and RGB. The editor places imported models; `customModels[]` is serialized into the exported level JS file. Runtime `renderCustomModel()` transforms vertices into the existing `props` Mesh and creates one conservative AABB collider from model bounds. `standalone.html` mirrors the same validator and renderer path.
+
+Limits and unsupported features are documented in [MODEL_FORMAT.md](MODEL_FORMAT.md). The current export embeds vertex arrays in the level JS file (20k-vertex cap); a separate binary asset registry is still a future optimization. Automated GLTFLoader smoke test passes, but a real Blender export still needs browser/WebGL/software and offline visual verification.
