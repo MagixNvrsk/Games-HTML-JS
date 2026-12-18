@@ -15,7 +15,7 @@ test("independent camera look has its own yaw and pitch without changing turret 
   assert.match(game, /cam\.yawOffset=wrap\(\(cam\.yawOffset\|\|0\)\+dx\*\.00281\*sx\)/);
   assert.match(game, /cam\.pitchOffset=clamp\(\(cam\.pitchOffset\|\|0\)-dy\*\.00171\*sx,-\.48,\.42\)/);
   assert.match(game, /if\(player\.camera\.independent\)turnPlayerCameraLook\(player,input\.gamepadLook\.x\*dt\*1070,input\.gamepadLook\.y\*dt\*1050,1\);[\s\S]*?else turnPlayerLook\(player/);
-  assert.match(game, /else if\(cameraLookActive\)turnCameraLook\(dx,dy,1\.68\);else turnLook\(dx,dy,1\.68\)/);
+  assert.match(game, /else if\(primaryPlayerContext\?\.camera\?\.independent\)turnCameraLook\(dx,dy,1\.68\);else turnLook\(dx,dy,1\.68\)/);
   assert.match(game, /if\(k==="KeyB"\)\{toggleCameraLook\(\);return\}/);
   assert.match(html, /id="cameraLookButton"/);
   assert.match(css, /\.cam\.cameraLook\.active/);
@@ -30,9 +30,9 @@ test("camera helpers mutate only the selected player's camera and turret", () =>
   assert.ok(start >= 0 && end > start, "player camera helpers can be isolated");
   const createApi = new Function(
     "CONTROL_SETTINGS", "clamp", "wrap", "H", "primaryPlayerContext", "me",
-    "let look=0,cameraYawOffset=0,cameraPitchOffset=0;" +
+    "let look=0;" +
     game.slice(start, end) +
-    ";return {turnCameraLook,turnPlayerLook,read:()=>({look,cameraYawOffset,cameraPitchOffset})};"
+    ";return {turnCameraLook,turnPlayerLook,read:()=>({look})};"
   );
   const first = { tank: { alive: true, gun: 0 }, camera: { look: 0, yawOffset: 0, pitchOffset: 0 } };
   const second = { tank: { alive: true, gun: 0 }, camera: { look: 0, yawOffset: 0, pitchOffset: 0 } };
@@ -42,15 +42,12 @@ test("camera helpers mutate only the selected player's camera and turret", () =>
   assert.notEqual(second.camera.yawOffset, 0);
   assert.notEqual(second.camera.pitchOffset, 0);
   assert.equal(first.camera.yawOffset, 0);
-  assert.equal(api.read().cameraYawOffset, 0);
   assert.equal(second.tank.gun, 0, "camera look must not rotate the turret");
   api.turnPlayerLook(second, 100, 100, 1);
   assert.notEqual(second.tank.gun, 0);
   assert.notEqual(second.camera.look, 0);
   assert.equal(first.tank.gun, 0);
   api.turnCameraLook(100, -80, 1, first);
-  assert.equal(api.read().cameraYawOffset, first.camera.yawOffset);
-  assert.equal(api.read().cameraPitchOffset, first.camera.pitchOffset);
 });
 
 test("target selection and firing use the human player's own tank and input context", () => {
@@ -85,9 +82,9 @@ test("target selection and firing use the human player's own tank and input cont
 
 test("camera look hides misleading reticle and optic overlays and resets on camera changes", () => {
   assert.match(game, /if\(tank\.alive&&!player\?\.camera\?\.independent\)/);
-  assert.match(game, /if\(opticActive&&mode===2&&tank\.alive&&!cameraLookActive\)/);
-  assert.match(game, /mode=next;opticActive=false;cameraLookActive=false;cameraYawOffset=0;cameraPitchOffset=0/);
-  assert.match(game, /if\(mode===0\)return;\s*cameraLookActive=/);
+  assert.match(game, /if\(camState\.opticActive&&mode===2&&tank\.alive&&!camState\.independent\)/);
+  assert.match(game, /mode=next;look=0;[\s\S]*?player\.camera\.opticActive=false/);
+  assert.match(game, /if\(mode===0\|\|!player\?\.camera\)return;\s*const cam=player\.camera;cam\.independent=/);
 });
 
 
