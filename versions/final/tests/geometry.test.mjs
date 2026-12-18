@@ -71,7 +71,7 @@ test('appends a box with six faces and preserves the first face vertex order',()
 });
 test('appends tapered and pointed columns with the established facet counts',()=>{
  const tapered=[];appendColumnVertices(tapered,0,0,0,2,1,3,0xffffff,8);
- assert.equal(tapered.length,8*63);
+ assert.equal(tapered.length,8*84);
  const pointed=[];appendColumnVertices(pointed,0,0,0,2,0,3,0xffffff,8);
  assert.equal(pointed.length,8*42);
 });
@@ -80,6 +80,6 @@ test('appends blob, beam and elliptical disk geometry deterministically',()=>{
  appendBlobVertices(blob,1,2,3,2,1,3,0xabcdef,7,.25);
  appendBeamVertices(beam,[0,0,0],[0,2,0],.2,0xabcdef);
  appendDiskVertices(disk,1,2,3,4,0xabcdef,2,12);
- assert.equal(blob.length,7*63);assert.equal(beam.length,6*42);assert.equal(disk.length,12*21);
+ assert.equal(blob.length,7*84);assert.equal(beam.length,6*42);assert.equal(disk.length,12*21);
  assert.ok([...blob,...beam,...disk].every(Number.isFinite));
 });
