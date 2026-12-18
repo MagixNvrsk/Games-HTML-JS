@@ -42,3 +42,15 @@ test("P2 HUD is prepared but no second player is created or activated yet", () =
   assert.doesNotMatch(game, /registerPlayerContext\([^\n]*,2\)/);
   assert.doesNotMatch(game, /playerContexts\.push\(createPlayerContext\([^\n]*,2\)\)/);
 });
+
+ 
+test("shared kill feed identifies local player attackers and victims", () => {
+  assert.match(game, /const attackerPlayer=playerContextForTank\(a\),victimPlayer=playerContextForTank\(b\)/);
+  assert.match(game, /item\.dataset\.attackerSlot=String\(attackerPlayer\.slot\)/);
+  assert.match(game, /item\.dataset\.victimSlot=String\(victimPlayer\.slot\)/);
+  assert.match(game, /aa\.dataset\.playerSlot=String\(attackerPlayer\.slot\)/);
+  assert.match(game, /bb\.dataset\.playerSlot=String\(victimPlayer\.slot\)/);
+  assert.match(game, /item\.setAttribute\("aria-label"/);
+  assert.match(css, /\.feedPlayerName\[data-player-slot="1"\]::before\{content:"P1"\}/);
+  assert.match(css, /\.feedPlayerName\[data-player-slot="2"\]::before\{content:"P2"\}/);
+});
