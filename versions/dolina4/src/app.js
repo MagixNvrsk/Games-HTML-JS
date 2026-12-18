@@ -1,6 +1,7 @@
 import { TAU, clamp, mix, smooth, angDiff, rng } from './core/math.js';
 import { createTerrainNoise } from './world/terrain-noise.js';
 import { nearestRoad, riverZ } from './world/terrain-geometry.js';
+import { createTerrainBase } from './world/terrain-height-base.js';
 
 (() => {
 'use strict';
@@ -383,12 +384,7 @@ function hiss(d=.1,v=.1,freq=900,delay=0){if(!AC||!soundOn)return;if(!noiseBuf){
 const sfx={step:()=>hiss(.07,.045,900+Math.random()*700),pick:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.12,0,i*.07)),spark:()=>tone(1200+Math.random()*300,.14,'sine',.07,400),honk:()=>{tone(330,.16,'square',.07,-90);tone(300,.2,'square',.06,-80,.17)},hurt:()=>tone(170,.3,'sawtooth',.12,-90),door:()=>{hiss(.2,.08,300);tone(140,.12,'triangle',.07,-30)},page:()=>{hiss(.18,.07,2600);tone(880,.3,'sine',.06,0,.1)},pet:()=>{tone(660,.1,'sine',.08,120);tone(880,.14,'sine',.07,100,.1)},beacon:()=>[262,330,392,523,659,784,1047].forEach((f,i)=>tone(f,.9,'triangle',.1,0,i*.13)),talk:()=>tone(380+Math.random()*160,.07,'triangle',.05),jump:()=>tone(300,.12,'sine',.04,160),solve:()=>[392,494,587,784].forEach((f,i)=>tone(f,.4,'triangle',.1,0,i*.1)),wrong:()=>tone(150,.3,'sawtooth',.07,-50)};
 
 /* ============ РЕЛЬЕФ ============ */
-function edgeK(x,z){return smooth(150,215,Math.max(Math.abs(x),Math.abs(z)))}
-function rawHeight(x,z){const B=BIOMES[biome],a=noise(x*.0105,z*.0105),b=noise(x*.029+80,z*.029+35),c=noise(x*.068-20,z*.068+90),d=noise(x*.17+5,z*.17-9);
- let h=1.5+B.amp*(a*.74+b*.24)+c*1.25+d*.34;
- if(biome===2)h=mix(h,Math.floor(h/4)*4+smooth(.62,.95,(h/4)%1)*4,.4);
- if(biome===3)h+=Math.sin(x*.05+z*.022)*1.4;
- return h+edgeK(x,z)*14}
+const { edgeK, rawHeight } = createTerrainBase({ getBiome: () => biome, biomes: BIOMES, noise });
 function height(x,z){
  let h=rawHeight(x,z);
  const rd=nearestRoad(x,z,roads);if(rd.d<rd.w/2+6)h=mix(h,rd.y,1-smooth(rd.w/2,rd.w/2+6,rd.d));
