@@ -28,6 +28,7 @@ import { appendTriangleVertices, appendQuadVertices, appendBlockVertices, append
 import { createChunkDescriptor } from './modules/core/world-chunks.js';
 import { findRoadData } from './modules/core/road-geometry.js';
 import { getRiverCenterZ, isWaterClearanceBlocked } from './modules/core/water-geometry.js';
+import { hashTerrain2, terrainNoise, getBaseTerrainHeight } from './modules/core/terrain-height.js';
 import { createStaticBuffer } from './modules/core/webgl-buffer.js';
 import { createWebGLContext } from './modules/core/webgl-context.js';
 import { observeWebGLContext } from './modules/core/webgl-context-lifecycle.js';
