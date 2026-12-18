@@ -63,7 +63,7 @@ Three.js будет **импортёром/парсером ассетов**, а
 
 - Не строить точную mesh collision для каждой вершины.
 - Для импортированной модели рассчитывать local bounds после обхода всех mesh.
-- Начальный collider: box по bounds или несколько box по mesh/node bounds; затем добавить ручной выбор box / cylinder / compound boxes в редакторе.
+- Начальный collider реализован как один консервативный AABB по bounds всей модели. Точные/compound collider presets остаются будущим улучшением.
 - Визуальный scale и collision scale должны иметь один источник параметров.
 - Добавить тесты на node transforms, индексы геометрии, normals, bounds, пустые/неподдерживаемые сцены и ошибки импорта.
 
@@ -98,7 +98,7 @@ Three.js будет **импортёром/парсером ассетов**, а
 
 GitHub Actions regression run #536 (`50297049801`) завершился успешно: syntax check PASS, 239/239 tests, 0 failures. Зависимости установлены из закреплённого package.json/lockfile; локальный bundle собран (395.3 KB), прошёл `node --check`; рядом сохранён upstream MIT LICENSE. В игровом runtime Three.js не подключается.
 
-Открытые пункты: сохранять геометрию как asset в проекте, размещать GLB на карте, экспортировать asset descriptor, загружать геометрию в текущие WebGL/software backends, строить collision bounds и проверить реальный Blender GLB в браузере/offline.
+Открытые пункты: вынести большие vertex arrays в отдельные бинарные assets; проверить реальный Blender GLB в браузере, offline, WebGL/software fallback и качество AABB коллизии.
 
 
 ## 10. Размещение и runtime schema v2 — 18.12.2026
