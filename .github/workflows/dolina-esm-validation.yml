@@ -32,6 +32,8 @@ jobs:
         run: node --test versions/final/tests/chunks.test.mjs
       - name: Test road geometry
         run: node --test versions/final/tests/road-geometry.test.mjs
+      - name: Test water geometry
+        run: node --test versions/final/tests/water-geometry.test.mjs
       - name: Test WebGL program factory
         run: node --test versions/final/tests/webgl-program.test.mjs
       - name: Test WebGL buffer factory
