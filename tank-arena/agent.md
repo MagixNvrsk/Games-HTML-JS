@@ -1298,10 +1298,10 @@
 - [x] Добавлен `js/gltf-container.js`: проверка заголовка GLB 2, длины файла/chunks, JSON-first, asset.version 2.0, одного встроенного buffer; отклоняются внешние URI, текстуры и обязательные extensions.
 - [x] Адаптер явно отклоняет skinning, instancing, morph targets и multi-material mesh вместо тихой потери данных.
 - [x] В редактор добавлена кнопка «Проверить GLB (Three.js)»; bundle загружается лениво с локального пути только при выборе GLB. Ограничение файла — 64 МБ, лимит — 300 000 вершин.
-- [x] Добавлены тесты `gltf-container.test.js`, `gltf-editor.test.js` и расширен `gltf-adapter.test.js`. Полный regression #552: 245/245 passed; добавлен интеграционный smoke test GLTFLoader.
+- [x] Добавлены тесты `gltf-container.test.js`, `gltf-editor.test.js` и расширен `gltf-adapter.test.js`. Полный regression #558: 246/246 passed; добавлен интеграционный smoke test GLTFLoader.
 - [x] Добавлен `THIRD_PARTY_NOTICES.md`; build job копирует официальный Three.js MIT LICENSE рядом с bundle.
 - [x] Существующий regression workflow расширен job-ом локальной сборки и публикации bundle/lockfile в ту же ветку после успешного тестового job.
-- [x] GitHub Actions regression #552: syntax check PASS, 245/245 тестов, 0 failures; job `build-local-importer` завершился Success.
+- [x] GitHub Actions regression #558: syntax check PASS, 246/246 тестов, 0 failures; job `build-local-importer` завершился Success.
 - [x] Workflow создал `package-lock.json`, локальный `vendor/tank-arena-gltf-importer.js` (395.3 KB) и `vendor/THREE-LICENSE.txt`; bundle прошёл `node --check`.
 - [x] Промежуточный run #523 падал из-за синтаксической ошибки в тестовом файле; после исправления последующая регрессия #536 зелёная.
 - [ ] Подключить импортированную vertex geometry к размещению на карте, сериализации asset descriptor, runtime WebGL/software renderer и collision bounds.
@@ -1316,7 +1316,7 @@
 - [x] `js/game.js` и `standalone.html` рендерят vertex arrays через существующий `Mesh/props.a`; создаётся консервативный AABB collider по bounds.
 - [x] Масштаб X/Z, высота Y, поворот, подъём и нормали преобразуются при размещении; legacy schema v1 не затронута.
 - [x] Добавлен `MODEL_FORMAT.md` с описанием форматов, ограничений и коллизий.
-- [x] GitHub Actions #552: 245/245 тестов, включая реальный Node smoke test официального GLTFLoader на синтетическом GLB-треугольнике.
+- [x] GitHub Actions #558: 246/246 тестов, включая реальный Node smoke test официального GLTFLoader на синтетическом GLB-треугольнике.
 - [ ] Проверить модель, экспортированную из Blender, визуально в браузере/WebGL и software fallback; проверить коллизию на реальной карте.
 - [ ] При необходимости вынести большие vertex arrays из level JS в отдельные бинарные asset-файлы.
 
