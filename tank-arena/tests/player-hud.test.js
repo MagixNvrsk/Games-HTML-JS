@@ -54,3 +54,18 @@ test("shared kill feed identifies local player attackers and victims", () => {
   assert.match(css, /\.feedPlayerName\[data-player-slot="1"\]::before\{content:"P1"\}/);
   assert.match(css, /\.feedPlayerName\[data-player-slot="2"\]::before\{content:"P2"\}/);
 });
+
+
+test("each local player receives a minimap centered on their own tank", () => {
+  const start = game.indexOf("function drawMap(g,big=false,player=primaryPlayerContext){");
+  const end = game.indexOf("\n/* Столкновения и навигация", start);
+  assert.ok(start >= 0 && end > start, "player-aware drawMap function must exist");
+  const drawMap = game.slice(start, end);
+  assert.match(drawMap, /tank=player\?\.tank\|\|me/);
+  assert.match(drawMap, /const \[px,pz\]=at\(tank\)/);
+  assert.match(drawMap, /t===tank/);
+  assert.match(game, /find\("minimap"\)/);
+  assert.match(game, /drawMap\(player\.hud\.elements\.minimap\.getContext\("2d"\),false,player\)/);
+  assert.match(css, /body\.local-duel #miniFrame\{display:flex;right:calc\(50% \+ var\(--edge\)\)/);
+  assert.match(css, /\.playerMiniFrame\{position:absolute;right:var\(--edge\);bottom:var\(--edge\)/);
+});
