@@ -81,3 +81,14 @@ Three.js будет **импортёром/парсером ассетов**, а
 ## 7. Что не делаем
 
 Не заменяем игровой рендерер на Three.js, не переписываем боевую механику, не убираем software fallback и не делаем CDN обязательным. Это решение относится к импорту и преобразованию моделей, а не к полной миграции движка.
+
+
+## 8. Реализованный редакторный прототип — 18.12.2026
+
+- `tank-arena/package.json` закрепляет `three@0.187.0` и `esbuild@0.25.0`.
+- `js/gltf-importer-entry.js` использует официальный `GLTFLoader.parse(ArrayBuffer)`; importer bundle собирается как локальный IIFE для редактора.
+- `js/gltf-container.js` проверяет GLB 2 header/chunks, JSON-first, asset.version 2.0, один встроенный buffer и запрещает внешние URI, изображения/текстуры и required extensions.
+- `js/gltf-adapter.js` переводит статическую геометрию в vertex arrays внутреннего формата; skinning, instancing, morph targets и multi-material mesh отклоняются.
+- В редакторе есть lazy-loaded кнопка проверки GLB. Она показывает количество mesh/вершин и габариты после успешного преобразования.
+- Локальный изолированный прогон новых тестов Node 22: 15/15 passed. Полный GitHub Actions rerun и сборка bundle пока не подтверждены.
+- Это пока инспектор геометрии, а не полноценный import-to-level pipeline. Размещение, asset serialization, экспорт и runtime loading остаются следующими этапами.
