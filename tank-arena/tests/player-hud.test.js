@@ -82,3 +82,14 @@ test("P2 receives independent touch controls routed into its own input context",
   assert.match(css, /\.playerFireButton\{right:var\(--edge\);bottom:var\(--edge\)/);
   assert.match(css, /\.playerAimPad\{position:absolute;left:50%/);
 });
+
+
+test("clearing input releases P2 touch controls and resets their visual state", () => {
+  const start = game.indexOf("function clearInput(){");
+  const end = game.indexOf("\nfunction playerContextForTank", start);
+  assert.ok(start >= 0 && end > start);
+  const clearInput = game.slice(start, end);
+  assert.match(clearInput, /for\(const player of playerContexts\)player\.hud\.clearTouch\?\.\(\)/);
+  assert.match(game, /player\.hud\.clearTouch=\(\)=>\{/);
+  assert.match(game, /knob\.style\.transform="translate\(0,0\)";fire\.classList\.remove\("pressed"\)/);
+});
