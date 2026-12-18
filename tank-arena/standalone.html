@@ -417,6 +417,51 @@ body.editor-preview #world:active{cursor:grabbing}
 .resultPlayerCard .resultStats{padding:9px 3px}
 .resultPlayerCard .resultStats div{font-size:11px}
 .resultPlayerCard .resultStats b{font-size:20px}
+
+
+/* Независимый DOM HUD второго локального участника. Он создаётся только при
+   регистрации P2; до включения дуэли текущая одиночная раскладка не меняется. */
+.playerHudLayer{position:absolute;inset:0;z-index:4;pointer-events:none}
+.playerHudSlot2{contain:layout style}
+.playerStatus{position:absolute;right:var(--edge);bottom:var(--edge);width:clamp(190px,18vw,260px);padding:12px 14px;border-radius:13px;display:flex;flex-direction:column;gap:9px}
+.playerShield{color:var(--green);height:24px;width:24px;stroke-width:2.3}
+.playerStatus [data-hud="hp"]{font:900 25px/.95 var(--heavy);letter-spacing:-1.3px;font-variant-numeric:tabular-nums}
+.playerStatus [data-hud="speed"]{font:800 16px var(--heavy);color:#fff}
+.playerHealthBar{display:flex;gap:3px;height:10px;transform:skewX(-8deg);padding:0 1px}
+.playerStatus.low .playerShield{color:var(--red)}
+.playerStatus.low .hpSegment>i{background:var(--red)}
+.playerStatus.low{animation:lowHealth 1.4s infinite}
+.playerCombatInfo{position:absolute;right:25%;bottom:var(--edge);transform:translateX(50%);display:flex;align-items:center;gap:11px;border-radius:10px;padding:9px 13px;font-weight:800;font-size:12px;min-height:40px}
+.playerCombatInfo>div{display:flex;gap:7px;align-items:center}
+.playerCombatInfo .icon{width:18px;height:18px}
+.playerCombatInfo .sep{height:17px;width:1px;background:#ffffff35}
+.playerCombatInfo [data-hud="kills"]{font-size:15px}
+.playerCombatInfo [data-hud="reload"]{min-width:50px;text-align:center;font-size:11px}
+.playerNotice{position:absolute;top:26%;right:25%;transform:translate(50%,-50%);padding:9px 15px;border-radius:9px;background:#101d2ce0;font-size:14px;font-weight:800;white-space:nowrap;opacity:0;transition:opacity .25s}
+.playerNotice.show{opacity:1}
+.playerRespawn{position:absolute;top:48%;right:25%;transform:translate(50%,-50%);text-align:center;min-width:210px;border-radius:15px;padding:17px 22px;box-shadow:0 15px 35px #121c2d45}
+.playerRespawn strong{font-family:var(--heavy);font-weight:900;display:block;letter-spacing:-1px;font-size:21px;margin-bottom:7px}
+.playerRespawn span{font-weight:700;font-size:13px;color:#d9e6ef}
+.playerRespawn b{color:var(--gold);font-size:18px}
+body.hud-hidden .playerHudLayer{display:none!important}
+body.local-duel #status{left:var(--edge);width:clamp(190px,18vw,260px)}
+body.local-duel #combatInfo{left:25%;transform:translateX(-50%)}
+body.local-duel #notice{left:25%}
+body.local-duel #respawn{left:25%}
+@media(max-width:740px){
+  .playerStatus{width:165px;padding:9px;gap:7px}
+  .playerCombatInfo{right:25%;padding:7px 9px;gap:8px;min-height:34px}
+  .playerNotice{font-size:12px;padding:7px 10px}
+  .playerRespawn{min-width:160px;padding:12px}
+  .playerRespawn strong{font-size:16px}
+  .playerRespawn span{font-size:11px}
+}
+@media(max-width:600px) and (orientation:portrait){
+  .playerStatus{bottom:157px;width:150px}
+  .playerCombatInfo{bottom:12px}
+  .playerNotice{top:31%;right:25%}
+  .playerRespawn{top:48%;right:25%}
+}
 </style>
 </head>
 <body>
