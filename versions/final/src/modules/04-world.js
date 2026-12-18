@@ -30,14 +30,7 @@ function addBox(x,z,w,d,enabled=null,top=100){
 function addCircle(x,z,r,top=100){blocks.push({x,z,r,top})}
 function blocked(x,z,y){
  const radius=ride>=0?.42:.28;
- for(let b of blocks){
-  if(y>=b.top-.08||b.enabled&&!b.enabled())continue;
-  const dx=abs(x-b.x),dz=abs(z-b.z);
-  if(b.r){
-   if(dx<b.r+radius&&dz<b.r+radius&&dx*dx+dz*dz<(b.r+radius)**2)return true;
-  }else if(dx<b.w+radius&&dz<b.d+radius)return true;
- }
- return false;
+ return isWorldPositionBlocked(x,z,y,blocks,radius);
 }
 function point(id,x,y,z,name,icon='pin',done=()=>false,visible=()=>true){
  const p={id,x,y,z,name,icon,done,visible};points.push(p);return p;
