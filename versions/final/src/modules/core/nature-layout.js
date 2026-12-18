@@ -4,7 +4,7 @@ export function createNatureLayout({
   level, mobile, webgl, random, freeSpace, ground, roadData,
   riverCenter, lake, pads, palette, mirror
 }) {
-  const trees = [], shrubs = [], bushes = [], flowers = [];
+  const trees = [], shrubs = [], vegetation = [], bushes = [], flowers = [];
   const specialTrees = [], specialStructures = [], landmarks = [];
   const count = (level === 1 ? 670 : level === 3 || level === 7 ? 246 : 430)
     * (mobile ? .73 : 1) * (webgl ? 1 : .44);
@@ -14,10 +14,12 @@ export function createNatureLayout({
     if (!freeSpace(x, z, 2.1)) continue;
     const y = ground(x, z), scale = .69 + random() * .88;
     if (level === 3 && random() < .48) {
-      shrubs.push({
-        x, y, z, scale,
+      const item = {
+        type: 'shrub', x, y, z, scale,
         sproutHeights: [-1, 1].map(() => (.6 + random()) * scale)
-      });
+      };
+      shrubs.push(item);
+      vegetation.push(item);
     } else {
       let kind = palette[9];
       if (level === 1 && random() < .22) kind = 'oak';
@@ -26,7 +28,9 @@ export function createNatureLayout({
         crystalHeights = [6 * scale];
         for (let j = 1; j < 5; j++) crystalHeights.push((2 + random() * 2) * scale);
       }
-      trees.push({ x, y, z, scale, kind, crystalHeights });
+      const item = { type: 'tree', x, y, z, scale, kind, crystalHeights };
+      trees.push(item);
+      vegetation.push(item);
     }
   }
 
@@ -101,5 +105,5 @@ export function createNatureLayout({
     landmarks.push({ x, z, height: 4 + i % 2 * 1.5 });
   }
 
-  return { trees, shrubs, bushes, flowers, specialTrees, specialStructures, landmarks };
+  return { trees, shrubs, vegetation, bushes, flowers, specialTrees, specialStructures, landmarks };
 }
