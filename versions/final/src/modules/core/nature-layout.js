@@ -71,7 +71,7 @@ export function createNatureLayout({
     } else {
       const blades = [];
       for (let j = 0; j < 3; j++) {
-        const angle = random(), length = (.28 + random() * .4) * scale;
+        const angle = random() * Math.PI * 2, length = (.28 + random() * .4) * scale;
         const light = .78 + random() * .31;
         blades.push({ angle, length, light });
       }
