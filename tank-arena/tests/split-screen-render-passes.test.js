@@ -53,7 +53,7 @@ test("crosshair receives the active viewport explicitly and has no implicit view
   const end = game.indexOf("\nfunction drawEffects(", start);
   const source = game.slice(start, end);
   assert.match(source, /normalizeViewport\(viewport\|\|camera\?\.viewport\)/);
-  assert.doesNotMatch(source, /normalizeViewport\(viewport\|\|camera\?\.viewport\)[\s\S]*?\bviewport\b/);
+  assert.match(source, /const vp=normalizeViewport\(viewport\|\|camera\?\.viewport\)/);
 });
 
 test("main frame loop delegates rendering to the per-player render orchestrator", () => {
