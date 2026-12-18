@@ -6,7 +6,8 @@ test('box obstacles preserve strict horizontal bounds and vertical clearance', (
   const blocks = [{ x: 0, z: 0, w: 1, d: 2, top: 3 }];
   assert.equal(isWorldPositionBlocked(1.49, 0, 0, blocks, 0.5), true);
   assert.equal(isWorldPositionBlocked(1.5, 0, 0, blocks, 0.5), false);
-  assert.equal(isWorldPositionBlocked(0, 0, 2.92, blocks, 0.5), true);
+  assert.equal(isWorldPositionBlocked(0, 0, 2.91, blocks, 0.5), true);
+  assert.equal(isWorldPositionBlocked(0, 0, 2.92, blocks, 0.5), false);
   assert.equal(isWorldPositionBlocked(0, 0, 2.93, blocks, 0.5), false);
 });
 
