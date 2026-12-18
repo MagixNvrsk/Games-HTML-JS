@@ -3,6 +3,7 @@ import { createSaveStore } from './modules/core/save-store.js';
 import { SAVE_KEY, createBlankLevel, isCompatibleSave } from './modules/core/save-schema.js';
 import { rgb, hex, cssRGB, blend } from './modules/core/color.js';
 import { appendTriangleVertices, appendQuadVertices, appendBlockVertices, appendColumnVertices, appendBlobVertices, appendBeamVertices, appendDiskVertices, buildGeometryData } from './modules/core/geometry.js';
+import { createChunkDescriptor } from './modules/core/world-chunks.js';
 import { createStaticBuffer } from './modules/core/webgl-buffer.js';
 import { createWebGLContext } from './modules/core/webgl-context.js';
 import { observeWebGLContext } from './modules/core/webgl-context-lifecycle.js';
@@ -796,9 +797,9 @@ function model(builder){
  return m;
 }
 function batch(x,z,detail=false){
- const a=Math.floor(x/24),b=Math.floor(z/24),k=a+','+b+','+(detail?1:0);
- let chunk=buckets.get(k);
- if(!chunk){chunk={x:a*24+12,z:b*24+12,detail,a:[]};buckets.set(k,chunk)}
+ const descriptor=createChunkDescriptor(x,z,detail);
+ let chunk=buckets.get(descriptor.key);
+ if(!chunk){chunk={...descriptor,a:[]};buckets.set(descriptor.key,chunk)}
  pile=chunk.a;decor=detail;
 }
 function tri(a,b,c,col,k=1,wind=false){appendTriangleVertices(pile,a,b,c,col,k,wind)}
