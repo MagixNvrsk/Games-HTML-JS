@@ -588,7 +588,7 @@ function updateGamepad(dt){
  if(justPressed(0))jumpQ=true;
  if(justPressed(2))doUse();
  if(justPressed(3))dropBread();
- if(justPressed(1))if(typeof faceTarget==='function')faceTarget();else openMap();;
+ if(justPressed(1)){if(typeof faceTarget==='function')faceTarget();else openMap()}
  if(justPressed(8))openMap();
  if(justPressed(9))openPause();
 }
