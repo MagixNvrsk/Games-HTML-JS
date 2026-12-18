@@ -8,6 +8,7 @@ on:
       - "tank-arena/js/game.js"
       - "tank-arena/js/custom-model.js"
       - "tank-arena/js/model-binary.js"
+      - "tank-arena/js/model-assets.js"
       - "tank-arena/js/bootstrap.js"
       - "tank-arena/js/gltf-adapter.js"
       - "tank-arena/js/gltf-container.js"
@@ -25,6 +26,8 @@ on:
     paths:
       - "tank-arena/js/game.js"
       - "tank-arena/js/custom-model.js"
+      - "tank-arena/js/model-binary.js"
+      - "tank-arena/js/model-assets.js"
       - "tank-arena/js/bootstrap.js"
       - "tank-arena/js/gltf-adapter.js"
       - "tank-arena/js/gltf-container.js"
