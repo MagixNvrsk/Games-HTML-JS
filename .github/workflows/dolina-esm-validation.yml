@@ -86,8 +86,12 @@ jobs:
             assert.match(html, /activeGamepadIndex/);
           }
           NODE
+      - name: Test Dolina 4 math module
+        run: node --test versions/dolina4/tests/math.test.mjs
       - name: Check Dolina 4 extracted JavaScript syntax
-        run: node --check versions/dolina4/src/app.js
+        run: node --check --input-type=module < versions/dolina4/src/app.js
+      - name: Check Dolina 4 math module syntax
+        run: node --check versions/dolina4/src/core/math.js
       - name: Verify Dolina 4 source entry references
         run: |
           grep -q 'href="styles.css"' versions/dolina4/index.html
