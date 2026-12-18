@@ -26,7 +26,7 @@ test("crosshair size is based on the active player viewport, not the full canvas
   assert.match(crosshair, /Math\.min\(vp\.width,vp\.height\)\/815/);
   const effects = extract("drawEffects", "updateHUD");
   assert.match(effects, /crosshair\(x,y,player\)/);
-  assert.match(effects, /const viewportScale=clamp\(shortSide\/815/);
+  assert.match(effects, /const viewportScale=clamp\(Math\.min\(vp\.width,vp\.height\)\/815/);
   assert.match(effects, /22\*viewportScale/);
   assert.match(effects, /7\*viewportScale/);
 });
