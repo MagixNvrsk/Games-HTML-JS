@@ -7,6 +7,7 @@ import { createChunkDescriptor } from './modules/core/world-chunks.js';
 import { findRoadData } from './modules/core/road-geometry.js';
 import { getRiverCenterZ, isWaterClearanceBlocked } from './modules/core/water-geometry.js';
 import { hashTerrain2, terrainNoise, getBaseTerrainHeight } from './modules/core/terrain-height.js';
+import { getGroundSurfaceHeight } from './modules/core/terrain-surface.js';
 import { createStaticBuffer } from './modules/core/webgl-buffer.js';
 import { createWebGLContext } from './modules/core/webgl-context.js';
 import { observeWebGLContext } from './modules/core/webgl-context-lifecycle.js';
@@ -895,20 +896,7 @@ function road(a,b,w=3.3){
 function roadData(x,z){return findRoadData(x,z,roads)}
 const riverZ=x=>getRiverCenterZ(x);
 function ground(x,z){
- let y=baseHeight(x,z),rd=roadData(x,z);
- if(rd.d<rd.w*.5+4.5)y=mix(rd.y,y,smooth(rd.w*.5,rd.w*.5+4.5,rd.d));
- for(let p of pads){
-  let a=abs(x-p.x),b=abs(z-p.z);
-  if(a>p.r+6||b>p.r+6)continue;
-  y=mix(p.y,y,smooth(p.r,p.r+6,hypot(a,b)));
- }
- let d=abs(z-riverZ(x));
- if(d<9)y=mix(-.85,y,smooth(3.5,9,d));
- if(lake){
-  let l=hypot(x-lake.x,(z-lake.z)*1.2);
-  if(l<lake.r+5)y=mix(-1.1,y,smooth(lake.r-2,lake.r+5,l));
- }
- return y;
+ return getGroundSurfaceHeight(x,z,{baseHeight,roadData,pads,riverCenterZ:riverZ,lake});
 }
 function floorY(x,z){
  let y=ground(x,z);
