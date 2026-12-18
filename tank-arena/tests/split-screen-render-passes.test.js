@@ -5,6 +5,7 @@ const path = require("node:path");
 
 const root = path.join(__dirname, "..");
 const game = fs.readFileSync(path.join(root, "js/game.js"), "utf8");
+const css = fs.readFileSync(path.join(root, "css/game.css"), "utf8");
 
 test("single-player render path remains unchanged", () => {
   const start = game.indexOf("function renderPlayerViews(");
@@ -59,4 +60,20 @@ test("crosshair receives the active viewport explicitly and has no implicit view
 test("main frame loop delegates rendering to the per-player render orchestrator", () => {
   assert.match(game, /renderPlayerViews\(stamp\);updateHUD\(\);updateMotor\(\)/);
   assert.doesNotMatch(game, /renderWorld\(stamp\);drawEffects\(\);updateHUD\(\)/);
+});
+
+test("portrait duel HUD and touch controls stay inside their own vertical halves", () => {
+  const start = css.indexOf("@media(orientation:portrait){");
+  const end = css.indexOf("\n}", start);
+  assert.ok(start >= 0 && end > start, "portrait duel layout rules must exist");
+  const rules = css.slice(start, end);
+  for (const fragment of [
+    "body.local-duel #status{top:var(--edge);bottom:auto",
+    "body.local-duel #combatInfo{top:calc(50% - 52px)",
+    ".playerStatus{bottom:calc(var(--edge) + 145px)",
+    ".playerNotice{top:calc(50% + 17%)",
+    "body.local-duel.touch.playing #joystick{left:var(--edge);bottom:calc(50% + var(--edge))}",
+    ".playerJoystick{left:var(--edge);bottom:var(--edge)}",
+    ".playerAimPad{left:0;right:0;top:50%;bottom:0"
+  ]) assert.ok(rules.includes(fragment), "missing portrait layout rule: " + fragment);
 });
