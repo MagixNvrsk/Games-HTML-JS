@@ -13,7 +13,7 @@ const extract = (name, next) => {
 
 test("player markers are clipped and scaled against their own viewport", () => {
   const marker = extract("drawMarker", "crosshair");
-  assert.match(marker, /normalizeViewport\(viewport\|\|camera\?\.viewport\)/);
+  assert.match(marker, /normalizeViewport\(camera\?\.viewport\)/);
   assert.match(marker, /p\.x<vp\.x\+15\|\|p\.x>vp\.x\+vp\.width-15/);
   assert.match(marker, /p\.y<vp\.y\|\|p\.y>vp\.y\+vp\.height\+10/);
   assert.match(marker, /Math\.min\(vp\.width,vp\.height\)\/815/);
@@ -22,7 +22,7 @@ test("player markers are clipped and scaled against their own viewport", () => {
 
 test("crosshair size is based on the active player viewport, not the full canvas", () => {
   const crosshair = extract("crosshair", "drawEffects");
-  assert.match(crosshair, /function crosshair\(x,y,player=primaryPlayerContext,viewport=null\)/);
+  assert.match(crosshair, /function crosshair\(x,y,player=primaryPlayerContext\)/);
   assert.match(crosshair, /Math\.min\(vp\.width,vp\.height\)\/815/);
   const effects = extract("drawEffects", "updateHUD");
   assert.match(effects, /crosshair\(x,y,player,vp\)/);
