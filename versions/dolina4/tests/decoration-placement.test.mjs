@@ -45,3 +45,14 @@ test('relaxes spacing in stages rather than underfilling a constrained valid pat
   assert.equal(points.length, 18);
   assert.ok(points.every(({x,z}) => x < 12 && z < 64));
 });
+
+test('soft candidate bias favours its preferred half while preserving the target', () => {
+  const points = plan({ count: 8, candidateBias: (x) => x < 32 ? 1 : 0 });
+  assert.equal(points.length, 8);
+  assert.ok(points.every(({x}) => x < 32));
+});
+
+test('unbiased fallback preserves the target when a preference rejects every candidate', () => {
+  const points = plan({ count: 12, candidateBias: () => 0 });
+  assert.equal(points.length, 12);
+});
