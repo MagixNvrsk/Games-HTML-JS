@@ -3081,10 +3081,10 @@ function crosshair(x,y,player=primaryPlayerContext){
   ctx.restore()
 }
 function drawEffects(player=primaryPlayerContext,viewport=null){
-  const tank=player?.tank||tank,hud=player?.hud||{},playerPointer=player?.input?.pointer||pointer;
+  const tank=player?.tank||me,hud=player?.hud||{},playerPointer=player?.input?.pointer||pointer;
   /* Каждый 2D pass очищает и рисует только внутри своей логической области.
      Это не даёт эффектам одного игрока стирать соседний viewport. */
-  const vp=normalizeViewport(viewport||catankra?.viewport);
+  const vp=normalizeViewport(viewport||camera?.viewport);
   ctx.save();ctx.beginPath();ctx.rect(vp.x,vp.y,vp.width,vp.height);ctx.clip();
   ctx.clearRect(vp.x,vp.y,vp.width,vp.height);
   if(mode===0&&tank.alive){
@@ -3120,12 +3120,12 @@ function drawEffects(player=primaryPlayerContext,viewport=null){
     ctx.globalAlpha=clamp(hud.hurt*2,0,1);ctx.strokeStyle="#ff4539";ctx.lineWidth=7*uiScale;
     ctx.beginPath();ctx.arc(0,0,90*uiScale,-PI/2-.42,-PI/2+.42);ctx.stroke();ctx.restore()
   }
-  if(tank.alive&&!catankraLookActive){
+  if(tank.alive&&!player?.camera?.independent){
     let x=W/2,y=H/2;
     if(mode===0){
       const p=project(tank.x,1.7,tank.z);
       if(playerPointer.valid){x=playerPointer.x;y=playerPointer.y}
-      else{x=p.x+sin(tank.gun)*catankra.scale*12;y=p.y-cos(tank.gun)*catankra.scale*12}
+      else{x=p.x+sin(tank.gun)*camera.scale*12;y=p.y-cos(tank.gun)*catankra.scale*12}
     }
     crosshair(x,y,player)
   }
