@@ -1284,7 +1284,7 @@
 ## GLB importer — первый технический слой (18.12.2026)
 - [x] Добавлен независимый адаптер `js/gltf-adapter.js`: преобразует уже разобранную GLTFLoader сцену в массивы вершин формата TANK ARENA (position + normal + RGB), учитывает world transforms, indexed/non-indexed геометрию, vertex colors и базовый цвет первого материала.
 - [x] Добавлены проверки ошибок для отсутствующих normals/positions, некорректных индексов, вырожденных трансформаций и превышения лимита вершин.
-- [x] Добавлены автоматические тесты `tests/gltf-adapter.test.js`; workflow #518 запущен, результат ожидается.
+- [x] Добавлены автоматические тесты `tests/gltf-adapter.test.js`; regression workflow #518 завершился успешно: syntax check PASS, 229/229 тестов, 0 failures.
 - [ ] Подключить официальный локально собранный Three.js 0.187.0 + GLTFLoader в отдельный lazy-loaded editor bundle; CDN запрещён.
 - [ ] Преобразовать полученные vertex arrays в поддерживаемую модель редактора и runtime, включая bounds/collider и экспорт уровня.
 - [ ] Добавить тесты полного импорта GLB из ArrayBuffer и проверить модель из Blender в браузере.
