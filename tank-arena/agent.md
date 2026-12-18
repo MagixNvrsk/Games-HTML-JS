@@ -1103,3 +1103,6 @@
 - [x] Основной инкремент P2 touch input прошёл regression `50237932223`: syntax check успешен, 189/189 тестов, 0 failures.
 - [x] `clearInput()` дополнен очисткой активных pointer IDs, движения, удержания огня и визуального состояния P2 touch controls при blur/потере фокуса.
 - [ ] Отдельный regression run `50238174112` для cleanup-фикса пока выполняется; Pages run `50238172539` для предыдущего runtime HEAD ещё не подтверждает публикацию финального HEAD.
+
+- [x] Regression run `50238174112` для cleanup-фикса — SUCCESS: syntax check пройден, 190/190 тестов, 0 failures.
+- [ ] Pages run `50238172539` относится к runtime HEAD `1c926de` и ещё не подтверждает публикацию текущего документационного HEAD; новый Pages run после этой записи нужно проверить отдельно.
