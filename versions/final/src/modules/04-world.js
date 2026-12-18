@@ -79,8 +79,8 @@ function buildTerrain(){
  batch(lake.x,lake.z);
  disk(lake.x,.12,lake.z,lake.r+2,wc,(lake.r+2)/1.2,48);
  for(const ripple of decorations.lakeRipples){
-  const {angle,radius,width,depth}=ripple;
-  block(lake.x+cos(angle)*radius,.14,lake.z+sin(angle)*radius/1.2,width,.013,.045+depth,0x9be0da);
+  const {angle,radius,width,thickness}=ripple;
+  block(lake.x+cos(angle)*radius,.14,lake.z+sin(angle)*radius/1.2,width,.013,thickness,0x9be0da);
  }
  for(let i=0;i<25;i++){
   let z=-73+i,y=bridgeY+.53*sin(i/24*PI);
