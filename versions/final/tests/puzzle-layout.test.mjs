@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createPuzzleLayout } from '../src/modules/core/puzzle-layout.js';
 
 const sites = {
-  stone: { x: 2, y:: 1, z: 3 },
+  stone: { x: 2, y: 1, z: 3 },
   statues: { x: 10, y: 2, z: 20 },
   gear: { x: -4, y: 3, z: 8 }
 };
