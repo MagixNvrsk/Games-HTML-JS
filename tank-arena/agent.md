@@ -1226,3 +1226,7 @@
 - Добавлен `tests/result-panel.test.js` для структуры результата и responsive/scroll CSS-контракта.
 - `standalone.html` синхронизирован с обновлёнными CSS и runtime.
 - Автоматический тест не заменяет визуальную проверку на реальных экранах; P2 остаётся выключенным до завершения ручной проверки split-screen.
+
+- [x] Regression workflow `50280060472` для runtime HEAD `cb77445`: syntax check успешен, 212/212 тестов, 0 failures.
+- [x] GitHub Pages workflow `50280058965` для runtime HEAD `cb77445`: build, report-build-status и deploy завершились Success.
+- [ ] Визуальная проверка экрана результатов и split-screen на физических экранах ещё не выполнена; P2 остаётся выключенным.
