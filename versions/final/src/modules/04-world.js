@@ -87,14 +87,17 @@ function terrainColor(x,z,y){
 }
 function buildTerrain(){
  const step=gl?2:3,N=120;
- const cache=new Map();
- function v(x,z){let k=(x+200)*1024+z+200;if(!cache.has(k))cache.set(k,[x,ground(x,z),z]);return cache.get(k)}
+ const terrainGrid=createTerrainGridSampler({
+  step,
+  sampleHeight:ground,
+  sampleColor:terrainColor,
+  hash2
+ });
  for(let x=-N;x<N;x+=step)for(let z=-N;z<N;z+=step){
   batch(x,z);
-  let a=v(x,z),b=v(x+step,z),c=v(x,z+step),d=v(x+step,z+step);
-  let color=terrainColor(x+step*.5,z+step*.5,a[1]);
-  let l=clamp(.96+(b[1]-a[1])*.07-(c[1]-a[1])*.055,.67,1.19);
-  tri(a,c,b,color,l*(.96+hash2(x,z)*.08));tri(b,c,d,color,l*(.96+hash2(x,z,9)*.08));
+  const cell=terrainGrid.cell(x,z);
+  tri(cell.a,cell.c,cell.b,cell.color,cell.lightA);
+  tri(cell.b,cell.c,cell.d,cell.color,cell.lightB);
  }
  for(let i=0;i<42;i++){
   let a=i*TAU/42,x=cos(a)*(133+R()*30),z=sin(a)*(133+R()*30),h=(level===2?25:12)+R()*40;
