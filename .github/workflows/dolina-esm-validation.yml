@@ -40,6 +40,8 @@ jobs:
         run: node --test versions/final/tests/life-layout.test.mjs
       - name: Test terrain decoration layout
         run: node --test versions/final/tests/terrain-decoration-layout.test.mjs
+      - name: Test puzzle landmark layout
+        run: node --test versions/final/tests/puzzle-layout.test.mjs
       - name: Test road geometry
         run: node --test versions/final/tests/road-geometry.test.mjs
       - name: Test water geometry
