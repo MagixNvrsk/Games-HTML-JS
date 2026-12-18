@@ -2030,12 +2030,62 @@ function attachPlayerHUD(player){
   }
   const root=document.createElement("section");root.className="playerHudLayer playerHudSlot"+player.slot;root.dataset.playerHud=String(player.slot);root.setAttribute("aria-label","Интерфейс игрока "+player.slot);
   root.innerHTML='<div class="playerStatus glass"><div class="statusTop"><svg class="icon playerShield"><use href="#i-shield"/></svg><span data-hud="hp">100</span><span class="hpBase" data-hud="hpMax">/ 100</span><div class="velocity"><svg class="icon"><use href="#i-speed"/></svg><span data-hud="speed">0</span>км/ч</div></div><div class="playerHealthBar" data-hud="healthBar"></div></div><div class="playerCombatInfo glass"><div><svg class="icon"><use href="#i-aim"/></svg><span data-hud="kills">0</span></div><i class="sep"></i><div><svg class="icon playerReloadIcon"><use href="#i-reload"/></svg><span data-hud="reload">ГОТОВ</span></div></div><div class="playerNotice" data-hud="notice" role="status"></div><div class="playerRespawn glass" data-hud="respawn" hidden><strong>ТАНК ПОДБИТ</strong><span>Возрождение через <b data-hud="respawnTime">3</b> с</span></div><div class="playerMiniFrame glass"><div class="mapWindow"><canvas data-hud="minimap" width="512" height="512"></canvas></div><div class="mapLegend"><span><i class="lg me"></i>P2</span><span><i class="lg"></i>Союзники</span><span><i class="lg foe"></i>Враги</span></div></div>';
+  if(player.slot===2)root.insertAdjacentHTML("beforeend",'<div class="playerTouchControls" data-player-controls="2"><div class="playerAimPad" role="presentation" aria-label="P2: свайп для поворота башни"><span>СВАЙП · БАШНЯ P2</span></div><div class="playerJoystick" aria-label="P2: движение"><div class="playerStickKnob"></div></div><button class="playerFireButton" aria-label="P2: огонь"><svg class="icon"><use href="#i-aim"/></svg></button></div>');
   $("ui").append(root);
+  if(player.slot===2)attachSecondaryTouchControls(player,root);
   const find=key=>root.querySelector('[data-hud="'+key+'"]'),bars=[];
   const healthBar=find("healthBar");
   for(let i=0;i<10;i++){const segment=document.createElement("span"),fill=document.createElement("i");segment.className="hpSegment";segment.append(fill);healthBar.append(segment);bars.push(fill)}
   player.hud.root=root;player.hud.elements={status:root.querySelector(".playerStatus"),hpValue:find("hp"),hpMax:find("hpMax"),speed:find("speed"),healthBars:bars,combatInfo:root.querySelector(".playerCombatInfo"),killCount:find("kills"),reloadText:find("reload"),reloadIcon:root.querySelector(".playerReloadIcon"),notice:find("notice"),respawn:find("respawn"),respawnTime:find("respawnTime"),minimap:find("minimap")};
   return player.hud.elements;
+}
+function attachSecondaryTouchControls(player,root){
+  const controls=root.querySelector(".playerTouchControls"),stick=controls?.querySelector(".playerJoystick"),knob=controls?.querySelector(".playerStickKnob"),fire=controls?.querySelector(".playerFireButton"),aim=controls?.querySelector(".playerAimPad");
+  if(!controls||!stick||!fire||!aim)return;
+  const input=player.input;
+  let stickId=null,fireId=null,aimId=null,lastFire={x:0,y:0},lastAim={x:0,y:0};
+  const setMove=e=>{
+    const rect=stick.getBoundingClientRect(),radius=rect.width*.34;
+    let x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2,d=hypot(x,y);
+    if(d>radius){x*=radius/d;y*=radius/d}
+    input.move.x=abs(x/radius)>.08?x/radius:0;input.move.y=abs(y/radius)>.08?y/radius:0;
+    knob.style.transform=`translate(${x}px,${y}px)`
+  };
+  const clearStick=e=>{
+    if(e.pointerId!==stickId)return;
+    stickId=null;input.move.x=input.move.y=0;knob.style.transform="translate(0,0)"
+  };
+  stick.addEventListener("pointerdown",e=>{
+    if(state!=="run"||e.pointerType==="mouse")return;
+    e.preventDefault();setTouch();stickId=e.pointerId;stick.setPointerCapture(stickId);setMove(e)
+  });
+  stick.addEventListener("pointermove",e=>{if(e.pointerId===stickId)setMove(e)});
+  stick.addEventListener("pointerup",clearStick);stick.addEventListener("pointercancel",clearStick);
+  fire.addEventListener("pointerdown",e=>{
+    if(state!=="run"||e.pointerType==="mouse")return;
+    e.preventDefault();setTouch();fireId=e.pointerId;lastFire={x:e.clientX,y:e.clientY};
+    fire.setPointerCapture(fireId);fire.classList.add("pressed");input.fire.held=true;input.fire.queued=.16
+  });
+  fire.addEventListener("pointermove",e=>{
+    if(e.pointerId!==fireId||mode===0)return;
+    turnPlayerLook(player,e.clientX-lastFire.x,e.clientY-lastFire.y,1.4);lastFire={x:e.clientX,y:e.clientY}
+  });
+  const clearFire=e=>{
+    if(e.pointerId!==fireId)return;
+    fireId=null;input.fire.held=false;fire.classList.remove("pressed")
+  };
+  fire.addEventListener("pointerup",clearFire);fire.addEventListener("pointercancel",clearFire);
+  aim.addEventListener("pointerdown",e=>{
+    if(state!=="run"||e.pointerType==="mouse")return;
+    e.preventDefault();e.stopPropagation();setTouch();aimId=e.pointerId;lastAim={x:e.clientX,y:e.clientY};aim.setPointerCapture(aimId)
+  });
+  aim.addEventListener("pointermove",e=>{
+    if(e.pointerId!==aimId)return;
+    e.preventDefault();const dx=e.clientX-lastAim.x,dy=e.clientY-lastAim.y;lastAim={x:e.clientX,y:e.clientY};
+    if(player.camera.independent)turnPlayerCameraLook(player,dx,dy,1.68);else turnPlayerLook(player,dx,dy,1.68)
+  });
+  const clearAim=e=>{if(e.pointerId===aimId)aimId=null};
+  aim.addEventListener("pointerup",clearAim);aim.addEventListener("pointercancel",clearAim)
 }
 function actor(id,name,team,x,z,body,gun){
   const spawnScale=HALF/60;x*=spawnScale;z*=spawnScale;
