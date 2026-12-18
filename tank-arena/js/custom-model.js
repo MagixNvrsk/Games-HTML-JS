@@ -1,11 +1,46 @@
-/* Shared validation and normalization for editor JSON models and runtime level assets. */
+/* Shared validation and normalization for editor JSON models and GLB-derived vertex models. */
 (function(root){
   "use strict";
-  const MAX_BOXES=250,MAX_ABS_COORD=100,MAX_DIMENSION=100;
+  const MAX_BOXES=250,MAX_ABS_COORD=100,MAX_DIMENSION=100,MAX_MESHES=64,MAX_VERTICES=20000,MAX_MESH_COORD=1000;
   function finite(value){return typeof value==="number"&&Number.isFinite(value)}
+  function modelName(input){return String(input.name||"Custom model").replace(/[<>]/g,"").trim().slice(0,60)||"Custom model"}
+  function validateVertexModel(input){
+    if(!Array.isArray(input.meshes)||input.meshes.length===0)throw new Error("Для schemaVersion 2 требуется непустой массив meshes");
+    if(input.meshes.length>MAX_MESHES)throw new Error("Не более 64 mesh в одной GLB-модели");
+    const meshes=[],bounds={minX:Infinity,minY:Infinity,minZ:Infinity,maxX:-Infinity,maxY:-Infinity,maxZ:-Infinity};
+    let vertexCount=0,radius=1;
+    for(let mi=0;mi<input.meshes.length;mi++){
+      const mesh=input.meshes[mi];
+      if(!mesh||typeof mesh!=="object"||!Array.isArray(mesh.vertices)||mesh.vertices.length<27||mesh.vertices.length%9!==0)throw new Error("Mesh #"+(mi+1)+": требуется массив вершин (9 чисел на вершину, минимум один треугольник)");
+      const count=mesh.vertices.length/9;
+      vertexCount+=count;
+      if(vertexCount>MAX_VERTICES)throw new Error("GLB-модель превышает лимит 20000 вершин");
+      const vertices=new Array(mesh.vertices.length);
+      for(let i=0;i<mesh.vertices.length;i+=9){
+        const x=mesh.vertices[i],y=mesh.vertices[i+1],z=mesh.vertices[i+2];
+        const nx=mesh.vertices[i+3],ny=mesh.vertices[i+4],nz=mesh.vertices[i+5];
+        const r=mesh.vertices[i+6],g=mesh.vertices[i+7],b=mesh.vertices[i+8];
+        if(![x,y,z,nx,ny,nz,r,g,b].every(finite))throw new Error("Mesh #"+(mi+1)+": все компоненты вершины должны быть конечными числами");
+        if(Math.max(Math.abs(x),Math.abs(y),Math.abs(z))>MAX_MESH_COORD)throw new Error("GLB-модель содержит координаты за пределами ±1000");
+        if(Math.max(r,g,b)<0||Math.min(r,g,b)<0||Math.max(r,g,b)>1)throw new Error("Цвет вершины должен находиться в диапазоне 0…1");
+        const nl=Math.hypot(nx,ny,nz);
+        if(nl<1e-8)throw new Error("Нормаль вершины не может быть нулевой");
+        vertices[i]=x;vertices[i+1]=y;vertices[i+2]=z;
+        vertices[i+3]=nx/nl;vertices[i+4]=ny/nl;vertices[i+5]=nz/nl;
+        vertices[i+6]=r;vertices[i+7]=g;vertices[i+8]=b;
+        bounds.minX=Math.min(bounds.minX,x);bounds.maxX=Math.max(bounds.maxX,x);
+        bounds.minY=Math.min(bounds.minY,y);bounds.maxY=Math.max(bounds.maxY,y);
+        bounds.minZ=Math.min(bounds.minZ,z);bounds.maxZ=Math.max(bounds.maxZ,z);
+        radius=Math.max(radius,Math.hypot(x,z));
+      }
+      meshes.push({name:String(mesh.name||("Mesh "+(mi+1))).replace(/[<>]/g,"").slice(0,80),vertices});
+    }
+    return {schemaVersion:2,name:modelName(input),meshes,bounds,radius,vertexCount};
+  }
   function validate(input){
     if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("Модель должна быть JSON-объектом");
-    if(input.schemaVersion!==undefined&&input.schemaVersion!==1)throw new Error("Неподдерживаемая версия модели; поддерживается schemaVersion: 1");
+    if(input.schemaVersion===2)return validateVertexModel(input);
+    if(input.schemaVersion!==undefined&&input.schemaVersion!==1)throw new Error("Неподдерживаемая версия модели; поддерживаются schemaVersion: 1 и 2");
     if(!Array.isArray(input.boxes)||input.boxes.length===0)throw new Error("В JSON требуется непустой массив boxes");
     if(input.boxes.length>MAX_BOXES)throw new Error("Не более 250 блоков в одной модели");
     const boxes=[],bounds={minX:Infinity,minY:Infinity,minZ:Infinity,maxX:-Infinity,maxY:-Infinity,maxZ:-Infinity};
@@ -30,7 +65,7 @@
       bounds.minZ=Math.min(bounds.minZ,b.z-b.d/2);bounds.maxZ=Math.max(bounds.maxZ,b.z+b.d/2);
     }
     const radius=Math.max(1,...boxes.map(b=>Math.hypot(b.x,b.z)+Math.hypot(b.w,b.d)/2));
-    return {schemaVersion:1,name:String(input.name||"Custom model").trim().slice(0,60)||"Custom model",boxes,bounds,radius};
+    return {schemaVersion:1,name:modelName(input),boxes,bounds,radius};
   }
   function validatePlacement(entry){
     if(!entry||typeof entry!=="object")throw new Error("Некорректное размещение пользовательской модели");
@@ -44,5 +79,5 @@
     if(elevation<0||elevation>30)throw new Error("Подъём модели должен быть от 0 до 30");
     return {x,z,scale,height,rotation,elevation};
   }
-  root.TANK_ARENA_CUSTOM_MODELS={validate,validatePlacement,limits:{maxBoxes:MAX_BOXES,maxCoordinate:MAX_ABS_COORD,maxDimension:MAX_DIMENSION}};
+  root.TANK_ARENA_CUSTOM_MODELS={validate,validatePlacement,limits:{maxBoxes:MAX_BOXES,maxMeshes:MAX_MESHES,maxVertices:MAX_VERTICES,maxCoordinate:MAX_ABS_COORD,maxDimension:MAX_DIMENSION}};
 })(typeof window!=="undefined"?window:globalThis);
