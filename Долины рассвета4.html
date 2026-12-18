@@ -170,7 +170,7 @@ button:hover{filter:brightness(1.06)}button:active{transform:translateY(1px)}[hi
   <div class="hero-actions"><button class="primary" id="start-btn">Начать путь <span>↗</span></button><button class="text-btn" id="start-help">Как играть</button></div>
   <div class="hero-note">Сюжетное путешествие от первого лица · 6 глав · загадки · конь и повозка</div>
  </main>
- <footer class="start-bottom"><div class="start-controls keyboard-controls"><span><i class="key">WASD</i> идти</span><span><i class="key">Мышь</i> смотреть</span><span><i class="key">E</i> действие</span><span><i class="key">Shift</i> бег</span><span><i class="key">F</i> во весь экран</span></div><div class="start-controls gamepad-controls"><span><i class="key">LS</i> движение</span><span><i class="key">RS</i> обзор</span><span><i class="key">A</i> действие</span><span><i class="key">B</i> назад</span></div><span>ПРОЦЕДУРНЫЕ ДОЛИНЫ · ЖИВЫЕ ИСТОРИИ · СТАТУИ И ЗАГАДКИ</span><button class="text-btn" id="start-new">↻ Новый мир</button></footer>
+ <footer class="start-bottom"><div class="start-controls keyboard-controls"><span><i class="key">WASD</i> идти</span><span><i class="key">Мышь</i> смотреть</span><span><i class="key">E</i> действие</span><span><i class="key">Shift</i> бег</span><span><i class="key">F</i> во весь экран</span></div><div class="start-controls gamepad-controls"><span><i class="key">LS</i> движение</span><span><i class="key">RS</i> обзор</span><span><i class="key">A</i> прыжок/выбор</span><span><i class="key">X</i> действие</span><span><i class="key">B</i> назад</span></div><span>ПРОЦЕДУРНЫЕ ДОЛИНЫ · ЖИВЫЕ ИСТОРИИ · СТАТУИ И ЗАГАДКИ</span><button class="text-btn" id="start-new">↻ Новый мир</button></footer>
 </div>
 
 <div id="prologue" class="overlay" hidden>
@@ -567,7 +567,7 @@ function gamepadNavigate(pad,pressed){
   buttons[index].focus();
  }
  if(pressed(0)){
-  let target=buttons.includes(document.activeElement)?document.activeElement:buttons[0];
+  let target=buttons.includes(document.activeElement)?document.activeElement:(buttons.includes(document.querySelector('#start-btn'))?document.querySelector('#start-btn'):buttons[0]);
   if(target){target.focus();target.click()}
  }
  if(pressed(1))gamepadBack();
@@ -600,7 +600,7 @@ function updateGamepad(dt){
  if(activeGamepadIndex<0&&edges.length){activeGamepadIndex=edges[0];selectedNow=true}
  for(const [index,state] of states)gamepadButtonStates.set(index,state);
  const pad=pads.find(p=>p.index===activeGamepadIndex);
- if(!pad){joy.x=joy.y=0;gamepadRun=false;return}
+ if(!pad){joy.x=joy.y=0;gamepadRun=false;gamepadNavAxisX=gamepadNavAxisY=0;return}
  const b=pad.buttons||[],down=i=>!!(b[i]&&(b[i].pressed||b[i].value>.5));
  const current=Array.from(b,x=>!!(x&&(x.pressed||x.value>.5))),old=previous.get(pad.index)||[];
  const justPressed=i=>!selectedNow&&!!current[i]&&!old[i];
