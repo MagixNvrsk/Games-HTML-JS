@@ -1,5 +1,5 @@
 /* Мир, рельеф, дороги */
-let seed=1,R=rng(1),pads=[],roads=[],blocks=[],sites={},points=[],actions=[],labels=[],glows=[],creatures=[],geese=[],vehicles=[],coins=[],treeDots=[],surfaces=[],houses=[],statueItems=[];
+let seed=1,R=rng(1),pads=[],roads=[],blocks=[],sites={},settlement=null,points=[],actions=[],labels=[],glows=[],creatures=[],geese=[],vehicles=[],coins=[],treeDots=[],surfaces=[],houses=[],statueItems=[];
 let targetId='',near=null,breadDrop=null,gateSite=null,bridgeY=1.8,lake=null,mirror=1,phaseShift=0;
 const LIMIT=107;
 function hash2(x,z,s=0){return hashTerrain2(x,z,seed,s)}
@@ -41,6 +41,7 @@ function setupSites(){
  const layout=createWorldLayout({level,random:R,bridgeY});
  pads=layout.pads;roads=layout.roads;sites=layout.sites;
  lake=layout.lake;mirror=layout.mirror;gateSite=layout.gateSite;
+ settlement=createSettlementLayout({sites,mirror});
 }
 function terrainColor(x,z,y){
  return getTerrainColor(x,z,y,{noise,roadData,pads,level,palette:B});
@@ -472,7 +473,7 @@ function buildHouse(p,farm=false){
  column(x,y+2.8,z,.15,.05,.84,0x62442a,6);blob(x,y+2.76,z,.22,.21,.22,0x1ffd16e);
  addBox(x,front,2.45,.3,()=>!q.open);
  actors.push(()=>drawMesh(meshes.door,x-1.18,y+.12,front,q.rot));
- const door=at(x,y+1.12,front);
+ const door=settlement.house.entrance;
  action(door,2.55,()=>!q.open&&farm&&!lights()?'Ферма закрыта: нужен огонёк':q.open?'Закрыть дверь':'Открыть дверь',()=>{
   if(farm&&!lights()){toast('Замок фермы откликается только на свет. Найдите один фонарик.');return}
   if(q.open&&abs(player.z-front)<.63&&abs(player.x-x)<1.52){toast('Отойдите от дверного проёма.');return}
@@ -483,7 +484,7 @@ function buildHouse(p,farm=false){
 }
 function buildMill(){
  let {x,y,z}=sites.mill;
- let s=-mirror,ax=x+s*4.67;
+ let s=-mirror,ax=settlement.mill.balcony.x;
  batch(x,z);
  column(x,y,z,3.22,2.37,9.4,0xf4dfae,12);
  column(x,y,z,3.34,3.27,.69,0xafa080,12);
@@ -517,8 +518,8 @@ function buildMill(){
  surfaces.push({x0:ax-1.81,x1:ax+1.81,z0:z-3.3,z1:z+3.4,y:()=>top});
  surfaces.push({x0:ax-1.62,x1:ax+1.62,z0:z+3.1,z1:z+12.7,y:(X,Z)=>mix(top,y+.1,clamp((Z-z-3.15)/9.3,0,1))});
  actors.push(()=>drawMesh(meshes.rotor,x,y+7.52,z+3.5,0,1,-time*.33));
- addLantern(0,ax,top+.66,z,'Балкон мельницы');
- point('ramp',ax,y,z+12.8,'Подъём на мельницу','mountain',()=>!!(D.lam&1));
+ addLantern(0,settlement.mill.lantern.x,top+.66,z,'Балкон мельницы');
+ point('ramp',settlement.mill.ramp.x,settlement.mill.ramp.y,settlement.mill.ramp.z,'Подъём на мельницу','mountain',()=>!!(D.lam&1));
  tag(at(ax,y,z+12.5),'Подъём на балкон',1.65,15,()=>!(D.lam&1));
 }
 function buildTower(){
@@ -574,12 +575,12 @@ function buildWell(){
  column(x+.49,y+1.06,z,.037,.037,1.6,0x66503b,5);
  column(x+.49,y+.86,z,.3,.35,.49,0x97613a,8);
  addCircle(x,z,1.89,y+1.23);
- const bx=x-3.35,bz=z+2.76;
+ const bx=settlement.well.bench.x,bz=settlement.well.bench.z;
  block(bx,y+.52,bz,2.52,.14,.68,0xb7783c);block(bx,y+1.13,bz-.35,2.52,.44,.12,0xb7783c);
  for(let s of[-1,1])block(bx+s*.99,y+.33,bz,.13,.64,.44,0x744b2a);
  addBox(bx,bz,2.52,.68,null,y+.58);
- addLantern(1,bx,y+1.15,bz,'Скамья у колодца');
- addNPC('herb',x+3.1,z+2.18,'Евдокия','Травница','herb',()=>{
+ addLantern(1,settlement.well.lantern.x,settlement.well.lantern.y,settlement.well.lantern.z,'Скамья у колодца');
+ addNPC('herb',settlement.well.herb.x,settlement.well.herb.z,'Евдокия','Травница','herb',()=>{
   if(D.reveal){talk('Евдокия','Травница',['Все три тайника отмечены пером на карте. Одна запись лежит в доме у дороги, вторая на ферме, последняя на северном уступе.']);return}
   if(D.food<1){talk('Евдокия','Травница',['Принеси мне буханку с фермы. Взамен я покажу тебе, где спрятаны записи этой долины.']);return}
   D.food--;D.reveal=true;persist();
@@ -603,10 +604,10 @@ function buildGrove(){
   if(level!==10)blob(x,y+1.35,z+.94,.51,.78,.27,0x463122,7);
   addCircle(x,z,1.16);
  }
- let lx=x+1.45,lz=z+4.37;
+ let lx=settlement.grove.lantern.x,lz=settlement.grove.lantern.z;
  addLantern(2,lx,y+.68,lz,groveNames[level]);
  for(let i=0;i<3;i++){
-  const a=i*TAU/3,g={x:lx+cos(a)*2.14,z:lz+sin(a)*2.14,hx:lx+cos(a)*2.14,hz:lz+sin(a)*2.14,angle:a,phase:i*1.7};
+  const spot=settlement.grove.geese[i],g={x:spot.x,z:spot.z,hx:spot.x,hz:spot.z,angle:spot.angle,phase:spot.phase};
   geese.push(g);
   actors.push(()=>drawMesh(meshes.goose,g.x,ground(g.x,g.z)+abs(sin(time*8+g.phase))*.04,g.z,g.angle,1.15));
  }
@@ -614,7 +615,7 @@ function buildGrove(){
 function buildFarm(){
  const {x,y,z}=sites.farm;
  buildHouse(sites.farm,true);batch(x,z);
- let bx=x+mirror*7.55,bz=z+5.24;
+ let bx=settlement.farm.bread.x,bz=settlement.farm.bread.z;
  block(bx,y+.45,bz,2.34,.9,1.39,0xc98b4e);
  for(let i=-1;i<=1;i++)actors.push(()=>drawMesh(meshes.bread,bx+i*.65,y+.92,bz,i*.35,.84));
  addBox(bx,bz,2.34,1.39,null,y+.94);
@@ -624,7 +625,7 @@ function buildFarm(){
   if(D.food>=5){toast('В сумке уже пять буханок.');return}
   D.food=Math.min(5,D.food+2);pickSound();persist();toast('Хлеб в сумке. Нажмите B, чтобы угостить гусей.');
  });
- const tx=x-mirror*9.6;
+ const tx=settlement.farm.cropCenter.x;
  for(let i=-3;i<=3;i++){
   block(tx+i*.98,y+.07,z,.65,.14,11,0x87613c);
   for(let j=0;j<8;j++){
@@ -637,10 +638,10 @@ function buildFarm(){
   for(let h of[.48,1])block(tx,y+h,z+s*6.3,9.1,.13,.08,0xd9aa63);
  }
  for(let i=0;i<3;i++){
-  let xx=x+mirror*(6.5+i*2.1);
+  let xx=settlement.farm.silo[i].x;
   column(xx,y,z-5,1.04,.89,1.65,0xe8b344,9);column(xx,y+1.11,z-5,1.02,.98,.1,0xaa7832,9);
  }
- addVehicle('horse',x+mirror*7.6,z+1.3);
+ addVehicle('horse',settlement.farm.horse.x,settlement.farm.horse.z);
 }
 function buildShrine(){
  const {x,y,z}=sites.shrine;batch(x,z);
@@ -754,9 +755,9 @@ function buildCamp(){
  });
 }
 function buildLife(){
- const sx=-1.6*mirror;
- addNPC('keeper',sx,61.2,C.host,C.role,'keeper',keeperTalk);
- addVehicle('cart',mirror*5.3,65.1);
+ const sx=settlement.village.keeper.x;
+ addNPC('keeper',sx,settlement.village.keeper.z,C.host,C.role,'keeper',keeperTalk);
+ addVehicle('cart',settlement.village.cart.x,settlement.village.cart.z);
  buildHouse(sites.house);
  buildFarm();
  buildGrove();
