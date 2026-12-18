@@ -18,9 +18,9 @@ test("TAM1 export deduplicates repeated placements of one schema v2 library mode
     {modelIndex:0,x:3,z:4,rotation:90}
   ],{encode:m=>{assert.equal(m,model);encodes++;return new ArrayBuffer(24)}});
   assert.equal(encodes,1);
-  assert.deepEqual(result.modelAssets.map(x=>x.id),["arena-m1"]);
-  assert.deepEqual(result.modelAssets.map(x=>x.src),["assets/models/arena-m1.tam"]);
-  assert.deepEqual(result.binaryFiles.map(x=>x.filename),["arena-m1.tam"]);
+  assert.deepEqual(Array.from(result.modelAssets,x=>x.id),["arena-m1"]);
+  assert.deepEqual(Array.from(result.modelAssets,x=>x.src),["assets/models/arena-m1.tam"]);
+  assert.deepEqual(Array.from(result.binaryFiles,x=>x.filename),["arena-m1.tam"]);
   assert.equal(result.customModels[0].modelAssetId,"arena-m1");
   assert.equal(result.customModels[1].modelAssetId,"arena-m1");
   assert.equal(result.customModels[0].scale,1.5);
