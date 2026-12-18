@@ -3,6 +3,7 @@ import { createTerrainNoise } from './world/terrain-noise.js';
 import { nearestRoad, riverZ } from './world/terrain-geometry.js';
 import { createTerrainBase } from './world/terrain-height-base.js';
 import { createTerrainSurface } from './world/terrain-surface.js';
+import { createTerrainColor } from './world/terrain-color.js';
 
 (() => {
 'use strict';
@@ -411,15 +412,11 @@ function setupLayout(){
  hp.forEach((c,i)=>{const p=addPad('house',c[0]+j()*.3,c[1]+j()*.3,9,'Дом '+(i+1));p.rz=p.z+8;road({x:0,z:p.rz,y:mainY(p.rz)},{x:p.x,z:p.rz,y:p.y},3)});
  riverWater=mainY(-116)-2.2}
 const ROADC=[0xd6b676,0xb4966a,0xbdb49c,0xf4d490,0xc2d4dc,0xd8bc80],_c=new THREE.Color();
-function soilK(x,z){return smooth(.58,.78,noise(x*.055+13,z*.055-21))}
-function terrainColor(x,z,slope,out){const B=BIOMES[biome];
- out.copy(lin(B.ground)).lerp(lin(B.accent),smooth(.35,.75,fbm(x*.02,z*.02))*.8);
- out.lerp(lin(B.soil),soilK(x,z)*.8);
- const wd=waterD(x,z);if(wd<6)out.lerp(lin(biome===4?0xcfe4ee:0xe8d49a),(1-smooth(0,6,wd))*.9);
- for(const p of pads){if(p.type==='lake')continue;const d=Math.hypot(x-p.x,z-p.z);if(d<p.radius)out.lerp(lin(B.soil),(1-smooth(p.radius*.45,p.radius,d))*.55)}
- const nr=nearestRoad(x,z,roads);if(nr.d<nr.w/2+2.2)out.lerp(lin(ROADC[biome]),(1-smooth(nr.w/2-.6,nr.w/2+2.2,nr.d))*.95);
- out.lerp(lin(B.rock),smooth(.5,1.2,slope)*.9);
- return out.multiplyScalar(.84+hash(Math.round(x*2),Math.round(z*2),12)*.3)}
+const { soilK, terrainColor } = createTerrainColor({
+ getBiome: () => biome, biomes: BIOMES, roadColors: ROADC,
+ lin, noise, fbm, smooth, hash, waterD,
+ getPads: () => pads, getRoads: () => roads, nearestRoad
+});
 function createChunk(cx,cz){
  const key=cx+','+cz;if(chunks.has(key))return;
  const B=BIOMES[biome],group=new THREE.Group();world.add(group);
