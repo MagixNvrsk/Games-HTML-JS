@@ -18,7 +18,7 @@ function gamepadNavigate(pad,pressed){
  else if(pressed(14)||(x<-.55&&gamepadNavAxisX>=-.55))direction=-1;
  else if(pressed(15)||(x>.55&&gamepadNavAxisX<=.55))direction=1;
  gamepadNavAxisX=x;gamepadNavAxisY=y;
- const buttons=[...document.querySelectorAll('button:not(:disabled),[role="button"],a[href]')].filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
+ const buttons=[...document.querySelectorAll('button:not(:disabled),[role="button"],a[href]')].filter(el=>el.getClientRects().length&&!el.classList.contains('close')&&getComputedStyle(el).visibility!=='hidden');
  if(direction&&buttons.length){
   let index=buttons.indexOf(document.activeElement);
   index=index<0?(direction>0?0:buttons.length-1):(index+direction+buttons.length)%buttons.length;
