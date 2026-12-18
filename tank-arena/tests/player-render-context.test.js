@@ -25,3 +25,12 @@ test("primary player retains legacy camera controls while secondary camera offse
   assert.match(runtime, /const yawOffset=camState\.yawOffset\|\|0/);
   assert.match(runtime, /const pitchOffset=camState\.pitchOffset\|\|0/);
 });
+
+
+test("floating combat feedback belongs to the attacking player's render context", () => {
+  assert.match(runtime, /function createPlayerContext\(tank,slot=1\)[\s\S]*?floaters:\[\]/);
+  assert.match(runtime, /attackerPlayer\?\.floaters\.push\(\{x:t\.x,z:t\.z,y:3\.7/);
+  assert.match(runtime, /for\(const player of playerContexts\)for\(let i=player\.floaters\.length-1;i>=0;i--\)/);
+  assert.match(runtime, /for\(let f of player\?\.floaters\|\|\[\]\)/);
+  assert.doesNotMatch(runtime, /\bfloaters\s*=/);
+});
