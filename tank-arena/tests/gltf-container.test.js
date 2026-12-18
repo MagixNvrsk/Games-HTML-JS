@@ -23,9 +23,16 @@ test("rejects wrong magic, version, declared length and truncated chunks",()=>{
   const copy=valid.slice(0);mutate(copy);assert.throws(()=>inspect()(copy));
  }
 });
-test("rejects external buffers and image resources",()=>{
+test("rejects external buffers, embedded textures and unsupported extensions",()=>{
  assert.throws(()=>inspect()(glb({asset:{version:"2.0"},buffers:[{uri:"map.bin",byteLength:4}]})),/Внешние URI/);
- assert.throws(()=>inspect()(glb({asset:{version:"2.0"},images:[{uri:"texture.png"}]})),/Внешние URI/);
+ assert.throws(()=>inspect()(glb({asset:{version:"2.0"},images:[{bufferView:0,mimeType:"image/png"}]})),/текстурами/);
+ assert.throws(()=>inspect()(glb({asset:{version:"2.0"},extensionsRequired:["KHR_draco_mesh_compression"]})),/extensions/);
+});
+test("rejects GLB with wrong asset version or non-JSON first chunk",()=>{
+ assert.throws(()=>inspect()(glb({asset:{version:"1.0"}})),/asset.version 2.0/);
+ const b=glb({asset:{version:"2.0"}}),bad=new ArrayBuffer(b.byteLength),bytes=new Uint8Array(bad);
+ bytes.set(new Uint8Array(b));new DataView(bad).setUint32(16,0x004e4942,true);
+ assert.throws(()=>inspect()(bad),/Первым chunk/);
 });
 test("rejects multiple binary chunks, mismatched BIN size and malformed JSON",()=>{
  const b=glb({asset:{version:"2.0"}}),bad=b.slice(0),bytes=new Uint8Array(bad);
