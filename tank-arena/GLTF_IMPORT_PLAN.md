@@ -1,112 +1,72 @@
-# TANK ARENA — план импорта GLB/glTF
+# TANK ARENA — план и статус импорта GLB/glTF
 
-Дата решения: 18.12.2026  
-Рабочая ветка: `refactor/tank-arena-modular`
+Дата решения и реализации: 18.12.2026  
+Рабочая ветка: \`refactor/tank-arena-modular\`
 
-## 1. Решение
+## 1. Принятое решение
 
-Для первого внешнего формата выбрать **GLB (glTF 2.0, binary)** и официальный `GLTFLoader` из пакета **Three.js 0.187.0**.
+Первый внешний формат — **GLB 2.0**. Используется официальный \`GLTFLoader\` из \`three@0.187.0\`; Three.js выполняет только parsing/import, а не заменяет игровой renderer.
 
-- npm package: `three@0.187.0`.
-- Loader import: `three/addons/loaders/GLTFLoader.js`.
-- Официальная документация: https://threejs.org/docs/pages/GLTFLoader.html
-- Руководство по моделям: https://threejs.org/manual/pages/loading-3d-models.html
-- Версия и экспортные пути пакета: https://github.com/mrdoob/three.js/blob/dev/package.json
-- Лицензия: MIT; при включении библиотеки сохранить copyright/license notice: https://github.com/mrdoob/three.js/blob/dev/LICENSE
+- npm package: \`three@0.187.0\`
+- loader: \`three/addons/loaders/GLTFLoader.js\`
+- сборка: esbuild 0.25.0, локальный IIFE \`vendor/tank-arena-gltf-importer.js\`
+- лицензия: MIT; upstream license хранится в \`vendor/THREE-LICENSE.txt\`
+- сведения о форматах/лимитах: [MODEL_FORMAT.md](MODEL_FORMAT.md)
 
-Версия 0.187.0 зафиксирована как проверяемый кандидат по официальному package.json на дату решения. Перед добавлением в сборку её следует закрепить lock-файлом и использовать ту же версию для core и GLTFLoader.
+## 2. Текущий pipeline
 
-## 2. Как использовать Three.js без замены игрового движка
+1. Редактор принимает локальный \`.glb\` файл (лимит 64 МБ).
+2. \`gltf-container.js\` проверяет GLB 2 header/chunks, JSON-first, asset.version 2.0, встроенный buffer и запрещает внешние URI/текстуры/required extensions.
+3. Редактор лениво загружает локальный Three.js bundle; CDN и сетевые загрузки модели не используются.
+4. \`GLTFLoader.parse(ArrayBuffer)\` разбирает сцену.
+5. \`gltf-adapter.js\` преобразует статические BufferGeometry в массивы position/normal/RGB.
+6. \`custom-model.js\` проверяет schema v2, вычисляет bounds/radius и лимиты.
+7. Редактор добавляет модель в библиотеку, позволяет размещать её на карте, включает в preview и экспорт уровня.
+8. \`game.js\` и \`standalone.html\` трансформируют vertex arrays в существующий Mesh backend и строят AABB collider.
 
-Three.js будет **импортёром/парсером ассетов**, а не новым renderer игры.
+Three.js WebGLRenderer не используется. WebGL и software renderer остаются прежними.
 
-Поток:
-1. Редактор принимает локальный файл `.glb`.
-2. `GLTFLoader.parse(ArrayBuffer, ...)` разбирает GLB без сетевого URL.
-3. Адаптер обходит статические mesh-ноды, учитывает `matrixWorld`, индексированные и неиндексированные BufferGeometry.
-4. Позиции, нормали и доступные vertex colors / базовый цвет материала преобразуются в текущий формат TANK ARENA Mesh (9 float на вершину).
-5. Полученный mesh сохраняется в каталоге модели и включается в экспорт уровня как локальный asset descriptor.
-6. Runtime загружает/использует внутренний Mesh через текущие WebGL и software renderer; Three.js WebGLRenderer не запускается.
+## 3. Поддерживаемый профиль
 
-Так мы получим экспорт из Blender и GLB pipeline, сохранив текущие камеры, split-screen, боевую механику, WebGL backend и Canvas 2D fallback.
+Поддерживаются статические треугольные mesh, позиции, нормали, vertex colors, базовый цвет материала и world transforms узлов. Один GLB может содержать несколько mesh.
 
-## 3. Первый поддерживаемый профиль GLB
+Пока отклоняются:
+- текстуры и изображения;
+- внешние URI и внешние buffer;
+- обязательные glTF extensions;
+- skinning, morph targets и instancing;
+- несколько материалов на одном mesh;
+- анимационные клипы, Draco и meshopt compression.
 
-В первой версии ограничить импорт:
-- статические треугольные mesh;
-- позиции и нормали;
-- vertex colors, если присутствуют;
-- базовый цвет материала;
-- локальные трансформации узлов;
-- один или несколько mesh в одном GLB.
+Поддерживаемый экспорт из Blender — статическая low-poly модель с однотонными материалами, без анимации и текстур.
 
-Пока не включать:
-- скелетную анимацию, skinning и morph targets;
-- animation clips;
-- PBR-текстуры и сложные material extensions;
-- Draco/meshopt compression и внешние decoder assets;
-- внешние ссылки на `.bin`/текстуры из отдельного `.gltf`.
+## 4. Схема и коллизии
 
-Для предсказуемого автономного импорта на первом этапе принимать самодостаточный GLB без внешних ресурсов. Текстуры и анимацию добавлять отдельно после профилирования.
+- Legacy schema v1 (\`boxes[]\`) продолжает работать.
+- GLB преобразуется в schema v2: \`meshes[]\`, плоские массивы по 9 чисел на вершину — position, normal, RGB.
+- Лимит: 20 000 вершин и 64 mesh на модель; координаты исходной геометрии ±1000.
+- Параметр scale изменяет X/Z, height изменяет Y, rotation поворачивает вокруг вертикальной оси, elevation поднимает над землёй.
+- Коллизия — один консервативный AABB по bounds всей модели; точная mesh collision не реализована.
 
-## 4. Offline и совместимость
+## 5. Сохранение ассетов
 
-- Не использовать CDN и не загружать Three.js при запуске обычного матча.
-- Библиотека и GLTFLoader должны быть локально bundled/vendor assets с зафиксированной версией.
-- Импортёр подключать лениво только в редакторе; обычный игровой runtime не должен зависеть от него.
-- JSON schema v1 остаётся лёгким fallback и продолжает работать без GLB.
-- GLB — progressive enhancement: если браузер не поддерживает необходимые ES modules / APIs или загрузчик не инициализировался, редактор сообщает об этом, но игра и JSON-модели остаются доступны.
-- Не обещать поддержку Android 4 / старых TV WebView без реального теста. Текущий пакет Three.js ориентируется на современные браузеры и не заявляет поддержку IE11; старые устройства должны продолжать использовать текущий runtime и JSON.
-- Включить MIT LICENSE notice Three.js в репозиторий и third-party notices.
+На первом этапе vertex arrays записываются непосредственно в \`customModels[]\` экспортируемого JS-файла уровня. Это позволяет сразу проверить полный цикл import → placement → preview → export → runtime. Чтобы не раздувать файлы, установлен лимит 20 000 вершин.
 
-## 5. Коллизии и масштаб
+Отдельный бинарный asset descriptor/registry пока отложен. Если реальные модели будут крупнее лимита или экспорт станет неудобным, следующий шаг — вынести геометрию в отдельные бинарные файлы и добавить загрузку их по asset ID.
 
-- Не строить точную mesh collision для каждой вершины.
-- Для импортированной модели рассчитывать local bounds после обхода всех mesh.
-- Начальный collider реализован как один консервативный AABB по bounds всей модели. Точные/compound collider presets остаются будущим улучшением.
-- Визуальный scale и collision scale должны иметь один источник параметров.
-- Добавить тесты на node transforms, индексы геометрии, normals, bounds, пустые/неподдерживаемые сцены и ошибки импорта.
+## 6. Автоматическая проверка
 
-## 6. Порядок реализации
+GitHub Actions regression #552: **245/245 тестов, 0 failures**. Добавлен интеграционный Node smoke test: локальный собранный GLTFLoader разбирает синтетический самодостаточный GLB с треугольником, после чего адаптер формирует schema v2 geometry. Сборочный job также проходит успешно.
 
-1. Создать локальную build-конфигурацию и закрепить `three@0.187.0` в lock-файле.
-2. Собрать отдельный lazy-loaded importer bundle; не менять `js/game.js` до готовности адаптера.
-3. Добавить GLB import в редактор рядом с JSON import.
-4. Добавить адаптер BufferGeometry -> внутренний Mesh и тесты.
-5. Сохранить бинарный GLB как asset в каталоге проекта; не раздувать JSON карты огромными массивами вершин.
-6. Реализовать загрузку asset descriptor в runtime и collision bounds.
-7. Проверить WebGL, software fallback, split-screen, offline режим и браузеры/TV.
-8. Только после этого отмечать GLB import готовым.
+## 7. Что ещё проверить вручную
 
-## 7. Что не делаем
+- Экспортировать реальную модель из Blender и импортировать её в браузерный редактор.
+- Проверить внешний вид, масштаб, ориентацию и точку origin.
+- Проверить размещение, 3D preview, экспорт JS-уровня и повторный preview.
+- Проверить WebGL и software fallback, запуск без интернета.
+- Проверить проезд танков/снарядов рядом с AABB и убедиться, что collider не блокирует лишние проходы.
+- Проверить работу на целевых браузерах/TV WebView. Не заявлять поддержку Android 4 без отдельного теста.
 
-Не заменяем игровой рендерер на Three.js, не переписываем боевую механику, не убираем software fallback и не делаем CDN обязательным. Это решение относится к импорту и преобразованию моделей, а не к полной миграции движка.
+## 8. Принцип развития
 
-
-## 8. Реализованный редакторный прототип — 18.12.2026
-
-- `tank-arena/package.json` закрепляет `three@0.187.0` и `esbuild@0.25.0`.
-- `js/gltf-importer-entry.js` использует официальный `GLTFLoader.parse(ArrayBuffer)`; importer bundle собирается как локальный IIFE для редактора.
-- `js/gltf-container.js` проверяет GLB 2 header/chunks, JSON-first, asset.version 2.0, один встроенный buffer и запрещает внешние URI, изображения/текстуры и required extensions.
-- `js/gltf-adapter.js` переводит статическую геометрию в vertex arrays внутреннего формата; skinning, instancing, morph targets и multi-material mesh отклоняются.
-- В редакторе есть lazy-loaded кнопка проверки GLB. Она показывает количество mesh/вершин и габариты после успешного преобразования.
-- Локальный изолированный прогон новых тестов Node 22: 15/15 passed. Полный GitHub Actions rerun и сборка bundle пока не подтверждены.
-- Это пока инспектор геометрии, а не полноценный import-to-level pipeline. Размещение, asset serialization, экспорт и runtime loading остаются следующими этапами.
-
-
-## 9. Подтверждение сборки — 18.12.2026
-
-GitHub Actions regression run #536 (`50297049801`) завершился успешно: syntax check PASS, 239/239 tests, 0 failures. Зависимости установлены из закреплённого package.json/lockfile; локальный bundle собран (395.3 KB), прошёл `node --check`; рядом сохранён upstream MIT LICENSE. В игровом runtime Three.js не подключается.
-
-Открытые пункты: вынести большие vertex arrays в отдельные бинарные assets; проверить реальный Blender GLB в браузере, offline, WebGL/software fallback и качество AABB коллизии.
-
-
-## 10. Размещение и runtime schema v2 — 18.12.2026
-
-- [x] Валидатор принимает `schemaVersion: 2` и массивы vertex mesh, проверяет лимиты, нормали и цвета, вычисляет bounds/radius.
-- [x] Редактор добавляет импортированную GLB в библиотеку пользовательских моделей и размещает её щелчком по карте.
-- [x] Экспорт уровня включает vertex geometry в `customModels[]`; предпросмотр использует тот же формат.
-- [x] `js/game.js` и `standalone.html` строят runtime mesh и bounds AABB collider.
-- [x] Существующий schema v1 boxes сохранён.
-- [x] Реальный Node smoke test вызвал локальный GLTFLoader и преобразовал встроенный GLB triangle; GitHub Actions #552 — 245/245 tests.
-- [ ] Blender model visual smoke test, WebGL/software fallback, offline browser test и проверка физического поведения collider.
+Не заменять текущий движок на Three.js. Продолжать развивать внутренний Mesh pipeline, сохраняя schema v1, software fallback и существующую боевую механику. Следующий технический этап — ручной Blender smoke test и, при необходимости, отдельные бинарные assets и более точные collision presets.
