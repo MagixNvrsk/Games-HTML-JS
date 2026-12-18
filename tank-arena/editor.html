@@ -15,6 +15,7 @@
 <script src="js/gltf-container.js?v=glb-container-v1"></script>
 <script src="js/gltf-adapter.js?v=glb-adapter-v1"></script>
 <script src="js/custom-model.js?v=asset-schema-v1"></script>
+<script src="js/model-binary.js?v=tam1-v1"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('map'),ctx=canvas.getContext('2d');
@@ -370,20 +371,26 @@ $('validate').onclick=validate;
 $('hintBtn').onclick=()=>say('<b>Совет:</b><br>Старайтесь не перекрывать центральные маршруты сплошными стенами. Делайте несколько обходных путей и оставляйте место для манёвра танков.');
 $('balanceBtn').onclick=()=>say('<b>Баланс арены:</b><br>Расположите укрытия симметрично относительно центра, избегайте непроходимых кластеров и оставляйте свободные зоны около обеих точек появления. Проверьте, чтобы обе команды имели сопоставимые маршруты.');
 function downloadText(filename,text,mime){const blob=new Blob([text],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function downloadBinary(filename,buffer){const blob=new Blob([buffer],{type:'application/octet-stream'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 function exportLevel(){
  const id=$('levelId').value.trim();
  if(!/^[a-zA-Z0-9_-]{1,48}$/.test(id)||id==='random'){say('<b>Некорректный ID уровня.</b><br>Используйте 1–48 символов: латинские буквы, цифры, дефис или подчёркивание. ID random зарезервирован.');$('levelId').focus();return}
  if(!validate())return;
- let level={id,name:$('name').value.trim()||'Новая арена',themeIndex:0,seed:7919,worldBounds:{min:-size,max:size},roads:roadPlan.map(r=>({width:r.width,points:r.points})),terrainPatches:terrainPatches.map(p=>({type:p.type,points:p.points,color:p.color})),towers:[],buildings:[],trees:[],rocks:[],crates:[],fences:[],barrels:[],sandbags:[],barriers:[],containers:[],bunkers:[],wrecks:[],customModels:[]};
- objects.forEach(o=>{if(o.type==='custom'){level.customModels.push({model:modelLibrary[o.modelIndex],x:o.x,z:o.z,scale:o.scale||1,height:o.height||3,rotation:o.rotation||0,elevation:o.elevation||0});return}if(o.type==='tower')level.towers.push([o.x,o.z,level.towers.length%2]);if(o.type==='building')level.buildings.push([o.x,o.z,o.w,o.d,o.h,0x596a72]);if(o.type==='tree')level.trees.push([o.x,o.z,o.r*2.2]);if(o.type==='rock')level.rocks.push([o.x,o.z,o.r]);if(o.type==='crate')level.crates.push([o.x,o.z,o.r,o.base||0]);if(o.type==='fence'){const a=o.rotation!==undefined?o.rotation*Math.PI/180:(o.a||0);level.fences.push([o.x-o.len/2*Math.cos(a),o.z-o.len/2*Math.sin(a),o.x+o.len/2*Math.cos(a),o.z+o.len/2*Math.sin(a),5])}if(['barrel','sandbags','barrier','container','bunker','wreck'].includes(o.type))level[{barrel:'barrels',sandbags:'sandbags',barrier:'barriers',container:'containers',bunker:'bunkers',wreck:'wrecks'}[o.type]].push([o.x,o.z,o.r||3])});
+ let level={id,name:$('name').value.trim()||'Новая арена',themeIndex:0,seed:7919,worldBounds:{min:-size,max:size},roads:roadPlan.map(r=>({width:r.width,points:r.points})),terrainPatches:terrainPatches.map(p=>({type:p.type,points:p.points,color:p.color})),towers:[],buildings:[],trees:[],rocks:[],crates:[],fences:[],barrels:[],sandbags:[],barriers:[],containers:[],bunkers:[],wrecks:[],customModels:[],modelAssets:[]};
+ const binaryFiles=[],modelAssetIds=new Map();
+ objects.forEach(o=>{if(o.type==='custom'){const model=modelLibrary[o.modelIndex],placement={x:o.x,z:o.z,scale:o.scale||1,height:o.height||3,rotation:o.rotation||0,elevation:o.elevation||0};if(model.schemaVersion===2){let assetId=modelAssetIds.get(o.modelIndex);if(!assetId){assetId=id.slice(0,32)+'-m'+(binaryFiles.length+1);modelAssetIds.set(o.modelIndex,assetId);binaryFiles.push({filename:assetId+'.tam',buffer:window.TANK_ARENA_MODEL_BINARY.encode(model)});level.modelAssets.push({id:assetId,src:'assets/models/'+assetId+'.tam'})}level.customModels.push(Object.assign({modelAssetId:assetId},placement))}else level.customModels.push(Object.assign({model},placement));return}if(o.type==='tower')level.towers.push([o.x,o.z,level.towers.length%2]);if(o.type==='building')level.buildings.push([o.x,o.z,o.w,o.d,o.h,0x596a72]);if(o.type==='tree')level.trees.push([o.x,o.z,o.r*2.2]);if(o.type==='rock')level.rocks.push([o.x,o.z,o.r]);if(o.type==='crate')level.crates.push([o.x,o.z,o.r,o.base||0]);if(o.type==='fence'){const a=o.rotation!==undefined?o.rotation*Math.PI/180:(o.a||0);level.fences.push([o.x-o.len/2*Math.cos(a),o.z-o.len/2*Math.sin(a),o.x+o.len/2*Math.cos(a),o.z+o.len/2*Math.sin(a),5])}if(['barrel','sandbags','barrier','container','bunker','wreck'].includes(o.type))level[{barrel:'barrels',sandbags:'sandbags',barrier:'barriers',container:'containers',bunker:'bunkers',wreck:'wrecks'}[o.type]].push([o.x,o.z,o.r||3])});
  const js='/* Создано в TANK ARENA Level Editor */\nwindow.TANK_ARENA_LEVELS = window.TANK_ARENA_LEVELS || {};\nwindow.TANK_ARENA_LEVELS['+JSON.stringify(id)+'] = '+JSON.stringify(level,null,2)+';\n';
  const registryEntry='  { id: '+JSON.stringify(id)+', src: '+JSON.stringify('levels/'+id+'.js')+' },\n';
- const instructions='TANK ARENA — установка пользовательской карты\n\n1. Скопируйте '+id+'.js в папку tank-arena/levels/.\n2. Откройте tank-arena/levels/registry.js.\n3. Внутри массива TANK_ARENA_LEVEL_FILES добавьте строку из файла '+id+'.registry-entry.txt перед закрывающей ];\n4. Опубликуйте изменения репозитория. Карта появится в списке уровней после обновления игры.\n\nФайл карты и запись реестра подготовлены редактором. Для статического GitHub Pages редактор не может сам записать файлы в GitHub; требуется добавить их в репозиторий.\n';
+ if(!binaryFiles.length)delete level.modelAssets;
+ const assetInstructions=binaryFiles.length?'\\n5. Создайте папку tank-arena/assets/models/ (если её ещё нет) и скопируйте туда бинарные файлы: '+binaryFiles.map(f=>f.filename).join(', ')+'.\\n':'';
+ const instructions='TANK ARENA — установка пользовательской карты\\n\\n1. Скопируйте '+id+'.js в папку tank-arena/levels/.\\n2. Откройте tank-arena/levels/registry.js.\\n3. Внутри массива TANK_ARENA_LEVEL_FILES добавьте строку из файла '+id+'.registry-entry.txt перед закрывающей ];\\n4. Опубликуйте изменения репозитория. Карта появится в списке уровней после обновления игры.\\n'+assetInstructions+'\\nФайл карты, бинарные assets и запись реестра подготовлены редактором. Для статического GitHub Pages редактор не может сам записать файлы в GitHub; требуется добавить их в репозиторий.\\n';
  downloadText(id+'.js',js,'text/javascript');
+ binaryFiles.forEach(file=>downloadBinary(file.filename,file.buffer));
  downloadText(id+'.registry-entry.txt',registryEntry,'text/plain;charset=utf-8');
  downloadText(id+'.INSTALL.txt',instructions,'text/plain;charset=utf-8');
- dirty=false;$('dirty').textContent='Экспортировано · 3 файла';
- say('<b>Пакет карты подготовлен.</b><br>Скачаны файл уровня, готовая строка реестра и инструкция. Поместите JS в <code>levels/</code>, добавьте строку из registry-entry.txt в <code>registry.js</code> и опубликуйте изменения. Редактор не имеет права записи в GitHub, поэтому не изменяет репозиторий автоматически.');
+ const fileCount=3+binaryFiles.length;
+ dirty=false;$('dirty').textContent='Экспортировано · '+fileCount+' файлов';
+ say('<b>Пакет карты подготовлен.</b><br>Скачаны файл уровня, '+binaryFiles.length+' бинарных моделей, готовая строка реестра и инструкция. Поместите JS в <code>levels/</code>, модели — в <code>assets/models/</code>, добавьте строку из registry-entry.txt в <code>registry.js</code> и опубликуйте изменения. Редактор не имеет права записи в GitHub, поэтому не изменяет репозиторий автоматически.');
 }
 $('save').onclick=exportLevel;$('back').onclick=()=>location.href='index.html';
 draw();
