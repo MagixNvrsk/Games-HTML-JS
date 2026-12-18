@@ -745,6 +745,24 @@ window.TANK_ARENA_THEMES.push(
   })
 );
 </script>
+<script>
+/* Inline copy of js/custom-model.js for the standalone build. */
+(function(root){
+"use strict";
+const MAX_BOXES=250,MAX_ABS_COORD=100,MAX_DIMENSION=100;
+function finite(v){return typeof v==="number"&&Number.isFinite(v)}
+function validate(input){
+if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("Модель должна быть JSON-объектом");
+if(input.schemaVersion!==undefined&&input.schemaVersion!==1)throw new Error("Неподдерживаемая версия модели; поддерживается schemaVersion: 1");
+if(!Array.isArray(input.boxes)||!input.boxes.length)throw new Error("В JSON требуется непустой массив boxes");
+if(input.boxes.length>MAX_BOXES)throw new Error("Не более 250 блоков в одной модели");
+const boxes=[],bounds={minX:Infinity,minY:Infinity,minZ:Infinity,maxX:-Infinity,maxY:-Infinity,maxZ:-Infinity};
+for(let i=0;i<input.boxes.length;i++){const b=input.boxes[i];if(!b||typeof b!=="object"||Array.isArray(b))throw new Error("Блок #"+(i+1)+" должен быть объектом");for(const k of ["x","y","z","w","h","d"])if(!finite(b[k]))throw new Error("Блок #"+(i+1)+": поле "+k+" должно быть конечным числом");if(["x","y","z"].some(k=>Math.abs(b[k])>MAX_ABS_COORD))throw new Error("Координаты блока #"+(i+1)+" выходят за допустимый диапазон ±100");if(["w","h","d"].some(k=>b[k]<=0||b[k]>MAX_DIMENSION))throw new Error("Размеры блока #"+(i+1)+" должны быть больше 0 и не превышать 100");let color="#71818b";if(b.color!==undefined){if(typeof b.color==="number"){if(!Number.isInteger(b.color)||b.color<0||b.color>0xffffff)throw new Error("Цвет блока #"+(i+1)+" должен быть RGB-числом 0…16777215");color=b.color}else if(typeof b.color==="string"&&/^#?[0-9a-f]{6}$/i.test(b.color))color="#"+b.color.replace(/^#/,"").toLowerCase();else throw new Error("Цвет блока #"+(i+1)+" должен быть HEX #RRGGBB или RGB-числом")}boxes.push({x:b.x,y:b.y,z:b.z,w:b.w,h:b.h,d:b.d,color});bounds.minX=Math.min(bounds.minX,b.x-b.w/2);bounds.maxX=Math.max(bounds.maxX,b.x+b.w/2);bounds.minY=Math.min(bounds.minY,b.y-b.h/2);bounds.maxY=Math.max(bounds.maxY,b.y+b.h/2);bounds.minZ=Math.min(bounds.minZ,b.z-b.d/2);bounds.maxZ=Math.max(bounds.maxZ,b.z+b.d/2)}
+const radius=Math.max(1,...boxes.map(b=>Math.hypot(b.x,b.z)+Math.hypot(b.w,b.d)/2));return {schemaVersion:1,name:String(input.name||"Custom model").trim().slice(0,60)||"Custom model",boxes,bounds,radius}}
+function validatePlacement(entry){if(!entry||typeof entry!=="object")throw new Error("Некорректное размещение пользовательской модели");const get=(k,d)=>entry[k]===undefined?d:entry[k],x=get("x",0),z=get("z",0),scale=get("scale",1),height=get("height",3),rotation=get("rotation",0),elevation=get("elevation",0);if(![x,z,scale,height,rotation,elevation].every(finite))throw new Error("Параметры размещения модели должны быть конечными числами");if(Math.abs(x)>200||Math.abs(z)>200)throw new Error("Положение модели выходит за допустимые границы");if(scale<.1||scale>5)throw new Error("Масштаб модели должен быть от 0.1 до 5");if(height<.2||height>30)throw new Error("Высота модели должна быть от 0.2 до 30");if(Math.abs(rotation)>36000)throw new Error("Угол поворота модели слишком велик");if(elevation<0||elevation>30)throw new Error("Подъём модели должен быть от 0 до 30");return {x,z,scale,height,rotation,elevation}}
+root.TANK_ARENA_CUSTOM_MODELS={validate,validatePlacement,limits:{maxBoxes:MAX_BOXES,maxCoordinate:MAX_ABS_COORD,maxDimension:MAX_DIMENSION}};
+})(window);
+</script>
 <script>(()=>{
 "use strict";
 const $=id=>document.getElementById(id);
@@ -1977,11 +1995,29 @@ function editorProp(type,x,z,r=3,base=0){
  ambient.blob(x,z,dimensions[0]*.62,dimensions[1]*.62,.36);shiftMeshY(ambient,ground,ambientStart);
 }
 function renderCustomModel(entry){
- const model=entry.model;if(!model||!Array.isArray(model.boxes))throw new Error("Некорректная пользовательская 3D-модель");
- const mesh=new Mesh(),sc=clamp(Number(entry.scale)||1,.1,5),sy=clamp(Number(entry.height)||3,.2,30),ang=(Number(entry.rotation)||0)*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang),x0=Number(entry.x)||0,z0=Number(entry.z)||0,y0=terrainBaseAt(x0,z0)+(Number(entry.elevation)||0);
- for(const b of model.boxes){const bx=Number(b.x)||0,by=Number(b.y)||0,bz=Number(b.z)||0,w=Number(b.w),h=Number(b.h),d=Number(b.d);if(![w,h,d].every(v=>Number.isFinite(v)&&v>0))continue;mesh.box(bx,by,bz,w,h,d,Number.isFinite(Number(b.color))?Number(b.color):parseInt(String(b.color||"#71818b").replace("#",""),16));}
- const a=mesh.a;for(let i=0;i<a.length;i+=9){const px=a[i],py=a[i+1],pz=a[i+2];a[i]=x0+(px*sc*c+pz*sc*s);a[i+1]=y0+py*sy/3;a[i+2]=z0+(-px*sc*s+pz*sc*c);const nx=a[i+3],ny=a[i+4],nz=a[i+5];a[i+3]=nx*c+nz*s;a[i+4]=ny;a[i+5]=-nx*s+nz*c;}
- for(let i=0;i<a.length;i++)props.a.push(a[i]);const radius=Math.max(1,Number(model.radius)||4)*sc;roundSolid(x0,z0,radius,sy,y0);mapObjects.push({type:"custom-model",x:x0,z:z0,r:radius});
+ const api=window.TANK_ARENA_CUSTOM_MODELS;
+ if(!api||typeof api.validate!=="function")throw new Error("Не загружен валидатор пользовательских моделей");
+ const placement=api.validatePlacement(entry),model=api.validate(entry.model);
+ const {x:x0,z:z0,scale:sc,height:sy,rotation,elevation}=placement;
+ const mesh=new Mesh(),ang=rotation*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang),y0=terrainBaseAt(x0,z0)+elevation;
+ for(const b of model.boxes){
+  const color=typeof b.color==="number"?b.color:parseInt(b.color.slice(1),16);
+  mesh.box(b.x,b.y,b.z,b.w,b.h,b.d,color);
+  const cx=x0+(b.x*sc*c+b.z*sc*s),cz=z0+(-b.x*sc*s+b.z*sc*c);
+  const colliderW=sc*(Math.abs(c)*b.w+Math.abs(s)*b.d);
+  const colliderD=sc*(Math.abs(s)*b.w+Math.abs(c)*b.d);
+  boxSolid(cx,cz,colliderW,colliderD,b.h*sy/3,y0+b.y*sy/3);
+ }
+ const a=mesh.a;
+ for(let i=0;i<a.length;i+=9){
+  const px=a[i],py=a[i+1],pz=a[i+2];
+  a[i]=x0+(px*sc*c+pz*sc*s);a[i+1]=y0+py*sy/3;a[i+2]=z0+(-px*sc*s+pz*sc*c);
+  const nx=a[i+3],ny=a[i+4],nz=a[i+5];
+  a[i+3]=nx*c+nz*s;a[i+4]=ny;a[i+5]=-nx*s+nz*c;
+ }
+ for(let i=0;i<a.length;i++)props.a.push(a[i]);
+ const radius=model.radius*sc;
+ mapObjects.push({type:"custom-model",x:x0,z:z0,r:radius,w:(model.bounds.maxX-model.bounds.minX)*sc,d:(model.bounds.maxZ-model.bounds.minZ)*sc,bounds:model.bounds});
 }
 function makeWorld(){
   const level=validateLevel(currentLevel);
