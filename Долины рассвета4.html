@@ -546,6 +546,61 @@ let score=0,collected=0,required=3,gateOpen=false,compassKnown=false,pagesReveal
 let lanternsRevealed=false,watchTalked=false,endMode='level',keeperTalked=false,hadLock=false;
 const pagesFound=new Set(),nearCols=[];
 const keys={},joy={x:0,y:0};let touchRun=false,jumpQ=false,dragging=false,lookId=null,lookX=0,lookY=0,stickId=null;
+
+/* Поддержка стандартных Xbox/Microsoft Gamepad API */
+const gamepadButtonStates=new Map();
+let activeGamepadIndex=-1;
+function updateGamepad(dt){
+ const pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean).sort((a,b)=>a.index-b.index);
+ const connected=new Set(pads.map(p=>p.index));
+ for(const index of gamepadButtonStates.keys())if(!connected.has(index))gamepadButtonStates.delete(index);
+ if(!connected.has(activeGamepadIndex))activeGamepadIndex=-1;
+ const states=new Map(),edges=[];
+ for(const pad of pads){
+  const now=Array.from(pad.buttons||[],b=>!!(b&&(b.pressed||b.value>.5)));
+  const prev=gamepadButtonStates.get(pad.index)||[];
+  const pressed=now.some((v,i)=>v&&!prev[i]);
+  states.set(pad.index,now);
+  if(pressed)edges.push(pad.index);
+ }
+ let selectedNow=false;
+ if(activeGamepadIndex<0&&edges.length){activeGamepadIndex=edges[0];selectedNow=true}
+ for(const [index,state] of states)gamepadButtonStates.set(index,state);
+ const pad=pads.find(p=>p.index===activeGamepadIndex);
+ if(!pad||state!=='play'||modalOpen()){
+  joy.x=joy.y=0;
+  return;
+ }
+ const axis=(v)=>Math.abs(v)>.18?v:0;
+ joy.x=axis(pad.axes?.[0]||0);
+ joy.y=axis(pad.axes?.[1]||0);
+ const b=pad.buttons||[];
+ const down=i=>!!(b[i]&&(b[i].pressed||b[i].value>.5));
+ const prev=gamepadButtonStates.get(pad.index)||[];
+ // The selection press only claims the controller; it does not trigger an in-game action.
+ const edge=i=>!selectedNow&&down(i)&&!prev[i];
+ // Previous button state is kept per controller. For the selected pad, reconstruct the
+ // previous frame from the state snapshot before this polling pass.
+ const was=gamepadButtonStates.get(pad.index);
+ const current=Array.from(b,x=>!!(x&&(x.pressed||x.value>.5)));
+ const old=was||[];
+ const justPressed=i=>!selectedNow&&current[i]&&!old[i];
+ // Right stick controls camera look; left stick controls walking.
+ const rx=axis(pad.axes?.[2]||0),ry=axis(pad.axes?.[3]||0);
+ if(rx||ry){
+  player.yaw+=rx*dt*2.7;
+  player.pitch=clamp(player.pitch+ry*dt*2.2,-1.22,1.25);
+ }
+ if(down(10))touchRun=true;
+ else touchRun=false;
+ if(justPressed(0))jumpQ=true;
+ if(justPressed(2))doUse();
+ if(justPressed(3))dropBread();
+ if(justPressed(1))if(typeof faceTarget==='function')faceTarget();else openMap();;
+ if(justPressed(8))openMap();
+ if(justPressed(9))openPause();
+}
+
 const player={x:0,y:0,z:78,vx:0,vz:0,vy:0,yaw:0,pitch:0,onGround:true,health:3,bread:0,stamina:100,tired:false};
 function riding(){return !!ride}
 function keep(x,z,r){keepOut.push({x,z,r})}
@@ -1235,6 +1290,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='p
 function frame(now){
  requestAnimationFrame(frame);
  const dt=Math.min(.05,(now-last)/1000||0);last=now;fit();
+ updateGamepad(dt);
  if(state==='loading'){if(world&&chunkQueue.length)loadStep();renderer.render(scene,camera);return}
  const live=state==='menu'||(state==='play'&&!modalOpen());
  if(live){time+=dt;uTime.value=time}
