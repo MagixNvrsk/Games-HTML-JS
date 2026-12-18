@@ -1331,3 +1331,16 @@ GitHub Pages run 50060832252 — success.
 - [x] Исправлена проверка round-trip: Float32 сравнивается с допуском 1e-6 (ожидаемая точность представления бинарного формата); ранее CI корректно выявил различие 0.4 vs 0.40000000596 в тесте, не дефект декодера.
 - [x] Workflow path filter дополнен `js/model-binary.js`, чтобы изменения codec сами запускали regression job.
 - [x] Повторный workflow #50327815601 завершился успешно: gameplay-regression 254/254, build-local-importer — success. Предыдущий сбой был только из-за точного сравнения Float32 в тесте.
+
+
+### TAM1 runtime resolver — 18.12.2026
+- [x] Добавлен `js/model-assets.js`: разрешает `modelAssets[]` и `customModels[].modelAssetId` в обычные embedded runtime-модели до старта `game.js`.
+- [x] Путь жёстко ограничен `assets/models/<id>.tam`; проверяются ID, имя файла, same-origin URL, дублирующиеся descriptor IDs, ссылки на отсутствующие assets и размер файла (до 1 MiB).
+- [x] Загрузка бинарного файла дедуплицируется по src; TAM1 декодируется общим codec и проходит schema v2 validator.
+- [x] Bootstrap загружает validator/codec до level scripts, разрешает все зарегистрированные уровни до `game.js`; `editorPreview` по-прежнему не загружает реестр уровней и сохраняет embedded localStorage preview.
+- [x] Старые уровни без `modelAssets[]` и embedded schema v1/v2 не изменяются.
+- [x] Найдена и исправлена ошибка инициализации transform в v2 renderer: ветка schema v2 использовала `c/s/y0` до объявления, стоявшего ниже по функции.
+- [x] Добавлен `tests/model-assets.test.js`: round-trip resolve, fetch deduplication, legacy compatibility, unsafe paths, missing/duplicate descriptors, failed/oversized responses, bootstrap order и v2 transform initialization.
+- [ ] Дождаться regression workflow для текущих изменений; отдельно проверить browser/WebView загрузку бинарного asset.
+- [ ] Подключить exporter: выдавать отдельный `.tam` на уникальную v2 модель, формировать `modelAssets[]`, registry entry и install instructions.
+- [ ] Ручной тест Blender GLB, WebGL/software fallback, Android WebView/TV и коллизий остаётся открытым.
