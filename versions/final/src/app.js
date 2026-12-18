@@ -9,6 +9,7 @@ import { createSettlementLayout } from './modules/core/settlement-layout.js';
 import { createNatureLayout } from './modules/core/nature-layout.js';
 import { createLifeLayout } from './modules/core/life-layout.js';
 import { createTerrainDecorationLayout } from './modules/core/terrain-decoration-layout.js';
+import { createPuzzleLayout } from './modules/core/puzzle-layout.js';
 import { findRoadData } from './modules/core/road-geometry.js';
 import { getRiverCenterZ, isWaterClearanceBlocked } from './modules/core/water-geometry.js';
 import { hashTerrain2, terrainNoise, getBaseTerrainHeight } from './modules/core/terrain-height.js';
@@ -1566,23 +1567,23 @@ function buildGate(){
  addNPC('watch',x-2.2,z+5.6,level<2?'Ночной Сторож':'Элиас',level<6?'Ночной Сторож':'Ваш спутник','watch',watchTalk,()=>D.fire);
 }
 function buildPuzzles(){
- const stone=sites.stone;
- batch(stone.x,stone.z);
- let {x,y,z}=stone;
+ const layout=createPuzzleLayout({sites,level});
+ const stone=layout.stone.center,{x,y,z}=stone;
+ batch(x,z);
  column(x,y,z,2.06,1.95,.32,0xb9b493,10);column(x,y+.25,z,1.1,.91,3.25,B[4],7);
  blob(x,y+3.4,z,1.05,.7,1.03,B[4],7);
- for(let k=0;k<3;k++){
-  const h=y+1.35+k*.65;
-  block(x,h,z+.95,.45,.075,.08,0x1ffda83,0,.6);block(x+.35,h,z+.95,.45,.075,.08,0x1ffda83,0,-.6);
+ for(const bar of layout.stone.runeBars){
+  block(bar.leftX,bar.y,bar.z,.45,.075,.08,0x1ffda83,0,.6);
+  block(bar.rightX,bar.y,bar.z,.45,.075,.08,0x1ffda83,0,-.6);
  }
  addCircle(x,z,1.02);
  const p=point('stone',x,y+1.2,z,'Камень загадок','rune',()=>!!(D.puz&1));
  glowAt(p,1.13,2.7,'#ffd980',()=>!(D.puz&1));tag(p,'Камень загадок',3.5,21,()=>!(D.puz&1));
  action(p,3.4,'Прочесть загадку',openRiddle,()=>!(D.puz&1));
- const st=sites.statues;batch(st.x,st.z);
+ const statuePlan=layout.statues,st=statuePlan.center;batch(st.x,st.z);
  const dest=point('statues',st.x,st.y+1,st.z+2,'Круг статуй','rune',()=>!!(D.puz&2));
- for(let i=0;i<3;i++){
-  let xx=st.x+(i-1)*4.6,zz=st.z-(i===1?.82:0),yy=st.y,k=level===2?[1,1.35,.72][i]:1;
+ for(const item of statuePlan.items){
+  const {index:i,x:xx,y:yy,z:zz,scale:k}=item;
   column(xx,yy,zz,1.27,1.15,.36,0xd6cca3,8);
   column(xx,yy+.36,zz,.76,.4,1.82*k,B[4],7);
   blob(xx,yy+.43+2.21*k,zz,.45,.49*k,.44,0xbebda6,7);
@@ -1590,28 +1591,24 @@ function buildPuzzles(){
   block(xx,yy+1.35*k,zz+.56,.53,.55,.065,0xe1c798);
   for(let j of[-1,1])beam([xx,yy+1.93*k,zz],[xx+j*.88,yy+1.24*k,zz+.16],.13,B[4]);
   addCircle(xx,zz,.89);
-  const q=at(xx,yy+1.18,zz);q.i=i;statueItems.push(q);
+  const q=at(item.interaction.x,item.interaction.y,item.interaction.z);q.i=i;statueItems.push(q);
   const lit=()=>!!(D.puz&2)||C.order.slice(0,D.step).includes(i);
   tag(q,()=>C.statues[i]+(lit()?' ✓':''),2.7*k,20,()=>true,'#fce2a0');
   glowAt(q,1.6*k,3.2,'#ffce65',lit);
   action(q,2.63,()=>lit()?'Статуя уже светится':'Коснуться: '+C.statues[i],()=>touchStatue(i),()=>!(D.puz&2));
  }
- const gear=sites.gear;batch(gear.x,gear.z);
- const gx=gear.x,gy=gear.y,gz=gear.z;
+ const gearPlan=layout.gear,{x:gx,y:gy,z:gz}=gearPlan.center;batch(gx,gz);
  column(gx,gy,gz,2.65,2.4,.43,0xb3af95,12);
  column(gx,gy+.42,gz,1.43,1.21,.72,0x3e786f,10);
  column(gx,gy+1.12,gz,1.38,1.38,.16,0xe2af54,12);
- for(let k of[-1,1])column(gx+k*2.1,gy+.3,gz,.26,.22,3.24,0x466b61,8);
- block(gx,gy+3.66,gz,4.75,.23,.29,0xd2a14b);
- if(level%4===0){
-  for(let j=0;j<4;j++){
-   let xx=gx-1.42+j*.96,yy=gy+2.57-j*.12;
-   column(xx,yy+.56,gz,.025,.025,gy+3.65-yy-.56,0x885833,5);
-   column(xx,yy,gz,.34,.18,.63,0xe8b64d,9);blob(xx,yy-.08,gz,.09,.1,.09,0x1ffe398);
-  }
- }else{
-  for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++)block(gx+j*.67,gy+2.43+k*.62,gz,.59,.54,.15,(j+k)%2?0x437d7a:0x1f7c768);
+ for(const support of gearPlan.supports)column(support.x,support.y,support.z,.26,.22,3.24,0x466b61,8);
+ block(gearPlan.header.x,gearPlan.header.y,gearPlan.header.z,4.75,.23,.29,0xd2a14b);
+ for(const chime of gearPlan.chimes){
+  column(chime.x,chime.y+.56,chime.z,.025,.025,chime.stemHeight,0x885833,5);
+  column(chime.x,chime.y,chime.z,.34,.18,.63,0xe8b64d,9);
+  blob(chime.x,chime.y-.08,chime.z,.09,.1,.09,0x1ffe398);
  }
+ for(const tile of gearPlan.tiles)block(tile.x,tile.y,tile.z,.59,.54,.15,(tile.colorIndex)%2?0x437d7a:0x1f7c768);
  addCircle(gx,gz,1.57);
  const mechanism=point('gear',gx,gy+1.3,gz,MECH[level%4],'wheel',()=>!!(D.puz&4));
  tag(mechanism,MECH[level%4],3.04,23,()=>!(D.puz&4));
