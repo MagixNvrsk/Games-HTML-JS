@@ -267,7 +267,7 @@ test("2D overlay render helpers consume an explicit player context", () => {
   const effects = game.slice(game.indexOf("function drawEffects(player=primaryPlayerContext"), game.indexOf("\nlet oldHP"));
   assert.ok(effects.includes("drawMarker(t,player)"));
   assert.ok(effects.includes("crosshair(x,y,player)"));
-  assert.ok(effects.includes("player.input.pointer"));
+  assert.ok(effects.includes("player?.input?.pointer"));
   assert.ok(effects.includes("hud.hitMarker") && effects.includes("hud.hurt"));
   assert.ok(effects.includes("viewport||camera?.viewport"));
   assert.ok(effects.includes("player?.camera?.independent"));
