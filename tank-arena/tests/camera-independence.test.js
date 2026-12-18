@@ -261,10 +261,10 @@ test("split-screen viewport conversion preserves shared physical pixel boundarie
 });
 
 test("2D overlay render helpers consume an explicit player context", () => {
-  assert.match(game, /function drawMarker\\(t,player=primaryPlayerContext\\)/);
-  assert.match(game, /function crosshair\\(x,y,player=primaryPlayerContext\\)/);
-  assert.match(game, /function drawEffects\\(player=primaryPlayerContext,viewport=null\\)/);
-  const effects = game.slice(game.indexOf("function drawEffects(player=primaryPlayerContext"), game.indexOf("\\nlet oldHP"));
+  assert.match(game, /function drawMarker\(t,player=primaryPlayerContext\)/);
+  assert.match(game, /function crosshair\(x,y,player=primaryPlayerContext\)/);
+  assert.match(game, /function drawEffects\(player=primaryPlayerContext,viewport=null\)/);
+  const effects = game.slice(game.indexOf("function drawEffects(player=primaryPlayerContext"), game.indexOf("\nlet oldHP"));
   assert.ok(effects.includes("drawMarker(t,player)"));
   assert.ok(effects.includes("crosshair(x,y,player)"));
   assert.ok(effects.includes("player.input.pointer"));
@@ -274,7 +274,7 @@ test("2D overlay render helpers consume an explicit player context", () => {
 });
 
 test("2D effects clear and clip only their assigned logical viewport", () => {
-  const start = game.indexOf("function drawEffects(viewport=null)");
+  const start = game.indexOf("function drawEffects(player=primaryPlayerContext,viewport=null)");
   const end = game.indexOf("\nlet oldHP", start);
   assert.ok(start >= 0 && end > start, "viewport-aware effects pass exists");
   const pass = game.slice(start, end);
