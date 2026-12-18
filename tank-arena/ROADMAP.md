@@ -1278,22 +1278,15 @@ GitHub Pages run 50060832252 — success.
 Статус: подготовлен адаптер геометрии, но полный GLB импорт ещё не реализован. Адаптер пока не подключён к интерфейсу редактора и runtime.
 
 
-### 4.3.2 Редакторный GLB importer prototype — 18.12.2026
-- [x] Закреплены точные версии Three.js 0.187.0 и esbuild 0.25.0 в `tank-arena/package.json`.
-- [x] Подготовлен importer entry с официальным GLTFLoader и `parse(ArrayBuffer)`; сетевые пути для моделей не используются.
-- [x] Добавлен GLB 2 container validator: magic/version/length/chunk order, embedded buffer и запрет внешних URI, текстур и required extensions.
-- [x] Добавлена lazy GLB inspection кнопка в редактор; Three.js bundle запрашивается только после выбора файла и с локального `vendor/`.
-- [x] Добавлены проверки unsupported skinning/instancing/morph targets/multi-material mesh.
-- [x] Добавлены тесты GLB container/editor wiring; изолированный Node 22 прогон новых тестов — 15/15 passed.
-- [x] Создан `THIRD_PARTY_NOTICES.md`; workflow настроен на копирование upstream MIT LICENSE и commit lockfile/bundle.
-- [x] GitHub Actions regression #536 (run 50297049801): 239/239 тестов, 0 failures; job сборки локального импортёра завершился Success.
-- [x] Сгенерированы `package-lock.json`, `vendor/tank-arena-gltf-importer.js` (395.3 KB) и `vendor/THREE-LICENSE.txt`; bundle прошёл синтаксическую проверку.
-- [ ] Расширить формат уровня для сохранения vertex geometry/asset descriptor; подключить размещение GLB в редакторе и экспорт.
-- [ ] Добавить runtime загрузку asset descriptor, WebGL/software rendering и collision bounds.
-- [ ] Проверить реальный Blender GLB в браузере и офлайн режиме.
+### 4.3.2 Локальная сборка GLB importer — 18.12.2026
+- [x] Закреплены Three.js 0.187.0 и esbuild 0.25.0.
+- [x] Добавлены GLTFLoader entry, GLB 2 container validator и адаптер геометрии.
+- [x] Добавлена lazy загрузка локального bundle из редактора; CDN не используется.
+- [x] Созданы `package-lock.json`, `vendor/tank-arena-gltf-importer.js` (395.3 KB), `vendor/THREE-LICENSE.txt` и `THIRD_PARTY_NOTICES.md`.
+- [x] Regression #552: 245/245 тестов, 0 failures; интеграционный тест разбирает синтетический GLB через локальный GLTFLoader.
+- [x] Сборочный job успешно проверяет bundle и сохраняет его в репозитории.
 
-Статус: локальный GLB inspector собран и подключён к редактору. Он проверяет и преобразует модель, но это пока не полноценное размещение и сохранение модели в игровом уровне.
-
+Статус: локальный importer bundle готов. Первый инспектор расширен до размещения и runtime schema v2 в следующем подпункте 4.3.3.
 
 ### 4.3.3 Размещение GLB vertex models — 18.12.2026
 - [x] Введена schema v2 для статических vertex meshes с ограничением 20 000 вершин и вычислением bounds/radius.
