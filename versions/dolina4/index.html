@@ -1,0 +1,124 @@
+<!-- Долины Рассвета 4: разнесённая версия исходников. Оригинальный файл в корне сохранён без изменений. -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#e9f2c8">
+<title>Долины Рассвета</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="world"></canvas>
+<div id="vignette"></div>
+<div id="flash"></div>
+<div id="fade"></div>
+
+<div id="loader" class="overlay">
+ <div class="loader-sun">☼</div>
+ <div class="eyebrow">Долины Рассвета</div>
+ <div class="loader-title">Генерируем мир…</div>
+ <div class="loader-tip" id="load-stage">Просыпаются холмы, прорастает трава, прокладываются тропинки, ставятся статуи, приходят звери.</div>
+ <div class="load-track"><i id="load-progress"></i></div>
+ <div class="loader-tip">За каждым перевалом — новая история.</div>
+</div>
+
+<div id="start" class="overlay" hidden>
+ <div class="brand"><span class="sun-mark">☼</span><div><b class="eyebrow">Маленькое большое путешествие</b><small>БЕЗ СПЕШКИ. БЕЗ КРАЯ.</small></div></div>
+ <div class="postcard glass"><div class="eyebrow" style="font-size:8px">Ваша первая долина</div><strong id="start-biome">Тёплые луга</strong><small id="start-seed">SEED · —</small></div>
+ <main class="hero">
+  <div class="tag">Новый мир. Только ваш.</div>
+  <h1>Долины<br><em>Рассвета</em></h1>
+  <p>Рюкзак с картой потерялся. Но дорога — нет.<br>Шесть маяков погасли, шесть ворот закрыты. Ищите фонарики, решайте загадки камней и статуй, ездите верхом и в ветряной повозке, собирайте страницы чужого дневника — и узнайте, кто задул рассвет. Край мира охраняет мерцающая стена.</p>
+  <div class="hero-actions"><button class="primary" id="start-btn">Начать путь <span>↗</span></button><button class="text-btn" id="start-help">Как играть</button></div>
+  <div class="hero-note">Сюжетное путешествие от первого лица · 6 глав · загадки · конь и повозка</div>
+ </main>
+ <footer class="start-bottom"><div class="start-controls keyboard-controls"><span><i class="key">WASD</i> идти</span><span><i class="key">Мышь</i> смотреть</span><span><i class="key">E</i> действие</span><span><i class="key">Shift</i> бег</span><span><i class="key">F</i> во весь экран</span></div><div class="start-controls gamepad-controls"><span><i class="key">LS</i> движение</span><span><i class="key">RS</i> обзор</span><span><i class="key">A</i> прыжок/выбор</span><span><i class="key">X</i> действие</span><span><i class="key">B</i> назад</span></div><span>ПРОЦЕДУРНЫЕ ДОЛИНЫ · ЖИВЫЕ ИСТОРИИ · СТАТУИ И ЗАГАДКИ</span><button class="text-btn" id="start-new">↻ Новый мир</button></footer>
+</div>
+
+<div id="prologue" class="overlay" hidden>
+ <div class="book">
+  <div class="eyebrow" id="book-kicker">Пролог</div>
+  <h2 id="book-title">Долины Рассвета</h2>
+  <p id="prologue-text"></p>
+  <div class="dots" id="prologue-dots"></div>
+  <div class="book-actions"><button class="text-btn" id="prologue-skip">Пропустить</button><button class="primary" id="prologue-next">Далее <span>→</span></button></div>
+ </div>
+</div>
+
+<div id="chapter"><div class="eyebrow" id="chapter-kicker">Глава I</div><h2 id="chapter-title"></h2><p id="chapter-sub"></p></div>
+
+<div id="hud" hidden>
+ <div class="hud-top">
+  <div class="territory glass"><div class="eyebrow" id="territory-num">ТЕРРИТОРИЯ 01</div><strong id="biome-title">Тёплые луга</strong><small><span id="day-time">☼ Утро</span> · <span id="day-num">день 1</span></small></div>
+  <div class="hud-right">
+   <div class="counter glass"><span class="lamp-icon">♧</span><div><b id="lamp-count">0 / 3</b><small>КЛЮЧИ-ФОНАРИКИ</small></div></div>
+   <div class="hud-tools"><button class="icon-btn glass" id="map-btn" title="Карта и сумка · Tab">⌘</button><button class="icon-btn glass sound-tool" id="sound-btn" title="Звук · M">♪</button><button class="icon-btn glass" id="full-btn" title="Во весь экран · F">⛶</button></div>
+   <button class="icon-btn glass" id="pause-btn" title="Пауза">Ⅱ</button>
+  </div>
+ </div>
+ <div class="compass glass" id="compass" hidden><span id="compass-arrow" class="compass-arrow">↑</span><span id="compass-label">МАЯК</span><span id="compass-dist">0 м</span></div>
+ <div class="reticle" id="reticle"></div>
+ <div id="lock-hint" hidden>Нажмите на мир для обзора · или тяните мышью</div>
+ <div id="prompt" class="glass" hidden></div>
+ <div id="toast"></div>
+ <div class="objective glass"><div class="eyebrow">Ваша маленькая большая цель</div><strong id="goal">Найдите три фонарика</strong><p id="goal-sub">Жители знают больше, чем кажется. Статуи хранят тайны.</p><div class="stamina-track"><i id="stamina"></i></div><div class="objective-bottom"><span class="hearts" id="hearts">♥♥♥</span><span id="score">0 искр</span><span id="bread-hud">Хлеб: 0</span><span id="horse-hud" hidden>Конь</span></div></div>
+ <div class="quick-controls glass"><span><i class="key">E</i> действие</span><span><i class="key">⇧</i> бег</span><span><i class="key">B</i> хлеб</span><span><i class="key">Tab</i> карта</span><span><i class="key">Space</i> прыжок</span></div>
+</div>
+
+<div id="touch" hidden>
+ <div id="stick"><div id="stick-knob"></div></div>
+ <div class="touch-actions"><button id="touch-jump" aria-label="Прыжок">↑</button><button id="touch-use">Действие</button><button id="touch-run" aria-label="Бег">⇧</button></div>
+</div>
+
+<div id="dialog" class="dialog glass" hidden>
+ <div class="dialog-head"><div class="avatar" id="dialog-avatar">☻</div><div><h3 id="dialog-name">Мира</h3><small id="dialog-role">ХРАНИТЕЛЬНИЦА САДА</small></div></div>
+ <p id="dialog-text"></p><div class="dialog-footer"><span>Важное останется в путевом дневнике</span><button class="secondary" id="dialog-close">Дальше · E</button></div>
+</div>
+
+<div id="map-modal" class="modal" hidden>
+ <div class="panel map-panel">
+  <button class="close" id="map-close" aria-label="Закрыть">×</button>
+  <div class="eyebrow muted">Нарисованная по дороге карта</div><h2 id="map-title">Тёплые луга</h2>
+  <div class="map-layout">
+   <div class="map-wrap"><canvas id="map-canvas" width="640" height="640"></canvas><div class="map-legend">▲ Вы &nbsp; ☼ Маяк &nbsp; ◇ Ворота &nbsp; ● Ориентиры &nbsp; ✦ искры &nbsp; ▤ страницы &nbsp; 🐎 конь &nbsp; ▣ повозка<br>Рамка карты — мерцающая стена края мира. Север наверху.</div></div>
+   <div>
+    <div class="inventory"><span>♧ <b id="inv-lamps">0 / 3</b> фонарика</span><span>▰ <b id="inv-bread">0</b> хлеба</span><span id="inv-horse">🐎 рядом</span></div>
+    <button class="secondary" id="drop-bread-btn" style="width:100%;font-size:12px">Оставить хлеб для зверей · B</button>
+    <div class="journal-title"><span>ПУТЕВОЙ ДНЕВНИК</span><span id="pages-count">0 / 18</span></div><div id="journal" class="journal"></div>
+    <p style="font-size:11px">Все огоньки нужно принести к Маяку в центре — только его свет открывает ворота. Страницы чужого дневника рассказывают историю Ночного Сторожа. Камни и статуи хранят загадки.</p>
+    <div class="seed-row"><span id="map-seed"></span><button class="text-btn" id="map-help">Как играть ↗</button></div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<div id="riddle-modal" class="modal" hidden>
+ <div class="panel small-panel" style="max-width:520px"><span class="sun-mark">◈</span><div class="eyebrow muted" style="margin-top:18px">Камень загадок</div><h2>Надпись на камне</h2><p id="riddle-q"></p><div class="stack" id="riddle-opts"></div><p id="riddle-msg"></p><button class="text-btn" id="riddle-close">Отойти от камня</button></div>
+</div>
+
+<div id="pause-modal" class="modal" hidden>
+ <div class="panel small-panel"><span class="sun-mark">☼</span><div class="eyebrow muted" style="margin-top:20px">Можно не торопиться</div><h2>Небольшой привал</h2><p>Долина подождёт. Все найденные огоньки по-прежнему с вами. Конь и повозка останутся рядом.</p><div class="stack"><button class="primary" id="resume-btn">Продолжить путь</button><button class="secondary" id="pause-help">Как играть</button><button class="text-btn" id="pause-full">⛶ Во весь экран</button><button class="text-btn" id="pause-sound">♪ Звук: включён</button><button class="text-btn" id="pause-new">↻ Новый мир</button></div></div>
+</div>
+
+<div id="end-modal" class="modal" hidden>
+ <div class="panel small-panel"><span class="sun-mark" id="end-icon">✧</span><div class="eyebrow muted" style="margin-top:20px" id="end-kicker">Свет вернулся</div><h2 id="end-title">Ещё одна долина</h2><p id="end-text"></p><div class="stats"><div><b id="end-score">0</b><small>ИСКР</small></div><div><b id="end-level">1</b><small>ДОЛИНА</small></div><div id="end-pages-box"><b id="end-pages">0/18</b><small>СТРАНИЦ</small></div></div><div class="stack"><button class="primary" id="end-next">За горизонт ↗</button><button class="text-btn" id="end-new">↻ Начать в новом мире</button></div></div>
+</div>
+
+<div id="help-modal" class="modal" hidden>
+ <div class="panel help-panel"><button class="close" id="help-close" aria-label="Закрыть">×</button><div class="eyebrow muted">Памятка потерявшему карту</div><h2>Дорога найдётся</h2>
+ <p>Вы — Путник. Соберите три главных фонарика, принесите огоньки к центральному Маяку, зажгите его, поговорите с Ночным Сторожем и пройдите через северные ворота. Шесть долин — шесть глав истории о человеке, который задул рассвет, потому что боялся его потерять.</p>
+ <div class="help-grid keyboard-controls"><div><span class="key">W A S D</span> движение</div><div><span class="key">Мышь</span> обзор; щелчок захватывает курсор</div><div><span class="key">Shift</span> бег (расходует выносливость)</div><div><span class="key">Пробел</span> прыжок</div><div><span class="key">E</span> говорить, брать, гладить, открывать, ездить</div><div><span class="key">Tab</span> карта, сумка и дневник</div><div><span class="key">B</span> бросить хлеб</div><div><span class="key">F</span> во весь экран · <span class="key">M</span> звук</div></div>
+ <div class="help-section gamepad-controls"><h3>Геймпад</h3><p>Левый стик или крестовина — движение и выбор пунктов меню. Правый стик — обзор камеры: вправо поворачивает вправо, влево — влево. A / крест — прыжок и подтверждение; X / квадрат — действие; Y / треугольник — оставить хлеб; B / круг — назад или повернуться к цели. Нажатие левого стика — бег; View / Back — карта; Start / Menu — пауза. В диалогах A продолжает, B закрывает или возвращает назад.</p></div>
+ <div class="help-section"><h3>Загадки</h3><p>В каждой долине две загадки. Три каменные статуи нужно коснуться в правильном порядке — его подскажет хранитель долины. А на Камне загадок написано стихотворение: выберите верный ответ, и камень подарит бонусный фонарик, искры и силы. Ошиблись дважды — камень шепнёт подсказку.</p></div>
+ <div class="help-section"><h3>Транспорт</h3><p>Конь у фермы и ветряная повозка у начала пути: сядьте (E), и вы двигаетесь вдвое быстрее. Shift — галоп или ускорение, пробел — прыжок (повозка прыгает невысоко), E — спешиться. Хранитель долины и дорожные знаки подскажут, где стоит транспорт.</p></div>
+ <div class="help-section"><h3>Животные, дома и край мира</h3><p>Гуси охраняют третий фонарик: бросьте хлеб в стороне (B) — и путь свободен. В дома можно входить; в них спрятаны страницы дневника. Травница у колодца отметит страницы на карте в обмен на хлеб. Мир ограничен мерцающей полупрозрачной стеной — дальше пройти нельзя.</p></div>
+ <div class="help-section"><h3>История</h3><p>Каждая страница дневника — кусочек жизни Ночного Сторожа. Найдёте не меньше пятнадцати из восемнадцати — и финал будет истинным.</p></div>
+ </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="document.getElementById('load-stage').textContent='Не удалось загрузить 3D-движок. Проверьте соединение и обновите страницу.'"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
