@@ -52,7 +52,7 @@ jobs:
       - name: Check runtime JavaScript syntax
         run: node --check tank-arena/js/game.js
       - name: Run gameplay regression tests
-        run: node --test tank-arena/tests/*.test.js
+        run: npm --prefix tank-arena test
 
   build-local-importer:
     needs: gameplay-regression
