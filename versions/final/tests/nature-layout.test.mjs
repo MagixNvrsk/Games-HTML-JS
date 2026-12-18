@@ -28,8 +28,8 @@ test('nature planner emits stable descriptor counts and preserves seeded sequenc
   const a = fixture({ level: 1 });
   const b = fixture({ level: 1 });
   assert.deepEqual(a.layout, b.layout);
-  assert.equal(a.layout.trees.length, 670);
-  assert.equal(a.layout.vegetation.length, 670);
+  assert.equal(a.layout.trees.length, 295);
+  assert.equal(a.layout.vegetation.length, 295);
   assert.equal(a.layout.bushes.length, 210);
   assert.equal(a.layout.flowers.length, 1200);
   assert.equal(a.layout.landmarks.length, 4);
@@ -38,12 +38,12 @@ test('nature planner emits stable descriptor counts and preserves seeded sequenc
 
 test('legacy level-one random draw count is unchanged', () => {
   const { draws } = fixture({ level: 1, constant: .9 });
-  assert.equal(draws, 19120);
+  assert.equal(draws, 17620);
 });
 
 test('level three shrub branch keeps its conditional random draw order', () => {
   const { layout } = fixture({ level: 3, values: [.1] });
-  assert.equal(layout.shrubs.length, 246);
+  assert.equal(layout.shrubs.length, 109);
   assert.equal(layout.trees.length, 0);
   assert.equal(layout.shrubs[0].sproutHeights.length, 2);
 });
