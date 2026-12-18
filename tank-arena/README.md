@@ -17,6 +17,9 @@
 - `levels/arena-01.js`, `levels/arena-02.js` — независимые описания карт.
 - `README.md` — документация.
 - `agent.md` — требования и план разработки.
+- `MODEL_FORMAT.md` — schema v1/v2, GLB-профиль, ограничения и коллизии.
+- `GLTF_IMPORT_PLAN.md` — решение по GLB pipeline и оставшиеся ручные проверки.
+- `THIRD_PARTY_NOTICES.md` — сторонние библиотеки и лицензии.
 
 ## Игровые карты
 
