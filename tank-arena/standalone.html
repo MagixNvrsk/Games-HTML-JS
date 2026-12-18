@@ -2608,7 +2608,10 @@ let pointer={x:W/2,y:H*.32,valid:false},drags=new Map(),stickID=null,fireID=null
    На этом шаге к нему привязан существующий одиночный ввод; второй контекст
    можно создать без разделения/перезаписи первого. */
 function createPlayerContext(tank,slot=1){
-  return {slot,tank,input:{keys:Object.create(null),move:{x:0,y:0},gamepadMove:{x:0,y:0},gamepadLook:{x:0,y:0},pointer:{x:W/2,y:H*.32,valid:false},fire:{mouseDown:false,held:false,queued:0,gamepad:false}},camera:{look:0,yawOffset:0,pitchOffset:0,independent:false,opticActive:false},floaters:[],hud:{visible:true,flash:0,shake:0,hitMarker:0,killMarker:0,hurt:0,hurtAngle:0,notice:"",noticeUntil:0}};
+  return {slot,tank,input:{keys:Object.create(null),move:{x:0,y:0},gamepadMove:{x:0,y:0},gamepadLook:{x:0,y:0},pointer:{x:W/2,y:H*.32,valid:false},fire:{mouseDown:false,held:false,queued:0,gamepad:false}},camera:{look:0,yawOffset:0,pitchOffset:0,independent:false,opticActive:false},floaters:[],hud:{visible:true,flash:0,shake:0,hitMarker:0,killMarker:0,hurt:0,hurtAngle:0,notice:"",noticeUntil:0,cache:{}}};
+}
+function registerPlayerContext(tank,slot=playerContexts.length+1){
+  const player=createPlayerContext(tank,slot);attachPlayerHUD(player);playerContexts.push(player);return player;
 }
 function bindPrimaryPlayerContext(player){
   if(!player)return;
@@ -2641,6 +2644,21 @@ for(let i=0;i<10;i++){
   let a=document.createElement("span"),b=document.createElement("i");
   a.className="hpSegment";a.append(b);$("healthBar").append(a);hpSegments.push(b)
 }
+function attachPlayerHUD(player){
+  if(!player)return null;
+  if(player.slot===1){
+    player.hud.elements={status:$("status"),hpValue:$("hpValue"),hpMax:$("hpMax"),speed:$("speed"),healthBars:hpSegments,combatInfo:$("combatInfo"),killCount:$("killCount"),reloadText:$("reloadText"),reloadIcon:$("reloadIcon"),notice:$("notice"),respawn:$("respawn"),respawnTime:$("respawnTime")};
+    return player.hud.elements;
+  }
+  const root=document.createElement("section");root.className="playerHudLayer playerHudSlot"+player.slot;root.dataset.playerHud=String(player.slot);root.setAttribute("aria-label","Интерфейс игрока "+player.slot);
+  root.innerHTML='<div class="playerStatus glass"><div class="statusTop"><svg class="icon playerShield"><use href="#i-shield"/></svg><span data-hud="hp">100</span><span class="hpBase" data-hud="hpMax">/ 100</span><div class="velocity"><svg class="icon"><use href="#i-speed"/></svg><span data-hud="speed">0</span>км/ч</div></div><div class="playerHealthBar" data-hud="healthBar"></div></div><div class="playerCombatInfo glass"><div><svg class="icon"><use href="#i-aim"/></svg><span data-hud="kills">0</span></div><i class="sep"></i><div><svg class="icon playerReloadIcon"><use href="#i-reload"/></svg><span data-hud="reload">ГОТОВ</span></div></div><div class="playerNotice" data-hud="notice" role="status"></div><div class="playerRespawn glass" data-hud="respawn" hidden><strong>ТАНК ПОДБИТ</strong><span>Возрождение через <b data-hud="respawnTime">3</b> с</span></div>';
+  $("ui").append(root);
+  const find=key=>root.querySelector('[data-hud="'+key+'"]'),bars=[];
+  const healthBar=find("healthBar");
+  for(let i=0;i<10;i++){const segment=document.createElement("span"),fill=document.createElement("i");segment.className="hpSegment";segment.append(fill);healthBar.append(segment);bars.push(fill)}
+  player.hud.root=root;player.hud.elements={status:root.querySelector(".playerStatus"),hpValue:find("hp"),hpMax:find("hpMax"),speed:find("speed"),healthBars:bars,combatInfo:root.querySelector(".playerCombatInfo"),killCount:find("kills"),reloadText:find("reload"),reloadIcon:root.querySelector(".playerReloadIcon"),notice:find("notice"),respawn:find("respawn"),respawnTime:find("respawnTime")};
+  return player.hud.elements;
+}
 function actor(id,name,team,x,z,body,gun){
   const spawnScale=HALF/60;x*=spawnScale;z*=spawnScale;
   const tankClass=TANK_ROSTER[id]||"medium",stats=TANK_CLASSES[tankClass];
@@ -2651,6 +2669,7 @@ function actor(id,name,team,x,z,body,gun){
     waypoint:null,side:rand()>.5?1:-1,phase:range(0,TAU),wander:range(.6,2.1),stuck:0,aiX:x,aiZ:z,dust:0,damageFx:{engine:0,track:0,turret:0}}
 }
 function resetMatch(){
+  document.querySelectorAll(".playerHudLayer").forEach(layer=>layer.remove());
   scores=[0,0];remaining=ROUND;worldTime=0;look=0;shake=hurt=hitMarker=killMarker=flash=0;
   shots=[];particles=[];feed=[];$("feed").replaceChildren();noticeUntil=0;$("notice").classList.remove("show");
   tanks=[
@@ -2664,7 +2683,7 @@ function resetMatch(){
     actor(7,"Шторм",1,-39,-25.3,2.97,2.89)
   ];
   me=tanks[0];me.tankClass=selectedTankClass;me.stats=TANK_CLASSES[selectedTankClass]||TANK_CLASSES.medium;me.hp=me.stats.hp;
-  playerContexts=[createPlayerContext(me,1)];bindPrimaryPlayerContext(playerContexts[0]);
+  playerContexts=[];const primary=registerPlayerContext(me,1);bindPrimaryPlayerContext(primary);
   for(let t of tanks)pushOut(t);me.inv=1.8;
   pointer={x:W/2,y:H*.32,valid:false};aimTarget=null;shadowDirty=true;
   clearInput();updateHUD(true)
@@ -2689,10 +2708,13 @@ function playerContextForTank(tank){return playerContexts.find(player=>player.ta
 function announcePlayer(player,text,duration=1.6){
   if(!player)return;
   player.hud.notice=text;player.hud.noticeUntil=realTime+duration;
-  if(player===primaryPlayerContext)announce(text,duration)
+  const el=player.hud.elements?.notice;if(el){el.textContent=text;el.classList.add("show")}
+  if(player===primaryPlayerContext)noticeUntil=player.hud.noticeUntil
 }
 function announce(text,duration=1.6){
-  $("notice").textContent=text;$("notice").classList.add("show");noticeUntil=realTime+duration
+  if(primaryPlayerContext){primaryPlayerContext.hud.notice=text;primaryPlayerContext.hud.noticeUntil=realTime+duration}
+  const el=primaryPlayerContext?.hud.elements?.notice||$("notice");
+  el.textContent=text;el.classList.add("show");noticeUntil=realTime+duration
 }
 function addFeed(a,b){
   const item=document.createElement("div");item.className="feedItem";
@@ -3763,27 +3785,32 @@ function drawEffects(player=primaryPlayerContext,viewport=null){
   }
   ctx.restore()
 }
-let oldHP=-1,oldTimer="",oldSpeed=-1,oldReload="",oldKills=-1;
+let oldTimer="";
 function updateHUD(force=false){
   if(!me)return;
-  const maxHp=me.stats?.hp||100,segment=maxHp/10;
-  let h=clamp(Math.ceil(me.hp),0,maxHp);
-  if(force||h!==oldHP){
-    oldHP=h;$("hpValue").textContent=h;$("hpMax").textContent="/ "+maxHp;
-    $("status").classList.toggle("low",h<=maxHp*.3&&h>0);
-    hpSegments.forEach((bar,i)=>bar.style.width=clamp(h-i*segment,0,segment)/segment*100+"%")
-  }
-  let speed=me.alive?Math.round(abs(me.speed)*3.6):0;
-  if(force||speed!==oldSpeed){oldSpeed=speed;$("speed").textContent=speed}
+  document.body.classList.toggle("local-duel",playerContexts.length>1);
   const sec=Math.ceil(remaining),tm=String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");
   if(tm!==oldTimer||force){oldTimer=tm;$("time").textContent=tm;$("time").classList.toggle("urgent",sec<=30)}
-  if(me.kills!==oldKills||force){oldKills=me.kills;$("killCount").textContent=me.kills}
-  let reload=me.cd>0?(me.cd.toFixed(1).replace(".",",")+" с"):"ГОТОВ";
-  if(reload!==oldReload||force){oldReload=reload;$("reloadText").textContent=reload;$("reloadIcon").style.color=me.cd>0?"#a5bac9":"#ffcf30"}
   if(force){$("blueScore").textContent=scores[0];$("redScore").textContent=scores[1]}
-  $("respawn").hidden=me.alive||!started||state==="end";
-  if(!me.alive)$("respawnTime").textContent=Math.ceil(me.dead);
-  if(realTime>noticeUntil)$("notice").classList.remove("show")
+  for(const player of playerContexts){
+    const tank=player.tank,els=player.hud.elements||attachPlayerHUD(player),cache=player.hud.cache||(player.hud.cache={});
+    if(!tank||!els)continue;
+    const maxHp=tank.stats?.hp||100,segment=maxHp/10,hp=clamp(Math.ceil(tank.hp),0,maxHp);
+    if(force||hp!==cache.hp||maxHp!==cache.maxHp){
+      cache.hp=hp;cache.maxHp=maxHp;els.hpValue.textContent=hp;els.hpMax.textContent="/ "+maxHp;
+      els.status.classList.toggle("low",hp<=maxHp*.3&&hp>0);
+      els.healthBars.forEach((bar,i)=>bar.style.width=clamp(hp-i*segment,0,segment)/segment*100+"%")
+    }
+    const speed=tank.alive?Math.round(abs(tank.speed)*3.6):0;
+    if(force||speed!==cache.speed){cache.speed=speed;els.speed.textContent=speed}
+    if(force||tank.kills!==cache.kills){cache.kills=tank.kills;els.killCount.textContent=tank.kills}
+    const reload=tank.cd>0?(tank.cd.toFixed(1).replace(".",",")+" с"):"ГОТОВ";
+    if(force||reload!==cache.reload){cache.reload=reload;els.reloadText.textContent=reload;els.reloadIcon.style.color=tank.cd>0?"#a5bac9":"#ffcf30"}
+    els.respawn.hidden=tank.alive||!started||state==="end";
+    if(!tank.alive)els.respawnTime.textContent=Math.ceil(tank.dead);
+    if(realTime>player.hud.noticeUntil)els.notice.classList.remove("show");
+    else if(els.notice.textContent!==player.hud.notice){els.notice.textContent=player.hud.notice;els.notice.classList.add("show")}
+  }
 }
 /* Переключение HUD: управление и мобильные кнопки остаются доступны. */
 let hudVisible=true;
