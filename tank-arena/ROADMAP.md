@@ -1256,3 +1256,11 @@ GitHub Pages run 50060832252 — success.
 - [ ] Проверить WebGL и software fallback на реальном браузере/устройстве.
 - [ ] Проверить два физических геймпада, reconnect, keyboard+gamepad input и multi-touch.
 - [ ] P2 не включать по умолчанию до прохождения визуальной и физической проверки.
+
+
+### Матрица ручной проверки устройств
+- [x] Добавить DEVICE_TEST_MATRIX.md с desktop, TV, phone portrait/landscape, tablet и small viewport.
+- [x] Зафиксировать отдельные проверки WebGL/software fallback, fullscreen, split-screen, двух геймпадов, reconnect и multi-touch.
+- [x] Regression #517: syntax check PASS; 224/224 тестов, 0 failures.
+- [ ] Пройти визуальные тесты на реальном desktop/TV/phone/tablet и внести фактические результаты в DEVICE_TEST_MATRIX.md.
+- [ ] До завершения физической проверки не активировать P2 по умолчанию.
