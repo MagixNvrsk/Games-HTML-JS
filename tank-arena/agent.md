@@ -1346,3 +1346,8 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Codec пока автономный: экспортёр, реестр assets, bootstrap и runtime ещё не используют `.tam`. Текущие опубликованные карты продолжают работать через embedded schema v1/v2.
 - Перед интеграцией обязательно сохранить embedded fallback, загружать локальные assets до `game.js`, проверять ID/пути и ограничения, а также поддержать editorPreview без сетевых запросов.
 - Проверки после добавления codec ожидаются в GitHub Actions; браузерный и Android/TV smoke test не выполнен.
+
+### CI correction — binary codec tests
+- Первичный CI выявил, что точное сравнение десятичных чисел не учитывает Float32 precision (например, 0.4 декодируется как 0.40000000596). Это исправлено проверкой с допуском 1e-6; формат и декодер не менялись.
+- Regression workflow теперь отслеживает напрямую `tank-arena/js/model-binary.js`.
+- Повторные workflows для актуального HEAD `42ee01516f55c8387130dfd7d0566ed9c87344a1` ещё выполняются/в очереди; не считать CI успешным до получения результата.
