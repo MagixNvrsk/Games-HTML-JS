@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import {
   appendQuadVertices,
   appendTriangleVertices,
+  appendBlockVertices,
+  appendColumnVertices,
+  appendBlobVertices,
+  appendBeamVertices,
+  appendDiskVertices,
   createGeometryData
 } from '../src/modules/core/geometry.js';
 
@@ -57,4 +62,24 @@ test('packs quads as two triangles with the established shared diagonal', () => 
   assert.equal(vertices.length, 42);
   assert.deepEqual(vertices.slice(0, 21).filter((_, i) => i % 7 < 3), [...a, ...b, ...c]);
   assert.deepEqual(vertices.slice(21).filter((_, i) => i % 7 < 3), [...a, ...c, ...d]);
+});
+
+test('appends a box with six faces and preserves the first face vertex order',()=>{
+ const vertices=[];appendBlockVertices(vertices,0,0,0,2,4,6,0xffffff);
+ assert.equal(vertices.length,252);
+ assert.deepEqual(vertices.slice(0,21).filter((_,i)=>i%7<3),[-1,-2,-3,1,-2,-3,1,2,-3]);
+});
+test('appends tapered and pointed columns with the established facet counts',()=>{
+ const tapered=[];appendColumnVertices(tapered,0,0,0,2,1,3,0xffffff,8);
+ assert.equal(tapered.length,8*63);
+ const pointed=[];appendColumnVertices(pointed,0,0,0,2,0,3,0xffffff,8);
+ assert.equal(pointed.length,8*42);
+});
+test('appends blob, beam and elliptical disk geometry deterministically',()=>{
+ const blob=[],beam=[],disk=[];
+ appendBlobVertices(blob,1,2,3,2,1,3,0xabcdef,7,.25);
+ appendBeamVertices(beam,[0,0,0],[0,2,0],.2,0xabcdef);
+ appendDiskVertices(disk,1,2,3,4,0xabcdef,2,12);
+ assert.equal(blob.length,7*63);assert.equal(beam.length,6*42);assert.equal(disk.length,12*21);
+ assert.ok([...blob,...beam,...disk].every(Number.isFinite));
 });
