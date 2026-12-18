@@ -2802,7 +2802,11 @@ function attachSecondaryTouchControls(player,root){
     if(player.camera.independent)turnPlayerCameraLook(player,dx,dy,1.68);else turnPlayerLook(player,dx,dy,1.68)
   });
   const clearAim=e=>{if(e.pointerId===aimId)aimId=null};
-  aim.addEventListener("pointerup",clearAim);aim.addEventListener("pointercancel",clearAim)
+  aim.addEventListener("pointerup",clearAim);aim.addEventListener("pointercancel",clearAim);
+  player.hud.clearTouch=()=>{
+    stickId=fireId=aimId=null;input.move.x=input.move.y=0;input.fire.held=false;
+    knob.style.transform="translate(0,0)";fire.classList.remove("pressed")
+  }
 }
 function actor(id,name,team,x,z,body,gun){
   const spawnScale=HALF/60;x*=spawnScale;z*=spawnScale;
@@ -2846,6 +2850,7 @@ function clearInput(){
     joystick=primaryPlayerContext.input.move;padMove=primaryPlayerContext.input.gamepadMove;
     padLook=primaryPlayerContext.input.gamepadLook;pointer=primaryPlayerContext.input.pointer
   }
+  for(const player of playerContexts)player.hud.clearTouch?.();
   drags.clear();stickID=fireID=null;
   $("stickKnob").style.transform="translate(0,0)";$("fireButton").classList.remove("pressed")
 }
