@@ -1,6 +1,6 @@
 /* Управление и игровой процесс */
 const keys={},joy={x:0,y:0},gamepad={x:0,y:0,lookX:0,lookY:0,run:false};
-let gamepadPrev=[],gamepadConnected=false;
+let gamepadPrev=new Map(),activeGamepadIndex=null,gamepadConnected=false;
 let touchRun=false,jumpQueued=false,lookId=null,stickId=null,lookX=0,lookY=0,downX=0,downY=0;
 let particles=[],bannerTimer=0,wallTimer=0,ambientTimer=0,autoSave=0,helpedLock=false;
 function clearControls(){
@@ -9,28 +9,28 @@ function clearControls(){
  $('knob').style.transform='';$('t-run').classList.remove('on');
 }
 function updateGamepad(){
- const list=navigator.getGamepads?.();
- let pad=null;
- if(list)for(let i=0;i<list.length;i++){if(list[i]?.connected){pad=list[i];break}}
+ const selection=selectGamepadByFirstButtonPress(navigator.getGamepads?.()||[],gamepadPrev,activeGamepadIndex);
+ gamepadPrev=selection.previousStates;activeGamepadIndex=selection.activeIndex;
+ const pad=selection.pad;
  if(!pad){
   gamepad.x=gamepad.y=gamepad.lookX=gamepad.lookY=0;gamepad.run=false;
-  gamepadPrev=[];gamepadConnected=false;return;
+  gamepadConnected=false;return;
  }
  if(!gamepadConnected){gamepadConnected=true;if(active&&playing)toast('Геймпад подключён · управление готово',2200)}
  const axis=v=>{v=Number(v)||0;const a=Math.abs(v);return a<.16?0:Math.sign(v)*Math.min(1,(a-.16)/.84)};
  const b=pad.buttons||[],down=i=>!!(b[i]&&(b[i].pressed||b[i].value>.55));
- const pressed=i=>down(i)&&!gamepadPrev[i];
+ const pressed=i=>!!selection.pressedButtons[i];
  gamepad.x=clamp(axis(pad.axes?.[0])+(down(15)?1:0)-(down(14)?1:0),-1,1);
  gamepad.y=clamp(axis(pad.axes?.[1])+(down(13)?1:0)-(down(12)?1:0),-1,1);
  gamepad.lookX=axis(pad.axes?.[2]);gamepad.lookY=axis(pad.axes?.[3]);
  gamepad.run=down(4)||down(5)||down(7)||down(10);
  if(active&&playing&&$('modal').hidden){
-  if(pressed(0))jumpQueued=true;       // A / крест: прыжок
-  if(pressed(2))use();                 // X / квадрат: действие
-  if(pressed(3))dropBread();           // Y / треугольник: хлеб
-  if(pressed(1))faceTarget();          // B / круг: цель
-  if(pressed(8))openMap(resume);       // View / Back: карта
-  if(pressed(9))pause();               // Menu / Start: пауза
+  if(pressed(0))jumpQueued=true;
+  if(pressed(2))use();
+  if(pressed(3))dropBread();
+  if(pressed(1))faceTarget();
+  if(pressed(8))openMap(resume);
+  if(pressed(9))pause();
  }else if(active&&!$('modal').hidden){
   const buttons=[...$('panel').querySelectorAll('button:not(:disabled)')].filter(el=>el.offsetParent!==null);
   if(pressed(12)||pressed(13)){
@@ -46,7 +46,6 @@ function updateGamepad(){
   }
   if(pressed(1)){if(backAction)backAction();else closePanel()}
  }
- gamepadPrev=b.map(x=>!!(x&&(x.pressed||x.value>.55)));
 }
 function progress(msg){
  targetId='';persist();refreshHUD();toast(msg);
