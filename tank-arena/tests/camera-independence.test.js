@@ -84,8 +84,8 @@ test("target selection and firing use the human player's own tank and input cont
 });
 
 test("camera look hides misleading reticle and optic overlays and resets on camera changes", () => {
-  assert.match(game, /if\(me\.alive&&!cameraLookActive\)/);
-  assert.match(game, /if\(opticActive&&mode===2&&me\.alive&&!cameraLookActive\)/);
+  assert.match(game, /if\(tank\.alive&&!player\?\.camera\?\.independent\)/);
+  assert.match(game, /if\(opticActive&&mode===2&&tank\.alive&&!cameraLookActive\)/);
   assert.match(game, /mode=next;opticActive=false;cameraLookActive=false;cameraYawOffset=0;cameraPitchOffset=0/);
   assert.match(game, /if\(mode===0\)return;\s*cameraLookActive=/);
 });
