@@ -36,6 +36,8 @@ jobs:
         run: node --test versions/final/tests/webgl-context.test.mjs
       - name: Test WebGL context lifecycle observer
         run: node --test versions/final/tests/webgl-context-lifecycle.test.mjs
+      - name: Test WebGL renderer resource factory
+        run: node --test versions/final/tests/webgl-renderer-resources.test.mjs
       - name: Check build script syntax
         run: node --check versions/final/scripts/build.mjs
       - name: Check ES module syntax
