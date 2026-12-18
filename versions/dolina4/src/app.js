@@ -434,25 +434,25 @@ function createChunk(cx,cz){
  const seed=(levelSeed^Math.imul(cx,73856093)^Math.imul(cz,19349663))>>>0;
  const stream=salt=>rng((seed^salt)>>>0);
  const free=(x,z,k)=>{for(const p of pads)if(Math.hypot(x-p.x,z-p.z)<p.radius+k)return false;for(const p of keepOut)if(Math.hypot(x-p.x,z-p.z)<p.r+k)return false;return nearestRoad(x,z,roads).d>k+2.7};
- const scatter=(count,random,valid)=>planEvenPlacements({count,random,x0:X0,z0:Z0,size:CHUNK,isValid:valid});
+ const scatter=(count,random,valid,variantCount=1)=>planEvenPlacements({count,random,x0:X0,z0:Z0,size:CHUNK,isValid:valid,variantCount});
  // Деревья: равномерная первая раскладка, затем добивание до целевого числа.
- {const r=stream(0x13579bdf),points=scatter(Math.round(B.density*Q),r,(x,z)=>free(x,z,2.5)&&waterD(x,z)>=3);
-  for(const {x,z} of points){const y=height(x,z),s=.8+r()*.7,T=trees[biome][Math.floor(r()*trees[biome].length)];
+ {const r=stream(0x13579bdf),treeTypes=trees[biome].length,points=scatter(Math.round(B.density*Q),r,(x,z)=>free(x,z,2.5)&&waterD(x,z)>=3,treeTypes);
+  for(const {x,z,variantIndex} of points){const y=height(x,z),s=.8+r()*.7,T=trees[biome][variantIndex];
    dec.push(part(T.g,null,x,y-.1,z,s,s*(.9+r()*.25),s,0,r()*TAU));sh.push(part('disk',null,x,y+.07,z,T.sh*s));cols.push({type:'circle',x,z,r:T.r*s,y:y-1,top:y+5*s,active:true})}}
  // Кусты и папоротники используют общий лимит посадочных мест.
- {const r=stream(0x2468ace1),count=Math.round((biome===1?40:biome===3?10:biome===4?12:26)*Q),points=scatter(count,r,(x,z)=>free(x,z,.8)&&waterD(x,z)>=1.2);
-  for(const {x,z} of points){const y=height(x,z),s=.6+r(),fern=biome===1&&r()<.5;
+ {const r=stream(0x2468ace1),count=Math.round((biome===1?40:biome===3?10:biome===4?12:26)*Q),bushTypes=biome===1?2:1,points=scatter(count,r,(x,z)=>free(x,z,.8)&&waterD(x,z)>=1.2,bushTypes);
+  for(const {x,z,variantIndex} of points){const y=height(x,z),s=.6+r(),fern=biome===1&&variantIndex===1;
    dec.push(part(fern?fernGeo:bushGeo,fern?0x3f9a4a:[0x4a9c40,0x3c8a44,0x6aa858,0x9aa84a,0xdcebe6,0x52a440][biome],x,y-.05,z,s,s*(.8+r()*.4),s,0,r()*TAU));if(!fern)sh.push(part('disk',null,x,y+.06,z,1.2*s))}}
  // Травяные пучки.
- {const r=stream(0x31415926),count=Math.round(B.detail*8*B.gd*Q),points=scatter(count,r,(x,z)=>free(x,z,-1.6)&&waterD(x,z)>=.3&&r()>=soilK(x,z)*.9);
-  for(const {x,z} of points){const y=height(x,z),s=.7+r()*.9;dec.push(part(tuftGeos[Math.floor(r()*5)],B.grass[Math.floor(r()*4)],x,y-.03,z,s,s*(.7+r()*.7),s,0,r()*TAU))}}
+ {const r=stream(0x31415926),count=Math.round(B.detail*8*B.gd*Q),points=scatter(count,r,(x,z)=>free(x,z,-1.6)&&waterD(x,z)>=.3&&r()>=soilK(x,z)*.9,tuftGeos.length);
+  for(const {x,z,variantIndex} of points){const y=height(x,z),s=.7+r()*.9;dec.push(part(tuftGeos[variantIndex],B.grass[Math.floor(r()*4)],x,y-.03,z,s,s*(.7+r()*.7),s,0,r()*TAU))}}
  // Цветы: учитываются исходные маски почвы и шума.
- {const r=stream(0x27182818),count=Math.round(4096*B.fl*.6*Q),points=scatter(count,r,(x,z)=>free(x,z,-1.2)&&waterD(x,z)>=.5&&noise(x*.07+50,z*.07+9)>=.42);
-  for(const {x,z} of points){const y=height(x,z),s=.8+r()*.7,ci=Math.floor(noise(x*.03,z*.03+70)*7+r()*2)%7;dec.push(part(flowerGeos[Math.floor(r()*3)*7+ci],null,x,y,z,s,s,s,0,r()*TAU))}}
+ {const r=stream(0x27182818),count=Math.round(4096*B.fl*.6*Q),points=scatter(count,r,(x,z)=>free(x,z,-1.2)&&waterD(x,z)>=.5&&noise(x*.07+50,z*.07+9)>=.42,3);
+  for(const {x,z,variantIndex} of points){const y=height(x,z),s=.8+r()*.7,ci=Math.floor(noise(x*.03,z*.03+70)*7+r()*2)%7;dec.push(part(flowerGeos[variantIndex*7+ci],null,x,y,z,s,s,s,0,r()*TAU))}}
  // Камни, галька, грибы и древесные остатки: одна равномерная выборка мест, прежние вероятности вариантов.
- {const r=stream(0x16180339),points=scatter(Math.round(36*Q),r,(x,z)=>free(x,z,.5));
+ {const r=stream(0x16180339),points=scatter(Math.round(36*Q),r,(x,z)=>free(x,z,.5),rockGeos.length);
   for(let i=0;i<points.length;i++){const {x,z}=points[i],y=height(x,z),k=r();
-   if(k<.3){const s=.5+r()*1.2;dec.push(part(rockGeos[i%2],B.rock,x,y,z,s,s*(.7+r()*.5),s,0,r()*TAU));if(s>1){sh.push(part('disk',null,x,y+.06,z,1.15*s));cols.push({type:'circle',x,z,r:.6*s,y:y-1,top:y+.75*s,active:true})}}
+   if(k<.3){const s=.5+r()*1.2;dec.push(part(rockGeos[points[i].variantIndex],B.rock,x,y,z,s,s*(.7+r()*.5),s,0,r()*TAU));if(s>1){sh.push(part('disk',null,x,y+.06,z,1.15*s));cols.push({type:'circle',x,z,r:.6*s,y:y-1,top:y+.75*s,active:true})}}
    else if(k<.75){for(let q=0;q<3;q++)dec.push(part(pebbleGeo,q%2?B.rock:B.soil,x+(r()-.5)*1.6,y,z+(r()-.5)*1.6,.5+r(),.5+r(),.5+r(),0,r()*TAU))}
    else if(k<.88&&biome!==3&&biome!==4){const s=.7+r()*.8;dec.push(part(mushGeo,null,x,y,z,s,s,s,0,r()*TAU))}
    else if(waterD(x,z)>2){const s=.8+r()*.5;dec.push(part(r()<.5?logGeo:stumpGeo,null,x,y,z,s,s,s,0,r()*TAU))}}}
