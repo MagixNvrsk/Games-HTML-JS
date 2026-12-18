@@ -1307,6 +1307,6 @@ GitHub Pages run 50060832252 — success.
 - [x] Restore the last selected registered level from localStorage; selecting random clears the saved choice.
 - [x] Apply level bounds, theme and seed before world generation; customModels schema v1/v2 continue through the shared runtime validator/renderer.
 - [x] Add Node regression contracts for bootstrap ordering, registered-level selection and local registry paths.
-- [ ] Confirm the new regression workflow and GitHub Pages deployment.
+- [x] Synchronize standalone.html with production CSS/runtime; exact-bundle regression contract restored. Regression workflow re-run is pending.
 - [ ] Manually test arena-01, arena-02 and custom-arena in WebGL/software fallback; verify exported GLB model collisions and split-screen.
 - [ ] Improve editor export UX so a downloaded level can be imported/registered without manual editing of registry.js.
