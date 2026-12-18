@@ -5,6 +5,7 @@ import { createTerrainBase } from './world/terrain-height-base.js';
 import { createTerrainSurface } from './world/terrain-surface.js';
 import { createTerrainColor } from './world/terrain-color.js';
 import { createTerrainGrid } from './world/terrain-grid.js';
+import { createTerrainGeometry } from './world/terrain-geometry-build.js';
 
 (() => {
 'use strict';
@@ -426,7 +427,7 @@ function createChunk(cx,cz){
   chunkX:X0, chunkZ:Z0, chunkSize:CHUNK, segments:n,
   height, terrainColor, createColor:()=>_c
  });
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(colr,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();owned.add(g);
+ const g=createTerrainGeometry(THREE,{pos,colr,uv,idx});owned.add(g);
  group.add(new THREE.Mesh(g,terrainMat));
  const dec=[],sh=[],cols=[],r=rng((levelSeed^Math.imul(cx,73856093)^Math.imul(cz,19349663))>>>0);
  const free=(x,z,k)=>{for(const p of pads)if(Math.hypot(x-p.x,z-p.z)<p.radius+k)return false;for(const p of keepOut)if(Math.hypot(x-p.x,z-p.z)<p.r+k)return false;return nearestRoad(x,z,roads).d>k+2.7};
