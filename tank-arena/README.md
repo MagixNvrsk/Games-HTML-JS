@@ -448,3 +448,6 @@
 Редактор поддерживает импорт статических GLB 2.0-моделей через локальный Three.js 0.187.0. Импортированную vertex-модель можно разместить на карте; она попадает в 3D-предпросмотр и экспорт уровня. Runtime и `standalone.html` поддерживают vertex schema v2, при этом старые JSON boxes schema v1 продолжают работать.
 
 Текущие ограничения: до 20 000 вершин на модель; без текстур, анимации, skinning, morph targets, instancing и нескольких материалов на mesh. Коллизия — консервативный AABB по bounds всей модели. Геометрия сериализуется в JS-файл уровня. Подробности: [MODEL_FORMAT.md](MODEL_FORMAT.md). GitHub Actions #559: 246/246 тестов, включая интеграционный smoke test GLTFLoader на синтетическом GLB.
+
+### Playing registered editor levels
+The game loads the local scripts listed in `levels/registry.js` before starting the runtime. Choose a registered map from the **Уровень** selector in the main menu; **Случайная арена** remains the default. To add an exported map, copy its JavaScript file into `levels/` and add a matching `{ id, src }` entry to `levels/registry.js`. Level files are local and are loaded before the renderer builds the world; the editor preview continues to use its isolated preview data.
