@@ -455,7 +455,7 @@ function createChunk(cx,cz){
    if(k<.3){const s=.5+r()*1.2;dec.push(part(rockGeos[i%2],B.rock,x,y,z,s,s*(.7+r()*.5),s,0,r()*TAU));if(s>1){sh.push(part('disk',null,x,y+.06,z,1.15*s));cols.push({type:'circle',x,z,r:.6*s,y:y-1,top:y+.75*s,active:true})}}
    else if(k<.75){for(let q=0;q<3;q++)dec.push(part(pebbleGeo,q%2?B.rock:B.soil,x+(r()-.5)*1.6,y,z+(r()-.5)*1.6,.5+r(),.5+r(),.5+r(),0,r()*TAU))}
    else if(k<.88&&biome!==3&&biome!==4){const s=.7+r()*.8;dec.push(part(mushGeo,null,x,y,z,s,s,s,0,r()*TAU))}
-   else if(waterD(x,z)>2){const s=.8+r()*.5;dec.push(part(r()<.5?logGeo:stumpGeo,null,x,y,z,s,s,s,0,r()*TAU)}}}
+   else if(waterD(x,z)>2){const s=.8+r()*.5;dec.push(part(r()<.5?logGeo:stumpGeo,null,x,y,z,s,s,s,0,r()*TAU))}}}
  // Камыш размещается только в исходном диапазоне глубины воды.
  {const r=stream(0xabcdef01),points=scatter(Math.round(70*Q),r,(x,z)=>{const wd=waterD(x,z);return wd>=-.8&&wd<=2.4});
   for(const {x,z} of points){const y=height(x,z),s=.8+r()*.7;dec.push(part(reedGeo,B.reed,x,y-.1,z,s,s*(1+r()*.5),s,0,r()*TAU))}}
