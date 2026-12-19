@@ -553,24 +553,36 @@ function buildTower(){
  },()=>!D.fire);
 }
 function buildWell(){
- let {x,y,z}=sites.well;
+ const plan=createWellLayout({site:sites.well,settlement,roofColor:B[6]});
+ const {x,y,z}=plan.center;
  batch(x,z);
- for(let i=0;i<15;i++){
-  let a=i*TAU/15;block(x+sin(a)*1.56,y+.6,z+cos(a)*1.56,.69,1.2,.45,i%2?0xbfb391:0xded1aa,a);
+ for(const stone of plan.stones){
+  block(stone.x,stone.y,stone.z,stone.width,stone.height,stone.depth,stone.color,stone.angle);
  }
- disk(x,y+.35,z,1.43,0x367f8e);
- for(let s of[-1,1])block(x+s*1.74,y+1.83,z,.2,3.67,.2,0x794b2c);
- for(let s of[-1,1])block(x+s*1.06,y+4,z,2.57,.18,3.82,B[6],0,-s*.48);
- block(x,y+2.66,z,3.7,.18,.18,0x9b6b3f);
- column(x+.49,y+1.06,z,.037,.037,1.6,0x66503b,5);
- column(x+.49,y+.86,z,.3,.35,.49,0x97613a,8);
- addCircle(x,z,1.89,y+1.23);
- const bx=settlement.well.bench.x,bz=settlement.well.bench.z;
- block(bx,y+.52,bz,2.52,.14,.68,0xb7783c);block(bx,y+1.13,bz-.35,2.52,.44,.12,0xb7783c);
- for(let s of[-1,1])block(bx+s*.99,y+.33,bz,.13,.64,.44,0x744b2a);
- addBox(bx,bz,2.52,.68,null,y+.58);
- addLantern(1,settlement.well.lantern.x,settlement.well.lantern.y,settlement.well.lantern.z,'Скамья у колодца');
- addNPC('herb',settlement.well.herb.x,settlement.well.herb.z,'Евдокия','Травница','herb',()=>{
+ disk(plan.water.x,plan.water.y,plan.water.z,plan.water.radius,plan.water.color);
+ for(const post of plan.posts){
+  block(post.x,post.y,post.z,post.width,post.height,post.depth,post.color);
+ }
+ for(const roof of plan.roof){
+  block(roof.x,roof.y,roof.z,roof.width,roof.height,roof.depth,roof.color,roof.angle,roof.roll);
+ }
+ const beam=plan.crossbeam;
+ block(beam.x,beam.y,beam.z,beam.width,beam.height,beam.depth,beam.color);
+ const winch=plan.winch;
+ column(winch.x,winch.y,winch.z,winch.radiusBottom,winch.radiusTop,winch.height,winch.color,winch.segments);
+ const bucket=plan.bucket;
+ column(bucket.x,bucket.y,bucket.z,bucket.radiusBottom,bucket.radiusTop,bucket.height,bucket.color,bucket.segments);
+ addCircle(plan.collision.x,plan.collision.z,plan.collision.radius,plan.collision.top);
+ const bench=plan.bench;
+ for(const part of [bench.seat,bench.back]){
+  block(part.x,part.y,part.z,part.width,part.height,part.depth,part.color);
+ }
+ for(const support of bench.supports){
+  block(support.x,support.y,support.z,support.width,support.height,support.depth,support.color);
+ }
+ addBox(bench.collision.x,bench.collision.z,bench.collision.width,bench.collision.depth,null,bench.collision.top);
+ addLantern(1,plan.lantern.x,plan.lantern.y,plan.lantern.z,'Скамья у колодца');
+ addNPC('herb',plan.herb.x,plan.herb.z,'Евдокия','Травница','herb',()=>{
   if(D.reveal){talk('Евдокия','Травница',['Все три тайника отмечены пером на карте. Одна запись лежит в доме у дороги, вторая на ферме, последняя на северном уступе.']);return}
   if(D.food<1){talk('Евдокия','Травница',['Принеси мне буханку с фермы. Взамен я покажу тебе, где спрятаны записи этой долины.']);return}
   D.food--;D.reveal=true;persist();
