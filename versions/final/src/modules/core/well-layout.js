@@ -1,9 +1,10 @@
 // Pure spatial plan for the well, its roof, bench and nearby interaction points.
 // Geometry, collision registration, NPC behavior and rendering stay in the world runtime.
-export function createWellLayout({ site, settlement }) {
+export function createWellLayout({ site, settlement, roofColor }) {
   if (!site || !['x', 'y', 'z'].every(key => Number.isFinite(site[key]))) {
     throw new TypeError('site must contain finite x, y and z coordinates');
   }
+  if (!Number.isFinite(roofColor)) throw new TypeError('roofColor must be finite');
   const well = settlement?.well;
   for (const id of ['bench', 'herb', 'lantern']) {
     const point = well?.[id];
@@ -39,7 +40,7 @@ export function createWellLayout({ site, settlement }) {
     roof: [-1, 1].map(side => ({
       x: x + side * 1.06, y: y + 4, z,
       width: 2.57, height: 0.18, depth: 3.82,
-      color: null, angle: 0, roll: -side * 0.48
+      color: roofColor, angle: 0, roll: -side * 0.48
     })),
     crossbeam: {
       x, y: y + 2.66, z,
