@@ -74,8 +74,9 @@ test('well plan preserves collision and bench interaction coordinates', () => {
 test('well layout rejects missing or invalid coordinates', () => {
   assert.throws(() => createWellLayout({ site: null, settlement, roofColor: 0x123456 }), /site/);
   assert.throws(() => createWellLayout({ site: { x: 0, y: NaN, z: 1 }, settlement, roofColor: 0x123456 }), /site/);
-  assert.throws(() => createWellLayout({ site, settlement: null }), /settlement\.well\.bench/);
+  assert.throws(() => createWellLayout({ site, settlement: null, roofColor: 0x123456 }), /settlement\.well\.bench/);
   assert.throws(() => createWellLayout({
     site, roofColor: 0x123456, settlement: { well: { ...settlement.well, herb: { x: 1, z: Infinity } } }
   }), /settlement\.well\.herb/);
+  assert.throws(() => createWellLayout({ site, settlement }), /roofColor/);
 });
