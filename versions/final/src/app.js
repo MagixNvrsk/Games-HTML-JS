@@ -11,6 +11,7 @@ import { createLifeLayout } from './modules/core/life-layout.js';
 import { createTerrainDecorationLayout } from './modules/core/terrain-decoration-layout.js';
 import { createPuzzleLayout } from './modules/core/puzzle-layout.js';
 import { createCampLayout } from './modules/core/camp-layout.js';
+import { createWellLayout } from './modules/core/well-layout.js';
 import { findRoadData } from './modules/core/road-geometry.js';
 import { getRiverCenterZ, isWaterClearanceBlocked } from './modules/core/water-geometry.js';
 import { hashTerrain2, terrainNoise, getBaseTerrainHeight } from './modules/core/terrain-height.js';
