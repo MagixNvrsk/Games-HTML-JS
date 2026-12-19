@@ -63,3 +63,5 @@ node versions/final/scripts/build.mjs
 ### WebGL context lifecycle
 
 Renderer сохраняет CPU-копии геометрии и использует `src/modules/core/webgl-renderer-resources.js` для транзакционного создания shader program и GPU-буферов. При `webglcontextlost` draw calls приостанавливаются; при `webglcontextrestored` program, uniforms, GL state и все буферы пересоздаются из сохранённых данных. Обработчик событий находится в `src/modules/core/webgl-context-lifecycle.js`. Проверки: `node --test versions/final/tests/webgl-context-lifecycle.test.mjs` и `node --test versions/final/tests/webgl-renderer-resources.test.mjs`. Браузерный/GPU прогон пока не выполнен.
+
+Планировщики пространственной раскладки мира и объектов вынесены в отдельные модули: `world-layout.js`, `settlement-layout.js`, `nature-layout.js`, `life-layout.js`, `terrain-decoration-layout.js`, `puzzle-layout.js`, `camp-layout.js` и `well-layout.js`. Они возвращают координаты и параметры объектов; WebGL-геометрия, коллизии и игровое поведение остаются в runtime. Подробности этапов и ограничения тестирования описаны в `ESM_MIGRATION.md`.
