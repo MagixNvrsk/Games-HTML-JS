@@ -606,7 +606,7 @@ function updateGamepad(dt){
  if(!pad){joy.x=joy.y=0;gamepadRun=false;gamepadNavAxisX=gamepadNavAxisY=0;return}
  const b=pad.buttons||[],down=i=>!!(b[i]&&(b[i].pressed||b[i].value>.5));
  const current=Array.from(b,x=>!!(x&&(x.pressed||x.value>.5))),old=previous.get(pad.index)||[];
- const justPressed=i=>!selectedNow&&!!current[i]&&!old[i];
+ const justPressed=i=>!!current[i]&&!old[i];
  const uiPressed=i=>!!current[i]&&!old[i];
  if(state!=='play'||modalOpen()||dialogQ){
   joy.x=joy.y=0;gamepadRun=false;gamepadNavigate(pad,uiPressed);return;
