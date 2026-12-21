@@ -42,6 +42,9 @@ on:
       - "tank-arena/css/game.css"
       - "tank-arena/standalone.html"
       - "tank-arena/tests/**"
+      - "tank-arena/android/**"
+      - ".github/workflows/tank-arena-android.yml"
+      - ".github/workflows/tank-arena-regression.yml"
   workflow_dispatch:
 
 permissions:
