@@ -102,7 +102,10 @@ test("browser editor imports GLB, places it and exports installable TAM1 package
     const runtimeErrors=[];installedPage.on("pageerror",e=>runtimeErrors.push(e.message));
     try{
      await installedPage.goto("http://127.0.0.1:"+installedServer.address().port+"/index.html");
-     await installedPage.waitForFunction(()=>window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS["browser-glb-e2e"]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model.vertexCount===6,null,{timeout:15000});
+     await installedPage.waitForFunction(()=>window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS["browser-glb-e2e"]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model.vertexCount===6&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model.meshes.length===2&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model.meshes[0].name==="Hull"&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model.meshes[1].name==="Turret",null,{timeout:15000});
+     const importedMeshes=await installedPage.evaluate(()=>window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model.meshes.map(mesh=>({name:mesh.name,firstX:mesh.vertices[0]})));
+     assert.deepEqual(importedMeshes.map(mesh=>mesh.name),["Hull","Turret"],"both named meshes must survive GLB import and TAM1 resolution");
+     assert.ok(Math.abs(importedMeshes[1].firstX-1.5)<1e-6,"the Turret node translation must be baked into its vertices");
      const registeredOption=installedPage.locator('#levelPick option[value="browser-glb-e2e"]');
      assert.equal(await registeredOption.count(),1,"registered level option must exist in the select");
      await installedPage.locator("#levelPick").selectOption("browser-glb-e2e");
@@ -169,7 +172,7 @@ test("browser editor imports GLB, places it and exports installable TAM1 package
      }));
      try{
       await noModelPage.goto("http://127.0.0.1:"+installedServer.address().port+"/index.html");
-      await noModelPage.waitForFunction(()=>window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS["browser-glb-e2e"]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model.vertexCount===6,null,{timeout:15000});
+      await noModelPage.waitForFunction(()=>window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS["browser-glb-e2e"]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model.vertexCount===6&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model.meshes.length===2&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model.meshes[0].name==="Hull"&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model.meshes[1].name==="Turret",null,{timeout:15000});
       await noModelPage.locator("#levelPick").selectOption("browser-glb-e2e");
       await noModelPage.locator("#start").click();
       await noModelPage.locator('[data-mode="0"]').evaluate(button=>button.click());
