@@ -1,0 +1,115 @@
+package com.magix.tankarena;
+
+import android.app.Activity;
+import android.os.SystemClock;
+import android.view.KeyEvent;
+import android.webkit.WebView;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.json.JSONObject;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+@RunWith(AndroidJUnit4.class)
+public final class OfflineWebViewSmokeTest {
+    @Test
+    public void bundledGameBootsRendersAndAcceptsTvRemoteKeys() throws Exception {
+        try (ActivityScenario<MainActivity> scenario =
+                     ActivityScenario.launch(MainActivity.class)) {
+            AtomicReference<WebView> webViewRef = new AtomicReference<>();
+            scenario.onActivity(activity ->
+                    webViewRef.set(activity.findViewById(R.id.tank_arena_webview)));
+            WebView webView = webViewRef.get();
+            assertNotNull("native Activity must expose its game WebView", webView);
+
+            JSONObject ready = waitForState(webView,
+                    "(() => {"
+                            + "const canvas=document.getElementById('world');"
+                            + "const start=document.getElementById('start');"
+                            + "const renderer=canvas&&(canvas.getContext('webgl')?'webgl':"
+                            + "(canvas.getContext('2d')?'software':'none'));"
+                            + "return {ready:!!(start&&typeof start.onclick==='function'"
+                            + "&&window.TANK_ARENA_MODEL_ASSETS&&window.TANK_ARENA_LEVELS),"
+                            + "origin:location.origin,width:canvas?canvas.width:0,"
+                            + "height:canvas?canvas.height:0,renderer:renderer};"
+                            + "})()");
+            assertTrue("game must be served from the local WebViewAssetLoader origin",
+                    "https://appassets.androidplatform.net".equals(ready.optString("origin")));
+            assertTrue("runtime canvas must have a drawable size",
+                    ready.optInt("width") > 0 && ready.optInt("height") > 0);
+            assertTrue("WebView must initialize WebGL or the software fallback",
+                    "webgl".equals(ready.optString("renderer"))
+                            || "software".equals(ready.optString("renderer")));
+
+            sendKey(scenario, KeyEvent.KEYCODE_DPAD_DOWN);
+            JSONObject focused = waitForState(webView,
+                    "({focused:!!document.querySelector('.pad-focus')})");
+            assertTrue("TV D-pad must move focus to a menu control",
+                    focused.optBoolean("focused"));
+
+            sendKey(scenario, KeyEvent.KEYCODE_BUTTON_START);
+            waitForState(webView,
+                    "({running:!document.getElementById('combatInfo').hidden})");
+            sendKey(scenario, KeyEvent.KEYCODE_BUTTON_START);
+            JSONObject paused = waitForState(webView,
+                    "({paused:!document.getElementById('overlay').hidden})");
+            assertTrue("TV Start key must open the pause panel during a match",
+                    paused.optBoolean("paused"));
+
+            sendKey(scenario, KeyEvent.KEYCODE_BUTTON_B);
+            JSONObject resumed = waitForState(webView,
+                    "({resumed:document.getElementById('overlay').hidden})");
+            assertTrue("TV B/Back key must close the pause panel",
+                    resumed.optBoolean("resumed"));
+        }
+    }
+
+    private static void sendKey(ActivityScenario<MainActivity> scenario, int keyCode) {
+        scenario.onActivity(activity -> {
+            activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
+            activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
+        });
+    }
+
+    private static JSONObject waitForState(WebView webView, String expression)
+            throws Exception {
+        long deadline = SystemClock.elapsedRealtime() + TimeUnit.SECONDS.toMillis(25);
+        String lastValue = "null";
+        while (SystemClock.elapsedRealtime() < deadline) {
+            AtomicReference<String> value = new AtomicReference<>("null");
+            CountDownLatch latch = new CountDownLatch(1);
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() ->
+                    webView.evaluateJavascript(
+                            "JSON.stringify(" + expression + ")",
+                            result -> {
+                                value.set(result == null ? "null" : result);
+                                latch.countDown();
+                            }));
+            latch.await(2, TimeUnit.SECONDS);
+            lastValue = value.get();
+            if (lastValue != null && !"null".equals(lastValue)
+                    && !"{}".equals(lastValue)) {
+                JSONObject state = new JSONObject(lastValue);
+                if (state.optBoolean("ready")
+                        || state.optBoolean("focused")
+                        || state.optBoolean("running")
+                        || state.optBoolean("paused")
+                        || state.optBoolean("resumed")) {
+                    return state;
+                }
+            }
+            Thread.sleep(250);
+        }
+        throw new AssertionError("Timed out waiting for WebView JS state: " + lastValue);
+    }
+}
