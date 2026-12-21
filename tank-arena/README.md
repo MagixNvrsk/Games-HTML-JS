@@ -478,3 +478,8 @@ The level ID must contain 1–48 Latin letters, digits, hyphens or underscores; 
 ### Browser E2E редактора GLB
 
 Workflow `.github/workflows/tank-arena-browser-e2e.yml` запускает Chromium/Playwright и проверяет пользовательский путь в настоящем браузере: открыть редактор по HTTP, импортировать GLB через file picker, разместить модель, экспортировать уровень и проверить скачанные JS/TAM1/registry/INSTALL файлы. Результат этого workflow нужно проверить после первого запуска; он не заменяет ручной Android WebView/TV тест.
+
+
+## Android / Android TV player
+
+A native Android WebView shell is available under [android/](android/README.md). It packages the game runtime, registered levels and TAM1 model assets into the APK and serves them offline through AndroidX WebViewAssetLoader. Android TV D-pad and common remote buttons are bridged to the existing keyboard controls. Build instructions, key mapping and current validation boundaries are documented in [android/README.md](android/README.md). The APK build workflow is `.github/workflows/tank-arena-android.yml`; a successful build does not replace physical TV/WebView testing.
