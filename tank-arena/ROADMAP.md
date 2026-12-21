@@ -1511,3 +1511,6 @@ GitHub Pages run 50060832252 — success.
 - Smoke test now asserts internal `state === "run"` after the first Start and captures the actual internal state, event code/key, repeat and defaultPrevented after the second Start reaches the page. This distinguishes a failure to enter run state from a KeyP handler/state-transition failure.
 - Commits: `e5731c4c`, `58df45d6`, `93239028`. Regression and Android emulator results for these diagnostic changes are pending.
 - [ ] Re-run Android WebView emulator smoke test; inspect first-Start state and second-KeyP post-handler state before changing gameplay input logic.
+
+- Regression #654–#656 exposed a synchronization requirement: `standalone.html` embeds exact production CSS/JS. The new diagnostic bridge initially made the embedded runtime stale; fixed by syncing both embedded assets in commit `f21ce2b0`. Regression #657 gameplay-regression job passed; overall workflow was still running/queued for its remaining job at last check.
+- Android WebView build #36 (run `50895855991`, HEAD `93239028`): APK assembly, runtime verification, artifact upload and KVM setup succeeded; API 35 emulator smoke test is running with the new closure-state getter. Its post-KeyP state is the next decisive diagnostic. Do not mark pause support complete until this emulator test passes.
