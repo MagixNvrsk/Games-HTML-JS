@@ -1370,9 +1370,11 @@ GitHub Pages run 50060832252 — success.
 - [x] Regression workflow #596 / run `50868133181`: `gameplay-regression` — 265/265 tests, including installed GLB → TAM1 → static HTTP → registered runtime integration; `build-local-importer`, generated bundle syntax check and GLTFLoader smoke test — success.
 
 ### Реальный браузерный тест редактора GLB/TAM1
-- [x] Добавлен Playwright E2E `tests/browser-editor.e2e.test.js`: открывает `editor.html` в Chromium через HTTP, выбирает GLB-файл через настоящий file input, проверяет импорт локальным Three.js GLTFLoader, размещает пользовательскую модель и объекты на canvas, запускает экспорт и перехватывает скачивания.
-- [x] Тест проверяет состав пакета: level JS, TAM1 binary, registry entry и INSTALL-инструкция; проверяет magic `TAM1`, `modelAssets`/`modelAssetId` и путь `assets/models`.
-- [ ] Дождаться первого запуска нового Chromium workflow и исправить выявленные реальные UI/E2E проблемы.
+- [x] Добавлен Playwright E2E `e2e/browser-editor.e2e.test.js` (путь относительно `tank-arena/`): открывает `editor.html` в Chromium через HTTP, выбирает GLB через настоящий file input, проверяет импорт локального Three.js GLTFLoader, размещает модель и объекты на canvas, запускает экспорт и перехватывает скачивания.
+- [x] Проверяется пакет: level JS, TAM1 binary, registry entry и INSTALL-инструкция; проверяются magic `TAM1`, `modelAssets`/`modelAssetId` и путь `assets/models`.
+- [x] Chromium runner закреплён на `ubuntu-24.04`; Playwright E2E изолирован от основного regression glob `tests/*.test.js`.
+- [x] Исправлена ошибка workflow #5: job пытался запустить отсутствующий `tests/browser-editor.e2e.test.js`, хотя файл находится в `e2e/`. Commit `4fcd0359` обновил команду запуска и оба path filters (push и pull_request) на правильный путь.
+- [ ] Проверить новый автоматический запуск browser E2E после исправления пути; не считать браузерный сценарий пройденным до зелёного job.
 - [ ] Ручная проверка скачивания и установки пакета на опубликованном GitHub Pages, визуальная проверка WebGL/software fallback и Android WebView/TV остаются отдельными задачами.
-- Regression run #598 (`50871141121`): **265/265 tests passed**, syntax check passed; importer build job is queued at the last status check.
-- Browser E2E workflow #5 (`50871196815`) is running on `ubuntu-24.04`; Chromium installation is in progress. Earlier run #1 failed because `ubuntu-latest` resolved to unsupported Ubuntu 26.04, and the regression glob temporarily included the Playwright test. Both setup issues have been corrected; the isolated E2E scenario has not yet completed.
+- Regression #598 (run `50871141121`): **265/265 tests passed**. GitHub Pages #1266 на HEAD `43de48a7`: success.
+- Browser E2E #5 (run `50871196815`): failure только из-за неверного пути к тесту; установка Playwright и Chromium прошла успешно. Новый run ожидается после commit `4fcd0359`.
