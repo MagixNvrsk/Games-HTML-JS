@@ -1397,3 +1397,5 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Добавлен `tests/browser-editor.e2e.test.js` и workflow `.github/workflows/tank-arena-browser-e2e.yml`.
 - Playwright Chromium запускает сам `editor.html` через локальный HTTP сервер, загружает минимальный GLB через file input, проверяет импорт Three.js, размещает модель на canvas и экспортирует пакет через UI.
 - Проверяются четыре скачиваемых файла, TAM1 signature, level references и installation instructions. Это реальный браузерный UI-тест, но не ручной визуальный тест опубликованного GitHub Pages и не проверка Android WebView.
+- Regression run #598 (`50871141121`) passed **265/265** gameplay/unit tests; runtime syntax check passed. The importer build job was queued at the last status check.
+- Browser E2E workflow #5 (`50871196815`) uses `ubuntu-24.04`; Chromium installation is still in progress. The first workflow attempt exposed runner-version and test-glob configuration issues; runner is now pinned and Playwright test is isolated under `tank-arena/e2e/`. Do not mark browser E2E passed until the job completes.
