@@ -1426,3 +1426,9 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Root cause: the test appended a literal backslash-`n` sequence instead of a JavaScript newline before the scale override. This corrupted the generated level script, so the registered level/model was not available to the runtime wait condition. This was a test-fixture defect, not evidence of a TAM1 loader regression.
 - Fixed in commit `515c2400`: append an actual newline and compile the mutated level script with `node:vm` before installing it. The pixel-diff assertion remains pending until a fresh browser E2E run passes.
 - E2E #13 (run `50873431619`) separately failed during Chromium installation with exit code 100; that infrastructure failure is independent of the #14 fixture defect.
+
+
+## Browser E2E camera setup hit-testing correction — 21.12.2026
+- Browser E2E #15 (run `50874025264`, HEAD `515c2400`) confirmed the installed TAM1 model resolves (`vertexCount === 3`) and passed through runtime startup/render-loop checks, then failed when Playwright attempted a physical pointer click on `[data-mode="0"]`: the full-screen `#world` canvas intercepted pointer events. This failure is in test camera setup; it does not indicate a model-loading failure.
+- Updated the pixel-diff test in commit `7bf7e8ca` to invoke the existing camera button's DOM click handler directly and wait for `aria-pressed="true"` before capturing each frame. This preserves the actual application camera-change handler while avoiding unrelated pointer hit-testing in the automated fixture.
+- The pixel-diff result is still pending. If this reveals that the camera controls are genuinely inaccessible to users, fix the UI stacking/hit-testing separately rather than treating a synthetic click as proof of pointer accessibility.
