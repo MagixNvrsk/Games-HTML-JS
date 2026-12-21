@@ -1536,3 +1536,9 @@ GitHub Pages run 50060832252 — success.
 - [ ] Diagnose Android WebView build #38 failure: after `Escape` from Android Back resumes the match (`state=run`, overlay hidden), the next native Start does not reopen pause.
 - [x] Instrument third Start in both capture and bubble phases, recording event identity/repeat, target/focus and game state after the existing handler. This distinguishes native delivery loss from game-handler/state issues.
 - [ ] Re-run API 35 emulator smoke test; fix production code only if trace proves a runtime defect. APK assembly and artifact upload remain successful, but emulator smoke test is not yet passing.
+
+
+## Android WebView Start handler trace — 22.12.2026
+- [x] Add in-handler KeyP/Escape tracing so emulator diagnostics report entry state, modifiers, editor-preview guard, chosen action branch and post-action state/overlay.
+- [ ] Re-run Android WebView build and inspect the in-handler trace for the third Start after Back.
+- [ ] Apply a production fix only after the failing branch is identified; emulator smoke test remains failing while APK assembly succeeds.
