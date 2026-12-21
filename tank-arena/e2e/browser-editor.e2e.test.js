@@ -105,6 +105,45 @@ test("browser editor imports GLB, places it and exports installable TAM1 package
      const buildErrors=await installedPage.evaluate(()=>window.TANK_ARENA_EDITOR_BUILD_ERRORS||[]);
      assert.deepEqual(buildErrors,[],"installed custom model build errors");
      assert.ok(renderProbe.probe.webglVertices>0||renderProbe.probe.softwareFrames>0,"renderer must submit scene geometry");
+
+     // Capture the same deterministic level with its custom model enabled and disabled.
+     // The difference must come from the imported triangle, not merely from the render loop.
+     await installedPage.locator('[data-mode="0"]').click();
+     const captureFrame=async page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
+      const source=document.getElementById("world"),copy=document.createElement("canvas");
+      copy.width=source.width;copy.height=source.height;
+      const context=copy.getContext("2d",{willReadFrequently:true});
+      context.drawImage(source,0,0);
+      resolve({width:copy.width,height:copy.height,pixels:Array.from(context.getImageData(0,0,copy.width,copy.height).data)});
+     })));
+     const withModel=await captureFrame(installedPage);
+     assert.ok(withModel.width>0&&withModel.height>0,"model frame must be capturable");
+
+     const noModelPage=await browser.newPage({viewport:{width:1440,height:1000}});
+     const noModelErrors=[];noModelPage.on("pageerror",e=>noModelErrors.push(e.message));
+     await noModelPage.route("**/levels/browser-glb-e2e.js",async route=>{
+      const response=await route.fetch();
+      const source=await response.text();
+      await route.fulfill({response,body:source+"\n;window.TANK_ARENA_LEVELS['browser-glb-e2e'].customModels=[];"});
+     });
+     try{
+      await noModelPage.goto("http://127.0.0.1:"+installedServer.address().port+"/index.html");
+      await noModelPage.waitForFunction(()=>window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS["browser-glb-e2e"]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels.length===0,null,{timeout:15000});
+      await noModelPage.locator("#levelPick").selectOption("browser-glb-e2e");
+      await noModelPage.locator("#start").click();
+      await noModelPage.locator('[data-mode="0"]').click();
+      await noModelPage.waitForFunction(()=>window.__taRenderProbe&&(window.__taRenderProbe.webglDrawCalls>0||window.__taRenderProbe.softwareFrames>0),null,{timeout:15000});
+      const withoutModel=await captureFrame(noModelPage);
+      assert.equal(withoutModel.width,withModel.width,"comparison frames must have matching widths");
+      assert.equal(withoutModel.height,withModel.height,"comparison frames must have matching heights");
+      let changedPixels=0;
+      for(let i=0;i<withModel.pixels.length;i+=4){
+       const delta=Math.abs(withModel.pixels[i]-withoutModel.pixels[i])+Math.abs(withModel.pixels[i+1]-withoutModel.pixels[i+1])+Math.abs(withModel.pixels[i+2]-withoutModel.pixels[i+2]);
+       if(delta>45)changedPixels++;
+      }
+      assert.ok(changedPixels>=3,"custom GLB geometry must change visible runtime pixels; changed pixels: "+changedPixels);
+      assert.equal(noModelErrors.length,0,"no-model comparison page errors: "+noModelErrors.join("; "));
+     }finally{await noModelPage.close()}
     
     }finally{await installedPage.close();await new Promise(resolve=>installedServer.close(resolve))}
    }finally{fs.rmSync(installedSite,{recursive:true,force:true})}
