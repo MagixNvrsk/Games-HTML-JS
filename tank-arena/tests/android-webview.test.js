@@ -41,3 +41,15 @@ test("APK assets include runtime levels and TAM1 but exclude editor importer bun
  assert.match(gradle,/exclude "js\/gltf-importer-entry\.js"/);
  assert.match(gradle,/verifyTankArenaAssets/);
 });
+
+test("instrumentation smoke test covers offline bootstrap and TV remote lifecycle",()=>{
+ const source=read("android/app/src/androidTest/java/com/magix/tankarena/OfflineWebViewSmokeTest.java");
+ const workflow=fs.readFileSync(path.join(root,"../.github/workflows/tank-arena-android.yml"),"utf8");
+ assert.match(source,/appassets\.androidplatform\.net/);
+ assert.match(source,/getContext\('webgl'\)/);
+ assert.match(source,/KEYCODE_DPAD_DOWN/);
+ assert.match(source,/KEYCODE_BUTTON_START/);
+ assert.match(source,/KEYCODE_BUTTON_B/);
+ assert.match(workflow,/reactivecircus\/android-emulator-runner@v2/);
+ assert.match(workflow,/connectedDebugAndroidTest/);
+});
