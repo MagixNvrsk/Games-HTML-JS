@@ -1441,3 +1441,12 @@ GitHub Pages run 50060832252 — success.
 - [ ] Run Browser E2E again. If pixel-diff remains zero, add direct diagnostics for custom-model vertex count in `props`, batch creation/submission, camera projection and model screen bounds; do not alter the game renderer until those observations isolate a runtime defect.
 - [ ] Verify camera button pointer hit-testing independently; synthetic DOM click is only test setup, not proof of user accessibility.
 - GitHub Pages #1308 on HEAD `43b9ad8f` — success as reported by the user; this does not mark the visual test complete.
+
+## User GLB visible rendering and placement transforms — 21.12.2026
+- [x] Browser E2E #19: screenshot of the displayed `#world` canvas confirms custom GLB geometry changes visible pixels (`changedPixels >= 3`). The previous #18 zero diff was caused by non-preserved WebGL drawing-buffer capture, not yet a renderer defect.
+- [x] Confirmed GitHub Pages #1311 on HEAD `d95941dd` — success (reported by user).
+- [x] Extend the installed-package browser fixture to exercise a non-default placement: scale 5, height 5, rotation 37°, elevation 0.4. This makes the next visual regression cover transformed model vertices and placement as well as loading/rendering.
+- [ ] Run Browser E2E with transformed placement and confirm visible pixel contribution remains nonzero.
+- [ ] Add a second fixture with multiple meshes / varied vertex normals and verify TAM1 round-trip plus visible rendering.
+- [ ] Validate at least one representative Blender-exported GLB in Chromium and on a real Android/TV WebView; synthetic triangle coverage is not a substitute for real-asset/device testing.
+- [ ] Test camera UI pointer hit-testing independently; DOM click in the automated fixture only selects the camera mode and does not validate physical pointer accessibility.
