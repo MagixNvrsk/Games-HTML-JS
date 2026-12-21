@@ -59,14 +59,14 @@ test("browser editor imports GLB, places it and exports installable TAM1 package
    const installedSite=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"tank-arena-installed-site-"));
    const installedServer=http.createServer((req,res)=>{
     const pathname=new URL(req.url,"http://localhost").pathname;
-    const file=path.join(installedSite,pathname.replace(/^\\//,""));
+    const file=path.join(installedSite,pathname.replace(/^\//,""));
     if(!file.startsWith(installedSite+path.sep)||!fs.existsSync(file)||fs.statSync(file).isDirectory()){res.writeHead(404);res.end();return}
     res.writeHead(200,{"content-type":file.endsWith(".html")?"text/html":file.endsWith(".js")?"text/javascript":file.endsWith(".css")?"text/css":"application/octet-stream"});fs.createReadStream(file).pipe(res);
    });
    try{
     fs.cpSync(root,installedSite,{recursive:true,filter:src=>!src.split(path.sep).includes("node_modules")&&!src.split(path.sep).includes(".git")});
     fs.copyFileSync(path.join(temp,"browser-glb-e2e.js"),path.join(installedSite,"levels","browser-glb-e2e.js"));
-    fs.writeFileSync(path.join(installedSite,"levels","registry.js"),"window.TANK_ARENA_LEVEL_FILES = [\\n"+registryEntry+"\\n];\\n");
+    fs.writeFileSync(path.join(installedSite,"levels","registry.js"),"window.TANK_ARENA_LEVEL_FILES = [\n"+registryEntry+"\n];\n");
     fs.mkdirSync(path.join(installedSite,"assets","models"),{recursive:true});
     fs.copyFileSync(path.join(temp,tam),path.join(installedSite,"assets","models",tam));
     await new Promise(resolve=>installedServer.listen(0,"127.0.0.1",resolve));
