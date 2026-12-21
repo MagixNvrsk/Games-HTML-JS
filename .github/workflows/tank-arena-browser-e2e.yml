@@ -1,0 +1,47 @@
+name: TANK ARENA browser editor E2E
+
+on:
+  push:
+    branches:
+      - refactor/tank-arena-modular
+    paths:
+      - "tank-arena/editor.html"
+      - "tank-arena/js/**"
+      - "tank-arena/vendor/tank-arena-gltf-importer.js"
+      - "tank-arena/tests/browser-editor.e2e.test.js"
+      - ".github/workflows/tank-arena-browser-e2e.yml"
+  pull_request:
+    branches:
+      - refactor/tank-arena-modular
+    paths:
+      - "tank-arena/editor.html"
+      - "tank-arena/js/**"
+      - "tank-arena/vendor/tank-arena-gltf-importer.js"
+      - "tank-arena/tests/browser-editor.e2e.test.js"
+      - ".github/workflows/tank-arena-browser-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-editor-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: refactor/tank-arena-modular
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test runner
+        working-directory: tank-arena
+        run: npm install --no-save --no-package-lock playwright@1.58.2
+      - name: Install Chromium
+        working-directory: tank-arena
+        run: npx playwright install --with-deps chromium
+      - name: Run real-browser editor workflow
+        working-directory: tank-arena
+        run: node --test tests/browser-editor.e2e.test.js
