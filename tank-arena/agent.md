@@ -1530,3 +1530,10 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Regression #657 (run `50896049817`) and GitHub Pages #1421 on HEAD `b44b7c3d` passed, as reported by the user.
 - The existing observer already captures `repeat`, `defaultPrevented`, `stateAfterKey` and overlay visibility, but the failing assertion previously omitted those fields from its failure message. Updated the instrumentation test in commit `008cf02c` to assert the event is non-repeated and that the game handler has transitioned to `pause` and revealed the overlay before later window listeners run. This makes the next emulator failure identify the actual event/handler state instead of waiting 25 seconds on the DOM alone.
 - Do not yet attribute the failure to native event delivery, focus loss, or the pause UI. Inspect the next test's emitted diagnostic object before changing production input logic. Android emulator pause validation remains open.
+
+
+## Android WebView build #37 — Back assertion corrected — 22.12.2026
+- Android WebView build #37 (run `50901295612`, HEAD `008cf02c`) passed the full boot/input/pause sequence through the second Start key: `KeyP` was non-repeated, the game's keydown handler transitioned `run -> pause`, and the pause overlay became visible.
+- The failure was in the instrumentation scenario, not Android Back handling: after the game was already paused, `sendBack()` dispatches Escape; the game's existing Escape behavior calls `closePanel()`, returning to `run` and hiding the overlay. The test incorrectly expected Back to pause an already paused game, then expected B to close that same panel.
+- Corrected the test sequence in commit `1f294206`: (1) send Android Back while paused and assert it resumes the match; (2) send Start to reopen pause; (3) send controller B and assert it resumes the match. Assertions also verify the internal `run/pause` state, not just overlay visibility.
+- Regression workflow for HEAD `008cf02c`, run `50901295887`, succeeded. New Android and regression workflows triggered by `1f294206`; wait for API 35 emulator result before marking the native smoke test complete.
