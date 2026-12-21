@@ -1439,3 +1439,11 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Replaced the page-bound `route.fetch()` with a deterministic read of the exact local `js/game.js` source and fulfilled the intercepted request from that source after applying the narrowly scoped custom-vertex submission guard. This removes the asynchronous upstream fetch from the route callback and avoids coupling it to page/context lifetime.
 - This is a test-harness lifecycle correction only; it does not modify gameplay/runtime code or prove the pixel-diff assertion. The visual contribution check remains pending until the next Browser E2E run passes.
 - GitHub Pages #1302 on HEAD `139defdb` — success, as reported by the user; deployment success is tracked separately from browser visual verification.
+
+
+## Browser E2E TAM1 readiness guard — 21.12.2026
+- Browser E2E #17 (run `50875107988`, HEAD `27e82ece`) подтвердил, что предыдущая ошибка `route.fetch()` / `unhandledRejection` устранена.
+- Новый сбой возник в readiness predicate обеих страниц: асинхронный resolver кратковременно оставляет `customModels[0].model` неопределённым; обращение к `.vertexCount` выбрасывало TypeError вместо продолжения ожидания.
+- В обоих предикатах добавлены проверки наличия `customModels[0]` и `model` до чтения `vertexCount`. Это восстанавливает ожидаемую семантику ожидания Playwright.
+- Изменение ограничено E2E тестом; фактический pixel-diff ещё не пройден.
+- GitHub Pages #1305 на HEAD `bc8ec256` — success по сообщению пользователя; это статус публикации, не browser E2E.
