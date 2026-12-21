@@ -1368,3 +1368,9 @@ GitHub Pages run 50060832252 — success.
 - [ ] Ручной тест реального GLB через интерфейс редактора, скачивания браузером и установки в опубликованный GitHub Pages всё ещё нужен.
 - [ ] Визуально проверить WebGL/software fallback, AABB collider и производительность на Android WebView/TV.
 - [x] Regression workflow #596 / run `50868133181`: `gameplay-regression` — 265/265 tests, including installed GLB → TAM1 → static HTTP → registered runtime integration; `build-local-importer`, generated bundle syntax check and GLTFLoader smoke test — success.
+
+### Реальный браузерный тест редактора GLB/TAM1
+- [x] Добавлен Playwright E2E `tests/browser-editor.e2e.test.js`: открывает `editor.html` в Chromium через HTTP, выбирает GLB-файл через настоящий file input, проверяет импорт локальным Three.js GLTFLoader, размещает пользовательскую модель и объекты на canvas, запускает экспорт и перехватывает скачивания.
+- [x] Тест проверяет состав пакета: level JS, TAM1 binary, registry entry и INSTALL-инструкция; проверяет magic `TAM1`, `modelAssets`/`modelAssetId` и путь `assets/models`.
+- [ ] Дождаться первого запуска нового Chromium workflow и исправить выявленные реальные UI/E2E проблемы.
+- [ ] Ручная проверка скачивания и установки пакета на опубликованном GitHub Pages, визуальная проверка WebGL/software fallback и Android WebView/TV остаются отдельными задачами.
