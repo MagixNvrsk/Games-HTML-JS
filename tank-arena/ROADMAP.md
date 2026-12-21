@@ -1358,3 +1358,12 @@ GitHub Pages run 50060832252 — success.
 - [x] Regression workflow #595 / run `50367988397`: 264/264 tests passed; local Three.js importer build, syntax validation and GLTFLoader smoke test passed.
 - [ ] Browser manual test: импортировать реальный GLB, скачать пакет, разместить файлы на GitHub Pages и открыть зарегистрированную карту.
 - [ ] Android WebView/TV: проверить same-origin загрузку `.tam`, WebGL/software renderer, производительность, коллизии и управление.
+
+### TAM1 installed-package integration — 21.12.2026
+- [x] Добавлен `tests/model-installation.integration.test.js`: генерирует минимальный GLB 2.0 с треугольником и прогоняет его через локальный Three.js GLTFLoader.
+- [x] Выполняет schema v2 validation и реальный TAM1 export через `model-export.js`/`model-binary.js`.
+- [x] Устанавливает сгенерированные level JS, registry и `.tam` во временную структуру статического сайта `tank-arena/levels/` + `tank-arena/assets/models/`.
+- [x] Поднимает локальный HTTP-сервер и загружает registry, level и binary asset по URL с подпутём `/tank-arena/`, аналогичным GitHub Pages project site.
+- [x] Проверяет runtime resolver, число вершин и сохранение координат/scale/rotation после декодирования.
+- [ ] Ручной тест реального GLB через интерфейс редактора, скачивания браузером и установки в опубликованный GitHub Pages всё ещё нужен.
+- [ ] Визуально проверить WebGL/software fallback, AABB collider и производительность на Android WebView/TV.
