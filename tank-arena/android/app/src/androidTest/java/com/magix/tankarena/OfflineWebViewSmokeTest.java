@@ -65,7 +65,7 @@ public final class OfflineWebViewSmokeTest {
                     running.optBoolean("running"));
             assertTrue("first Start must set the internal game state to run; diagnostics="
                     + running, "run".equals(running.optString("gameState")));
-            evaluate(webView, "(() => { window.__tankArenaKeyEvents=[]; window.addEventListener('keydown', e => { if(e.code==='KeyP') { const d=window.__TANK_ARENA_DEBUG_STATE; window.__tankArenaKeyEvents.push({key:e.key,code:e.code,repeat:e.repeat,defaultPrevented:e.defaultPrevented,state:d?.state||'unavailable',overlayHidden:document.getElementById('overlay').hidden,started:d?.started===true}); } }); return {installed:true}; })()");
+            evaluate(webView, "(() => { window.__tankArenaKeyEvents=[]; window.__tankArenaStartCapture=[]; window.addEventListener('keydown', e => { if(e.code==='KeyP') window.__tankArenaStartCapture.push({key:e.key,code:e.code,repeat:e.repeat,target:e.target?.tagName||'',activeElement:document.activeElement?.tagName||''}); }, true); window.addEventListener('keydown', e => { if(e.code==='KeyP') { const d=window.__TANK_ARENA_DEBUG_STATE; window.__tankArenaKeyEvents.push({key:e.key,code:e.code,repeat:e.repeat,defaultPrevented:e.defaultPrevented,state:d?.state||'unavailable',overlayHidden:document.getElementById('overlay').hidden,started:d?.started===true}); } }); return {installed:true}; })()");
             sendKey(scenario, KeyEvent.KEYCODE_BUTTON_START);
             JSONObject keyReceived = waitForState(webView,
                     "({eventSeen:Array.isArray(window.__tankArenaKeyEvents)&&window.__tankArenaKeyEvents.length>0,key:window.__tankArenaKeyEvents?.[0]?.key||'',code:window.__tankArenaKeyEvents?.[0]?.code||'',repeat:window.__tankArenaKeyEvents?.[0]?.repeat,defaultPrevented:window.__tankArenaKeyEvents?.[0]?.defaultPrevented,stateAfterKey:window.__tankArenaKeyEvents?.[0]?.state||'',overlayHiddenAfterKey:window.__tankArenaKeyEvents?.[0]?.overlayHidden})");
@@ -97,11 +97,28 @@ public final class OfflineWebViewSmokeTest {
 
             sendKey(scenario, KeyEvent.KEYCODE_BUTTON_START);
             JSONObject pausedAgain = waitForState(webView,
-                    "({paused:!document.getElementById('overlay').hidden,gameState:window.__TANK_ARENA_DEBUG_STATE?.state||'unavailable'})");
-            assertTrue("Start must reopen the pause panel before testing the B button",
-                    pausedAgain.optBoolean("paused"));
-            assertTrue("reopened pause panel must use the pause game state",
-                    "pause".equals(pausedAgain.optString("gameState")));
+                    "({eventSeen:Array.isArray(window.__tankArenaStartCapture)&&window.__tankArenaStartCapture.length>1,"
+                            + "captureCount:window.__tankArenaStartCapture?.length||0,"
+                            + "bubbleCount:window.__tankArenaKeyEvents?.length||0,"
+                            + "captureCode:window.__tankArenaStartCapture?.[1]?.code||'',"
+                            + "captureKey:window.__tankArenaStartCapture?.[1]?.key||'',"
+                            + "captureTarget:window.__tankArenaStartCapture?.[1]?.target||'',"
+                            + "activeElement:window.__tankArenaStartCapture?.[1]?.activeElement||'',"
+                            + "repeat:window.__tankArenaStartCapture?.[1]?.repeat,"
+                            + "stateAfterKey:window.__tankArenaKeyEvents?.[1]?.state||'not-observed',"
+                            + "overlayHiddenAfterKey:window.__tankArenaKeyEvents?.[1]?.overlayHidden,"
+                            + "paused:!document.getElementById('overlay').hidden,"
+                            + "gameState:window.__TANK_ARENA_DEBUG_STATE?.state||'unavailable'})");
+            assertTrue("third Start must reach the WebView after Android Back; diagnostics="
+                            + pausedAgain, pausedAgain.optBoolean("eventSeen"));
+            assertTrue("third Start must reach the game as a non-repeated KeyP; diagnostics="
+                            + pausedAgain,
+                    "KeyP".equals(pausedAgain.optString("captureCode"))
+                            && "p".equals(pausedAgain.optString("captureKey"))
+                            && !pausedAgain.optBoolean("repeat", true));
+            assertTrue("third Start must reopen pause after Back; diagnostics=" + pausedAgain,
+                    pausedAgain.optBoolean("paused")
+                            && "pause".equals(pausedAgain.optString("gameState")));
 
             sendKey(scenario, KeyEvent.KEYCODE_BUTTON_B);
             JSONObject bResumed = waitForState(webView,
