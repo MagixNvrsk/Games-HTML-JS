@@ -43,4 +43,4 @@ The Android CI workflow compiles the APK and verifies required offline assets ar
 
 ## Emulator smoke test
 
-The Android CI workflow also runs `app:connectedDebugAndroidTest` on an API 35 Google APIs emulator. `OfflineWebViewSmokeTest` verifies that the appassets origin serves the game, bootstrap initializes, the world canvas has WebGL or software rendering, and D-pad / Start / B keys navigate, start, pause and resume. This is a software-emulator smoke test, not physical Android TV validation.
+The Android CI workflow also runs `app:connectedDebugAndroidTest` on an API 35 Google APIs emulator. The emulator action installs its own system image; CI preinstalls only the compile SDK and build tools, then enables KVM acceleration. `OfflineWebViewSmokeTest` verifies that the appassets origin serves the game, bootstrap initializes, the world canvas has WebGL or software rendering, and D-pad / Start / B keys navigate, start, pause and resume. This is a software-emulator smoke test, not physical Android TV validation.
