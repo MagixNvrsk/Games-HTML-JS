@@ -1473,3 +1473,7 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Blender GLB и физические Android WebView/TV проверки остаются открытыми; синтетический fixture не заменяет реальный пользовательский asset/device.
 
 - Multi-mesh fixture hardening: оба бинарных bufferView набора выровнены по 4-байтовой границе GLB; Browser E2E дополнительно ожидает оба runtime mesh name (`Hull`, `Turret`) и проверяет, что translation второго node `x=1.5` baked в вершины. Это уточнение отправлено отдельными commits после первого запуска #21; проверять нужно самый свежий E2E run, а не считать старый запуск окончательным.
+
+- Browser E2E #21 (run `50878905528`, intermediate multi-mesh fixture commit `0c038a4c`) — **SUCCESS**, 1/1 passed, 0 failed. Chromium реально импортировал два GLB meshes; TAM1 header содержит 2 mesh / 6 vertices, runtime разрешил модель, а visible screenshot pixel-diff подтвердил вклад геометрии в кадр.
+- Regression #599 (run `50878962057`) — `gameplay-regression` и `build-local-importer` завершились **success**; adapter regression включён в набор.
+- Более строгий E2E #23 добавляет проверку сохранения имён `Hull`/`Turret` и node translation `x=1.5` после TAM1 resolution. На момент записи workflow #22/#23 ещё выполняются; дождаться #23, чтобы подтвердить эти дополнительные свойства.
