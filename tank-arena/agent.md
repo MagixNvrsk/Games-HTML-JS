@@ -1447,3 +1447,11 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - В обоих предикатах добавлены проверки наличия `customModels[0]` и `model` до чтения `vertexCount`. Это восстанавливает ожидаемую семантику ожидания Playwright.
 - Изменение ограничено E2E тестом; фактический pixel-diff ещё не пройден.
 - GitHub Pages #1305 на HEAD `bc8ec256` — success по сообщению пользователя; это статус публикации, не browser E2E.
+
+
+## Browser E2E pixel capture correction — 21.12.2026
+- Browser E2E #18 (run `50875454712`, HEAD `4e594c9c`) reached the paired-frame assertion but reported zero changed pixels. This does not yet establish that custom geometry is absent from the renderer.
+- Diagnosis: the test copied the WebGL canvas into a 2D canvas using `drawImage()` after `requestAnimationFrame`, while the runtime creates WebGL with `preserveDrawingBuffer:false`. The browser may have already discarded the default framebuffer by the time the copy runs, making both captures blank or otherwise non-representative.
+- Changed the E2E capture to use Playwright's screenshot of the displayed `#world` canvas, then decode that PNG in-page and downsample it for the same pixel-diff threshold. This observes the compositor output instead of relying on a non-preserved WebGL back buffer.
+- Runtime code is intentionally unchanged: `renderCustomModel()` appends schema v2 vertices to `props.a`; the WebGL renderer submits the corresponding mesh batches. Next run must determine whether the model changes displayed pixels. If it still reports zero, instrument custom-model batch submission and verify camera framing/placement before changing renderer code.
+- Pixel-diff remains pending until a fresh Browser E2E succeeds. GitHub Pages #1308 on HEAD `43b9ad8f` — success as reported by the user; deployment is separate from visual verification.
