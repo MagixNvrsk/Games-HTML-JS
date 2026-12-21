@@ -1374,3 +1374,5 @@ GitHub Pages run 50060832252 — success.
 - [x] Тест проверяет состав пакета: level JS, TAM1 binary, registry entry и INSTALL-инструкция; проверяет magic `TAM1`, `modelAssets`/`modelAssetId` и путь `assets/models`.
 - [ ] Дождаться первого запуска нового Chromium workflow и исправить выявленные реальные UI/E2E проблемы.
 - [ ] Ручная проверка скачивания и установки пакета на опубликованном GitHub Pages, визуальная проверка WebGL/software fallback и Android WebView/TV остаются отдельными задачами.
+- Regression run #598 (`50871141121`): **265/265 tests passed**, syntax check passed; importer build job is queued at the last status check.
+- Browser E2E workflow #5 (`50871196815`) is running on `ubuntu-24.04`; Chromium installation is in progress. Earlier run #1 failed because `ubuntu-latest` resolved to unsupported Ubuntu 26.04, and the regression glob temporarily included the Playwright test. Both setup issues have been corrected; the isolated E2E scenario has not yet completed.
