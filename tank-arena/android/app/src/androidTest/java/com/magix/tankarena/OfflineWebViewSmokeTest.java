@@ -63,6 +63,8 @@ public final class OfflineWebViewSmokeTest {
                     + "gameState:window.__TANK_ARENA_DEBUG_STATE?.state||'unavailable'})");
             assertTrue("first Start must leave the match actively running, not paused",
                     running.optBoolean("running"));
+            assertTrue("first Start must set the internal game state to run; diagnostics="
+                    + running, "run".equals(running.optString("gameState")));
             evaluate(webView, "(() => { window.__tankArenaKeyEvents=[]; window.addEventListener('keydown', e => { if(e.code==='KeyP') { const d=window.__TANK_ARENA_DEBUG_STATE; window.__tankArenaKeyEvents.push({key:e.key,code:e.code,repeat:e.repeat,defaultPrevented:e.defaultPrevented,state:d?.state||'unavailable',overlayHidden:document.getElementById('overlay').hidden,started:d?.started===true}); } }); return {installed:true}; })()");
             sendKey(scenario, KeyEvent.KEYCODE_BUTTON_START);
             JSONObject keyReceived = waitForState(webView,
