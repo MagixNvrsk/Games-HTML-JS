@@ -1,6 +1,5 @@
 package com.magix.tankarena;
 
-import android.app.Activity;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.webkit.WebView;
@@ -90,7 +89,7 @@ public final class OfflineWebViewSmokeTest {
             CountDownLatch latch = new CountDownLatch(1);
             InstrumentationRegistry.getInstrumentation().runOnMainSync(() ->
                     webView.evaluateJavascript(
-                            "JSON.stringify(" + expression + ")",
+                            expression,
                             result -> {
                                 value.set(result == null ? "null" : result);
                                 latch.countDown();
