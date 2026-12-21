@@ -1419,3 +1419,10 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 
 - Уточнение visual-diff метода (commit `cf1f631b`): сравниваем две загрузки того же level/TAM1 asset; во второй перехватываем только отправку custom vertex payload в `props.a`, сохраняя `customModels`, collider, mapObjects и последовательность генерации декораций. Это устраняет ложные различия от перестройки случайных объектов при удалении модели целиком.
 - Для стабильности pixel-diff теста синтетическая GLB-модель в установленном fixture получает `scale=5` (в пределах валидатора); обе сравниваемые страницы используют один и тот же изменённый level JS. Commit `3c503a59`.
+
+
+## Browser E2E pixel-diff fixture correction — 21.12.2026
+- Browser E2E #14 (run `50873513096`, HEAD `3c503a59`) failed while waiting for the installed level's TAM1 model to resolve (`vertexCount === 3`). The Chromium installation and setup steps succeeded; the failure occurred in the test's post-download fixture mutation.
+- Root cause: the test appended a literal backslash-`n` sequence instead of a JavaScript newline before the scale override. This corrupted the generated level script, so the registered level/model was not available to the runtime wait condition. This was a test-fixture defect, not evidence of a TAM1 loader regression.
+- Fixed in commit `515c2400`: append an actual newline and compile the mutated level script with `node:vm` before installing it. The pixel-diff assertion remains pending until a fresh browser E2E run passes.
+- E2E #13 (run `50873431619`) separately failed during Chromium installation with exit code 100; that infrastructure failure is independent of the #14 fixture defect.
