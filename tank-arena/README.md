@@ -474,3 +474,7 @@ The level ID must contain 1–48 Latin letters, digits, hyphens or underscores; 
 ### Проверка установки TAM1-пакета
 
 `tests/model-installation.integration.test.js` создаёт минимальный GLB, импортирует его локальным Three.js GLTFLoader, экспортирует TAM1-пакет, раскладывает JS/registry/`.tam` по структуре статического сайта во временной директории и проверяет загрузку карты и модели через локальный HTTP-сервер. Это проверяет фактические пути публикации и same-origin fetch без внешнего CDN. Ручная визуальная проверка в браузере и Android WebView остаётся отдельным этапом.
+
+### Browser E2E редактора GLB
+
+Workflow `.github/workflows/tank-arena-browser-e2e.yml` запускает Chromium/Playwright и проверяет пользовательский путь в настоящем браузере: открыть редактор по HTTP, импортировать GLB через file picker, разместить модель, экспортировать уровень и проверить скачанные JS/TAM1/registry/INSTALL файлы. Результат этого workflow нужно проверить после первого запуска; он не заменяет ручной Android WebView/TV тест.
