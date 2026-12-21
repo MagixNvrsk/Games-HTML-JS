@@ -121,6 +121,7 @@ test("browser editor imports GLB, places it and exports installable TAM1 package
 
      const noModelPage=await browser.newPage({viewport:{width:1440,height:1000}});
      await noModelPage.addInitScript(()=>{
+      window.__taHideCustomModelGeometry=true;
       const probe=window.__taRenderProbe={webglDrawCalls:0,webglVertices:0,softwareFrames:0};
       const patch=proto=>{
        if(!proto||typeof proto.drawArrays!=="function")return;
@@ -133,14 +134,16 @@ test("browser editor imports GLB, places it and exports installable TAM1 package
       CanvasRenderingContext2D.prototype.putImageData=function(...args){probe.softwareFrames++;return put.apply(this,args)};
      });
      const noModelErrors=[];noModelPage.on("pageerror",e=>noModelErrors.push(e.message));
-     await noModelPage.route("**/levels/browser-glb-e2e.js",async route=>{
+     await noModelPage.route("**/js/game.js*",async route=>{
       const response=await route.fetch();
       const source=await response.text();
-      await route.fulfill({response,body:source+"\n;window.TANK_ARENA_LEVELS['browser-glb-e2e'].customModels=[];"});
+      const original="props.a.push(wx,wy,wz,wnx,wny,wnz,v[i+6],v[i+7],v[i+8]);";
+      assert.ok(source.includes(original),"game runtime must expose the custom vertex submission point");
+      await route.fulfill({response,body:source.replace(original,"if(!window.__taHideCustomModelGeometry)"+original)});
      });
      try{
       await noModelPage.goto("http://127.0.0.1:"+installedServer.address().port+"/index.html");
-      await noModelPage.waitForFunction(()=>window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS["browser-glb-e2e"]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels.length===0,null,{timeout:15000});
+      await noModelPage.waitForFunction(()=>window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS["browser-glb-e2e"]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model.vertexCount===3,null,{timeout:15000});
       await noModelPage.locator("#levelPick").selectOption("browser-glb-e2e");
       await noModelPage.locator("#start").click();
       await noModelPage.locator('[data-mode="0"]').click();
