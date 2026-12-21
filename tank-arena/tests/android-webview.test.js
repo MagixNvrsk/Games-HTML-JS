@@ -54,5 +54,5 @@ test("instrumentation smoke test covers offline bootstrap and TV remote lifecycl
  assert.match(source,/KEYCODE_BUTTON_B/);
  assert.match(workflow,/reactivecircus\/android-emulator-runner@v2/);
  assert.match(workflow,/connectedDebugAndroidTest/);
- assert.match(workflow,/cd tank-arena\\/android && gradle/);
+ assert.ok(workflow.includes("cd tank-arena/android && gradle"));
 });
