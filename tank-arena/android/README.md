@@ -4,7 +4,7 @@ This is a separate native Android shell around the existing offline HTML5 game. 
 
 ## Build
 
-Requires JDK 17, Android SDK platform 35, Build Tools 35.0.0 and Gradle 8.9.
+The app targets Android 5.0+ (minSdk 21) and targetSdk 35. Build requires JDK 17, Android SDK platform 35, Build Tools 35.0.0 and Gradle 8.9.
 
 From this directory:
 
