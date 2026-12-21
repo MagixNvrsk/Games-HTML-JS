@@ -4667,12 +4667,22 @@ window.addEventListener("keydown",e=>{
     if(k==="Escape"||k==="KeyP"){
       if(state==="run")showPanel("pause");
       else if(["pause","map","help"].includes(state))closePanel();
+      else if(k==="KeyP"&&(state==="menu"||state==="end"))startMatch();
+      return
+    }
+    // Keyboard arrows provide a fallback for Android TV remotes whose D-pad
+    // is exposed as key events rather than through the browser Gamepad API.
+    if(state!=="run"&&["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(k)){
+      movePadFocus(k==="ArrowUp"||k==="ArrowLeft"?-1:1);
       return
     }
     if(k==="KeyM"){
       if(state==="map")closePanel();else if(state==="menu"||state==="run")showPanel("map");return
     }
-    if(k==="Enter"||(k==="Space"&&state==="menu")){
+    if(k==="Enter"||k==="Space"){
+      if(state!=="run"&&padFocus&&padTargets().includes(padFocus)){
+        padFocus.click();return
+      }
       if(state==="menu"||state==="end"||state==="help"){startMatch();return}
       if(state==="pause"||state==="map"){closePanel();return}
     }
