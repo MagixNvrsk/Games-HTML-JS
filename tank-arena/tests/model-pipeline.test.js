@@ -40,3 +40,22 @@ test("editor export → TAM1 encode → runtime fetch/decode resolves a playable
   assert.equal(level.customModels[1].model.vertexCount,3);
   assert.equal(level.customModels[1].z,8);
 });
+
+test("GLTF adapter preserves multiple named meshes and applies each node world transform",()=>{
+  const source=read("js/gltf-adapter.js"),window={};
+  vm.runInNewContext(source,{window,Math,Number,Array,Error,Infinity});
+  const identity=(tx=0,ty=0,tz=0)=>[1,0,0,0,0,1,0,0,0,0,1,0,tx,ty,tz,1];
+  const mesh=(name,matrix)=>({name,isMesh:true,visible:true,matrixWorld:{elements:matrix},geometry:{
+    attributes:{position:{array:[0,0,0,1,0,0,0,1,0],itemSize:3,count:3},normal:{array:[0,0,1,0,0,1,0,0,1],itemSize:3,count:3}},
+    index:{array:[0,1,2]}
+  },material:{color:{r:1,g:1,b:1}},children:[]});
+  const scene={children:[mesh("Hull",identity()),mesh("Turret",identity(2,3,4))],updateMatrixWorld(){}};
+  const result=window.TANK_ARENA_GLTF_ADAPTER.convert({scene});
+  assert.equal(result.meshes.length,2);
+  assert.equal(result.vertexCount,6);
+  assert.deepEqual(Array.from(result.meshes,m=>m.name),["Hull","Turret"]);
+  assert.deepEqual(Array.from(result.meshes[0].vertices.slice(0,3)),[0,0,0]);
+  assert.deepEqual(Array.from(result.meshes[1].vertices.slice(0,3)),[2,3,4]);
+  assert.deepEqual([result.bounds.minX,result.bounds.minY,result.bounds.minZ,result.bounds.maxX,result.bounds.maxY,result.bounds.maxZ],[0,0,0,3,4,4]);
+  assert.throws(()=>window.TANK_ARENA_GLTF_ADAPTER.convert({scene},{maxVertices:5}),/превышает лимит вершин/);
+});
