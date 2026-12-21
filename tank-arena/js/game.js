@@ -3833,7 +3833,7 @@ window.addEventListener("keydown",e=>{
       else if(k==="KeyP"&&(state==="menu"||state==="end"))startMatch();
       return
     }
-    // TV/keyboard fallback: Android D-pad keys must remain usable even without Gamepad API. Arrows provide a fallback for Android TV remotes whose D-pad
+    // Android TV/keyboard fallback: Android D-pad keys must remain usable even without Gamepad API. Arrows provide a fallback for Android TV remotes whose D-pad
     // is exposed as key events rather than through the browser Gamepad API.
     if(state!=="run"&&["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(k)){
       movePadFocus(k==="ArrowUp"||k==="ArrowLeft"?-1:1);
