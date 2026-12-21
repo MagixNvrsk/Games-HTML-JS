@@ -25,7 +25,7 @@ test("Android WebView serves bundled assets locally with hardware rendering and 
  assert.match(activity,/setDomStorageEnabled\(true\)/);
  assert.match(activity,/setLayerType\(View\.LAYER_TYPE_HARDWARE/);
  assert.match(activity,/setOverScrollMode\(View\.OVER_SCROLL_NEVER\)/);
- assert.match(activity,/code\.startsWith\("Arrow"\)/);
+ assert.match(activity,/code\.startsWith\("Key"\)/);
  assert.match(activity,/setAllowFileAccess\(false\)/);
  assert.match(activity,/setAllowContentAccess\(false\)/);
  assert.match(activity,/MIXED_CONTENT_NEVER_ALLOW/);
