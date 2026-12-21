@@ -45,6 +45,7 @@ public final class MainActivity extends Activity {
         applyImmersiveMode();
 
         webView = new WebView(this);
+        webView.setId(R.id.tank_arena_webview);
         webView.setBackgroundColor(0xff101c27);
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         webView.setFocusable(true);
