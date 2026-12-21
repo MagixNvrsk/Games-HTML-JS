@@ -81,4 +81,4 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: gradle --no-daemon :app:connectedDebugAndroidTest
+          script: cd tank-arena/android && gradle --no-daemon :app:connectedDebugAndroidTest
