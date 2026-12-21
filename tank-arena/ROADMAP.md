@@ -1418,3 +1418,10 @@ GitHub Pages run 50060832252 — success.
 - The pixel-diff result is still pending. If this reveals that the camera controls are genuinely inaccessible to users, fix the UI stacking/hit-testing separately rather than treating a synthetic click as proof of pointer accessibility.
 
 - [ ] Повторить Browser E2E после обхода canvas pointer interception; затем проверить pointer-доступность камер отдельно в UI smoke test.
+
+
+## Browser E2E route teardown fix — 21.12.2026
+- [x] Диагностирован сбой Browser E2E #16: `route.fetch()` в обработчике no-model страницы был прерван при закрытии page/context и превратился в unhandledRejection.
+- [x] Перехват `js/game.js` переведён на детерминированный локальный исходник из рабочей копии тестового сервера; route callback теперь сразу отдаёт модифицированный ответ без upstream `route.fetch()`.
+- [ ] Повторить Browser E2E и проверить итоговый pixel-diff; успех визуальной проверки пока не подтверждён.
+- [x] GitHub Pages #1302 на HEAD `139defdb` — success (по сообщению пользователя); это отдельный статус публикации, не результат pixel-diff.
