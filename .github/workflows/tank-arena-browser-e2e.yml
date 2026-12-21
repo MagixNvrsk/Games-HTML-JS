@@ -17,7 +17,7 @@ on:
       - "tank-arena/editor.html"
       - "tank-arena/js/**"
       - "tank-arena/vendor/tank-arena-gltf-importer.js"
-      - "tank-arena/tests/browser-editor.e2e.test.js"
+      - "tank-arena/e2e/browser-editor.e2e.test.js"
       - ".github/workflows/tank-arena-browser-e2e.yml"
   workflow_dispatch:
 
@@ -44,4 +44,4 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run real-browser editor workflow
         working-directory: tank-arena
-        run: node --test tests/browser-editor.e2e.test.js
+        run: node --test e2e/browser-editor.e2e.test.js
