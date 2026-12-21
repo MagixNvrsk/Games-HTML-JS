@@ -487,4 +487,4 @@ A native Android WebView shell is available under [android/](android/README.md).
 
 ### Android WebView / Android TV player
 
-A native Java wrapper now packages the browser runtime and local TAM1 assets into an offline APK. It uses AndroidX WebViewAssetLoader, landscape immersive mode, hardware-accelerated WebView and native key mapping for common TV remotes. Android APK build #10 succeeded; see [Android build and TV setup](android/README.md). The emulator instrumentation smoke test is being added; physical Android TV validation is still required.
+A native Java wrapper now packages the browser runtime and local TAM1 assets into an offline APK. It uses AndroidX WebViewAssetLoader, landscape immersive mode, hardware-accelerated WebView and native key mapping for common TV remotes. Android APK build #10 succeeded; see [Android build and TV setup](android/README.md). The emulator instrumentation smoke test is now wired into Android CI; its first successful run is still pending. Physical Android TV validation is also required.
