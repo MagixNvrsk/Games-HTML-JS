@@ -1455,3 +1455,11 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Changed the E2E capture to use Playwright's screenshot of the displayed `#world` canvas, then decode that PNG in-page and downsample it for the same pixel-diff threshold. This observes the compositor output instead of relying on a non-preserved WebGL back buffer.
 - Runtime code is intentionally unchanged: `renderCustomModel()` appends schema v2 vertices to `props.a`; the WebGL renderer submits the corresponding mesh batches. Next run must determine whether the model changes displayed pixels. If it still reports zero, instrument custom-model batch submission and verify camera framing/placement before changing renderer code.
 - Pixel-diff remains pending until a fresh Browser E2E succeeds. GitHub Pages #1308 on HEAD `43b9ad8f` — success as reported by the user; deployment is separate from visual verification.
+
+
+## Browser E2E visible geometry confirmed; transform coverage — 21.12.2026
+- Browser E2E #19 (run `50876061570`, HEAD `e616b927`) — SUCCESS, 1/1 passed. Paired screenshots of the displayed WebGL canvas produced `changedPixels >= 3`; the imported GLB geometry demonstrably changes visible runtime pixels.
+- This confirms the #18 zero-diff was a capture artifact: reading the WebGL canvas through JS `drawImage()` after presentation was unreliable because the renderer uses `preserveDrawingBuffer:false`. Playwright's element screenshot captures the compositor output correctly.
+- GitHub Pages #1311 on HEAD `d95941dd` — SUCCESS as reported by the user.
+- Next test increment: the installed package fixture now applies non-default placement transforms together (`scale=5`, `height=5`, `rotation=37°`, `elevation=0.4`) before runtime startup. The existing screenshot comparison must continue to pass with these transforms, exercising transformed vertex positions and placement in the actual renderer rather than only the default orientation.
+- Do not infer full GLB compatibility from this synthetic fixture: multi-mesh, non-uniform geometry, complex normals/materials, and real-world Blender assets still need dedicated coverage.
