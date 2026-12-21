@@ -1498,3 +1498,8 @@ GitHub Pages run 50060832252 — success.
 - Android WebView build #29 (run `50884069417`, HEAD `d0ff42ed`): APK build, APK content verification and artifact upload succeeded. API 35 emulator booted and ran the instrumentation test, but the test timed out waiting for the pause overlay after the second native Start key (`paused:false`). Emulator console startup warning was non-fatal because boot completed.
 - Regression #649 (run `50884069355`) and GitHub Pages #1405 on `d0ff42ed` — success as reported by the user.
 - Hardened the native key path by removing the extra `WebView.post` queue hop before `evaluateJavascript`. Instrumentation now independently records the `KeyP` event in page JS and asserts its key value before checking pause behavior. The next Android emulator run must validate both assertions; do not mark the emulator smoke test complete yet.
+
+
+## Android WebView pause-state diagnosis — 21.12.2026
+- Android WebView build #32 (run `50887163443`, HEAD `9c0b9d72`): APK assembly, runtime verification and artifact upload succeeded; emulator test failed at the pause-overlay assertion. The event probe proves native Start arrives in page JS as `KeyP`; regression #652 and Pages #1410 passed on this HEAD.
+- Updated instrumentation to verify the first Start leaves the game in active `run` state with the overlay hidden, and to record `state`, `started` and overlay visibility when the second Start event is handled. This targets the actual remaining uncertainty (focus/visibility pause versus pause-state transition). Emulator test remains open pending a passing run.
