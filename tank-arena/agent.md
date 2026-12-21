@@ -1385,3 +1385,9 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Добавлены `tests/model-export.test.js` и `tests/model-pipeline.test.js`; последняя проходит полный логический путь export → encode → fetch → decode → runtime resolve.
 - Regression workflow #595 (`50367988397`, HEAD `051394be46cde3d27456122076f856b94c2db1aa`) успешно: 264/264 tests, local importer build, generated bundle syntax check и GLTFLoader smoke test passed.
 - Следующий незакрытый пункт — реальный браузерный тест с файлом GLB и фактическим размещением `.tam` в `assets/models/`; CI не заменяет проверку браузера или Android WebView.
+
+## TAM1 installed-package integration — 21.12.2026
+- Добавлен `tests/model-installation.integration.test.js`: генерируется минимальный GLB 2.0, который импортируется локальным Three.js GLTFLoader и валидируется как schema v2.
+- Далее тест выполняет TAM1 export, раскладывает сгенерированные level JS, registry и `.tam` во временную структуру статического сайта и проверяет их выдачу через локальный HTTP-сервер по project-site-подпутю `/tank-arena/`.
+- Runtime `model-assets.js` загружает настоящий ответ HTTP, декодирует TAM1 и восстанавливает модель в `customModels`; тест проверяет геометрию и transform-поля размещения.
+- Автоматический тест установки и same-origin загрузки добавлен; он не является ручной проверкой UI редактора, визуальной проверки WebGL/software fallback или физического Android WebView/TV.
