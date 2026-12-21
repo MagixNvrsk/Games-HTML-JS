@@ -1461,3 +1461,7 @@ GitHub Pages run 50060832252 — success.
 - [ ] Проверить Android WebView/TV: загрузку TAM1, renderer fallback, производительность, AABB collision, масштабирование и управление.
 
 - Fixture hardening: multi-mesh GLB bufferViews теперь корректно выровнены по 4 байта. Browser E2E также проверяет имена обоих meshes после TAM1 resolve и baked node translation второго mesh. Первые запуски могут относиться к промежуточным revisions; ориентироваться на E2E для последнего commit.
+
+- [x] Browser E2E #21 (run `50878905528`, промежуточный fixture commit `0c038a4c`) — **SUCCESS**, 1/1 passed: GLB с двумя meshes проходит editor import → TAM1 package → runtime resolve; binary header содержит 2 meshes / 6 vertices, screenshot pixel-diff подтверждает видимый вклад модели.
+- [x] Regression #599 (run `50878962057`): gameplay-regression и build-local-importer — success; adapter regression выполнен.
+- [ ] Дождаться усиленного Browser E2E #23: проверка runtime mesh names `Hull`/`Turret` и baked translation второго node.
