@@ -2853,8 +2853,9 @@ function updateMotor(){
 }
 /* Состояние матча. */
 let state="menu",started=false,mode=2,remaining=ROUND,scores=[0,0],me,tanks=[],shots=[],particles=[],selectedTankClass="medium";
+let lastNativeKeyTrace=null;
 /* Read-only state bridge for native WebView smoke tests and support diagnostics. */
-Object.defineProperty(window,"__TANK_ARENA_DEBUG_STATE",{configurable:false,enumerable:false,get(){return {state,started,overlayHidden:!!$("overlay").hidden,mode}}});
+Object.defineProperty(window,"__TANK_ARENA_DEBUG_STATE",{configurable:false,enumerable:false,get(){return {state,started,overlayHidden:!!$("overlay").hidden,mode,lastNativeKeyTrace}}});
 let worldTime=0,realTime=0,look=0,shake=0,hurt=0,hurtAngle=0,hitMarker=0,killMarker=0,flash=0,shadowDirty=true;
 let mobile=matchMedia("(pointer:coarse)").matches;
 let playerContexts=[],primaryPlayerContext=null;
@@ -4660,15 +4661,25 @@ document.addEventListener("pointerlockchange",()=>{
 });
 document.addEventListener("pointerlockerror",()=>{locked=false;syncUI()});
 window.addEventListener("keydown",e=>{
+  const traceKey=e.code==="KeyP"||e.code==="Escape";
+  const trace={code:e.code,key:e.key,repeat:e.repeat,stateAtEntry:state,defaultPreventedAtEntry:e.defaultPrevented,
+    ctrlKey:e.ctrlKey,metaKey:e.metaKey,altKey:e.altKey,editorPreview,branch:"entry"};
+  if(traceKey)lastNativeKeyTrace=trace;
+
   if(editorPreview){const k=e.code,step=(e.shiftKey?2:1)*editorCamera.speed;let used=true;const fx=sin(editorCamera.yaw),fz=-cos(editorCamera.yaw),rx=cos(editorCamera.yaw),rz=sin(editorCamera.yaw);if(k==="KeyW"){editorCamera.x+=fx*step;editorCamera.z+=fz*step}else if(k==="KeyS"){editorCamera.x-=fx*step;editorCamera.z-=fz*step}else if(k==="KeyA"){editorCamera.x-=rx*step;editorCamera.z-=rz*step}else if(k==="KeyD"){editorCamera.x+=rx*step;editorCamera.z+=rz*step}else if(k==="KeyQ")editorCamera.y=Math.max(2,editorCamera.y-step);else if(k==="KeyE")editorCamera.y=Math.min(HALF*1.8,editorCamera.y+step);else if(k==="ArrowLeft")editorCamera.yaw-=.075;else if(k==="ArrowRight")editorCamera.yaw+=.075;else if(k==="ArrowUp")editorCamera.pitch=clamp(editorCamera.pitch+.045,-1.35,.35);else if(k==="ArrowDown")editorCamera.pitch=clamp(editorCamera.pitch-.045,-1.35,.35);else used=false;if(used){e.preventDefault();e.stopImmediatePropagation()}return}
-  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.ctrlKey||e.metaKey||e.altKey){if(traceKey){trace.branch="modifier-return";trace.stateAtExit=state;lastNativeKeyTrace={...trace}}return}
   const k=e.code;
   if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyW","KeyS","KeyA","KeyD","KeyC","KeyH","KeyM","KeyP","KeyV","Digit1","Digit2","Digit3","Enter"].includes(k))e.preventDefault();
+  if(e.repeat){if(traceKey){trace.branch="repeat-return";trace.stateAtExit=state;lastNativeKeyTrace={...trace}}}
   if(!e.repeat){
     if(k==="Escape"||k==="KeyP"){
+      trace.branch=state==="run"?"show-pause":(["pause","map","help"].includes(state)?"close-panel":(k==="KeyP"&&(state==="menu"||state==="end")?"start-match":"no-state-action"));
+      trace.stateBeforeAction=state;
       if(state==="run")showPanel("pause");
       else if(["pause","map","help"].includes(state))closePanel();
       else if(k==="KeyP"&&(state==="menu"||state==="end"))startMatch();
+      trace.stateAfterAction=state;trace.overlayHiddenAfterAction=!!$("overlay").hidden;
+      lastNativeKeyTrace={...trace};
       return
     }
     // Android TV/keyboard fallback: D-pad key events remain usable without Browser Gamepad API on Android TV remotes and gamepads. Arrows provide a fallback for Android TV remotes whose D-pad
