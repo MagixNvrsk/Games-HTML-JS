@@ -1367,3 +1367,4 @@ GitHub Pages run 50060832252 — success.
 - [x] Проверяет runtime resolver, число вершин и сохранение координат/scale/rotation после декодирования.
 - [ ] Ручной тест реального GLB через интерфейс редактора, скачивания браузером и установки в опубликованный GitHub Pages всё ещё нужен.
 - [ ] Визуально проверить WebGL/software fallback, AABB collider и производительность на Android WebView/TV.
+- [x] Regression workflow #608 / run `50868133181`: `gameplay-regression` — 265/265 tests, including installed GLB → TAM1 → static HTTP → registered runtime integration; `build-local-importer`, generated bundle syntax check and GLTFLoader smoke test — success.
