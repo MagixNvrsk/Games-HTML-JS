@@ -1392,3 +1392,8 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Runtime `model-assets.js` загружает настоящий ответ HTTP, декодирует TAM1 и восстанавливает модель в `customModels`; тест проверяет геометрию и transform-поля размещения.
 - Автоматический тест установки и same-origin загрузки добавлен; он не является ручной проверкой UI редактора, визуальной проверки WebGL/software fallback или физического Android WebView/TV.
 - Regression workflow #596 (`50868133181`) completed successfully: 265/265 tests, including `installed GLB → TAM1 package → static same-origin HTTP → registered runtime level`; local importer build, generated bundle syntax check and GLTFLoader smoke test also passed.
+
+## Browser editor E2E
+- Добавлен `tests/browser-editor.e2e.test.js` и workflow `.github/workflows/tank-arena-browser-e2e.yml`.
+- Playwright Chromium запускает сам `editor.html` через локальный HTTP сервер, загружает минимальный GLB через file input, проверяет импорт Three.js, размещает модель на canvas и экспортирует пакет через UI.
+- Проверяются четыре скачиваемых файла, TAM1 signature, level references и installation instructions. Это реальный браузерный UI-тест, но не ручной визуальный тест опубликованного GitHub Pages и не проверка Android WebView.
