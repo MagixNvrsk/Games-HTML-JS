@@ -1478,3 +1478,12 @@ GitHub Pages run 50060832252 — success.
 - [ ] Провести Android emulator smoke test (локальные ресурсы, WebView startup, WebGL render loop, TAM1 fetch/resolve, back/resume).
 - [ ] Провести физическое Android TV тестирование на целевом устройстве: WebView provider/GPU, FPS, remote/controller mapping, audio, sleep/resume. CI APK build не равен device validation.
 - [ ] Проверить пользовательскую Blender-модель после появления доступного файла; текущие multi-mesh fixtures остаются синтетическими.
+
+
+## Android WebView / TV — build milestone
+- [x] Native Android APK assembles successfully in CI; APK contains local `index.html`, game JS, TAM1 resolver and level registry. Android WebView build #10 (run `50881747668`) success; artifact `tank-arena-android-debug`, 1,269,963 bytes.
+- [x] Browser TV-input E2E #34 (run `50881747752`) success; gameplay regression #615 (run `50881609593`) success.
+- [x] Add Android instrumentation smoke test for appassets origin, game bootstrap, drawable canvas context and native D-pad/Start/B key bridge.
+- [ ] Run `connectedDebugAndroidTest` on Android emulator and fix any WebView/runtime failures.
+- [ ] Physical Android TV test: real remote and gamepad mapping, GPU/WebGL support, FPS/thermal load, audio, app resume and screen sleep.
+- [ ] Test real Blender-exported GLB when an asset can be shared through GitHub.
