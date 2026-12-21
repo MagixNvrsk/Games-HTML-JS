@@ -39,3 +39,8 @@ A standard Bluetooth/USB gamepad may additionally be exposed by the WebView Game
 ## Current validation boundary
 
 The Android CI workflow compiles the APK and verifies required offline assets are packaged. This does not prove WebGL works on every TV chipset or WebView provider. Physical Android TV testing remains required for GPU compatibility, frame rate, controller key layouts, sleep/resume and audio behavior.
+
+
+## Emulator smoke test
+
+The Android CI workflow also runs `app:connectedDebugAndroidTest` on an API 35 Google APIs emulator. `OfflineWebViewSmokeTest` verifies that the appassets origin serves the game, bootstrap initializes, the world canvas has WebGL or software rendering, and D-pad / Start / B keys navigate, start, pause and resume. This is a software-emulator smoke test, not physical Android TV validation.
