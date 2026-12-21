@@ -1503,3 +1503,11 @@ GitHub Pages run 50060832252 — success.
 ## Android WebView pause-state diagnosis — 21.12.2026
 - Android WebView build #32 (run `50887163443`, HEAD `9c0b9d72`): APK assembly, runtime verification and artifact upload succeeded; emulator test failed at the pause-overlay assertion. The event probe proves native Start arrives in page JS as `KeyP`; regression #652 and Pages #1410 passed on this HEAD.
 - Updated instrumentation to verify the first Start leaves the game in active `run` state with the overlay hidden, and to record `state`, `started` and overlay visibility when the second Start event is handled. This targets the actual remaining uncertainty (focus/visibility pause versus pause-state transition). Emulator test remains open pending a passing run.
+
+
+## Android WebView Start-key diagnostics — 21.12.2026
+- Android WebView build #33 attempt 2 (run `50890153050`, HEAD `263d226b`): APK build, runtime verification, artifact upload and KVM setup succeeded; emulator smoke test still failed waiting for the pause overlay. Last DOM state: `started=true`, `overlayHidden=true`; reported `gameState=unavailable`.
+- Corrected a false diagnostic limitation: `game.js` is wrapped in an IIFE, so its closure-local `state` cannot be read by top-level `evaluateJavascript` using `typeof state`. Added read-only `window.__TANK_ARENA_DEBUG_STATE` getter to expose internal state safely to the instrumentation test.
+- Smoke test now asserts internal `state === "run"` after the first Start and captures the actual internal state, event code/key, repeat and defaultPrevented after the second Start reaches the page. This distinguishes a failure to enter run state from a KeyP handler/state-transition failure.
+- Commits: `e5731c4c`, `58df45d6`, `93239028`. Regression and Android emulator results for these diagnostic changes are pending.
+- [ ] Re-run Android WebView emulator smoke test; inspect first-Start state and second-KeyP post-handler state before changing gameplay input logic.
