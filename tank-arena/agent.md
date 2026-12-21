@@ -1471,3 +1471,5 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Добавлен adapter regression в `tests/model-pipeline.test.js`: несколько именованных meshes, применение matrixWorld translation, объединённые bounds и ограничение vertex budget.
 - Код multi-mesh E2E и adapter regression отправлен в ветку; CI должен подтвердить импорт, TAM1 round-trip и визуальный вклад. До успешного запуска multi-mesh поддержку нельзя считать полностью проверенной.
 - Blender GLB и физические Android WebView/TV проверки остаются открытыми; синтетический fixture не заменяет реальный пользовательский asset/device.
+
+- Multi-mesh fixture hardening: оба бинарных bufferView набора выровнены по 4-байтовой границе GLB; Browser E2E дополнительно ожидает оба runtime mesh name (`Hull`, `Turret`) и проверяет, что translation второго node `x=1.5` baked в вершины. Это уточнение отправлено отдельными commits после первого запуска #21; проверять нужно самый свежий E2E run, а не считать старый запуск окончательным.
