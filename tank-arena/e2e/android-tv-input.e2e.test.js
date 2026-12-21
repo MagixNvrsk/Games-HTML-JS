@@ -28,7 +28,7 @@ test("TV-style arrow and confirm keys navigate the menu and pause gameplay",asyn
   assert.equal(focus.id,focus.active,"focused TV control must receive DOM focus");
   await page.keyboard.press("Enter");
   await page.waitForFunction(()=>document.querySelector(".pad-focus")?.getAttribute("aria-pressed")==="true");
-  await page.keyboard.press("KeyP");
+  await page.keyboard.press("p");
   await page.waitForFunction(()=>!document.getElementById("overlay").hidden);
   await page.keyboard.press("Escape");
   await page.waitForFunction(()=>document.getElementById("overlay").hidden);
