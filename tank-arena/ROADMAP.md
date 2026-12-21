@@ -1549,3 +1549,9 @@ GitHub Pages run 50060832252 — success.
 - [x] Synchronize the standalone inline runtime with current `js/game.js` (commit `4630ce0d`); embedded JS matches after trimming, and inline CSS already matches `css/game.css` exactly.
 - [ ] Confirm Regression workflow passes the exact production CSS/JavaScript parity test.
 - [ ] Confirm Android build compiles the instrumentation test, produces the APK, and reaches the API 35 emulator. Inspect the in-handler trace for the third Start after Back before changing production pause/input logic.
+
+
+
+### Android WebView keyReceived trace payload — 22.12.2026
+- [x] Add `handlerTrace` to the immediate `keyReceived` wait expression, alongside event identity, post-handler state and overlay visibility (commit `7e85a4b8`). The existing event listener already captured this field; the assertion payload previously omitted it.
+- [ ] Re-run Android API 35 emulator smoke test and inspect `stateAtEntry`, chosen branch, `stateAfterAction` and `overlayHiddenAfterAction` before considering any production input change.
