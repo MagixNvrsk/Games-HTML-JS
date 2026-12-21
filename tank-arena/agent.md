@@ -1487,3 +1487,11 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Добавлен Playwright browser regression `e2e/android-tv-input.e2e.test.js`: стрелка перемещает focus, Enter активирует элемент, P открывает паузу, Escape закрывает.
 - Добавлен Android Gradle build workflow `.github/workflows/tank-arena-android.yml`: verify offline assets, assembleDebug, inspect APK entries and upload APK artifact. Build/device validation пока pending; наличие исходников приложения не означает подтверждённую Android сборку или работу WebGL на реальном TV.
 - Regression #600 на промежуточном commit `4ba0c27e` выявил, что standalone bundle не был синхронизирован с изменённым `game.js`. Обновлён `standalone.html` с production CSS/JS; повторный regression обязателен.
+
+
+## Android APK build and emulator validation — 21.12.2026
+- Android WebView build #9 (run `50881609243`) and #10 (run `50881747668`) — **SUCCESS**. Gradle verified required offline runtime assets, assembled `app-debug.apk`, verified APK entries (`assets/index.html`, `js/game.js`, `js/model-assets.js`, `levels/registry.js`) and uploaded artifact `tank-arena-android-debug`. #10 artifact: 1,269,963 bytes; SHA-256 `ae637661f7ae1fa57e5a05bed3c1ec041d8274f2ffe1afc7d1fc6af15405ba13`.
+- Browser E2E #34 (run `50881747752`) — **SUCCESS**; TV-style keyboard navigation, Enter activation, start/pause/resume key path passes in Chromium. Gameplay regression #615 (run `50881609593`) — **SUCCESS**, including standalone sync and Android static configuration tests.
+- The first Android build failure was only the missing generated `BuildConfig`; fixed by enabling `buildFeatures.buildConfig`. The old SDK setup action also tried to install the removed `tools` package; replaced with the runner's preinstalled cmdline-tools + explicit SDK components.
+- Added instrumentation test `OfflineWebViewSmokeTest` and emulator workflow step. It checks local `appassets.androidplatform.net` origin, game bootstrap, canvas/WebGL-or-software context, D-pad focus, Start/pause and B/resume. This emulator test has not yet run successfully; do not treat APK compilation as proof of Android runtime correctness.
+- Physical Android TV / remote / GPU / FPS / audio / sleep-resume testing remains outstanding.
