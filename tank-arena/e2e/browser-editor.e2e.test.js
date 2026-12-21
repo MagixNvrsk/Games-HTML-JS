@@ -113,7 +113,8 @@ test("browser editor imports GLB, places it and exports installable TAM1 package
 
      // Capture the same deterministic level with its custom model enabled and disabled.
      // The difference must come from the imported triangle, not merely from the render loop.
-     await installedPage.locator('[data-mode="0"]').click();
+     await installedPage.locator('[data-mode="0"]').evaluate(button=>button.click());
+     await installedPage.waitForFunction(()=>document.querySelector('[data-mode="0"]')?.getAttribute("aria-pressed")==="true");
      const captureFrame=async page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
       const source=document.getElementById("world"),copy=document.createElement("canvas");
       copy.width=120;copy.height=80;
@@ -151,7 +152,8 @@ test("browser editor imports GLB, places it and exports installable TAM1 package
       await noModelPage.waitForFunction(()=>window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS["browser-glb-e2e"]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model.vertexCount===3,null,{timeout:15000});
       await noModelPage.locator("#levelPick").selectOption("browser-glb-e2e");
       await noModelPage.locator("#start").click();
-      await noModelPage.locator('[data-mode="0"]').click();
+      await noModelPage.locator('[data-mode="0"]').evaluate(button=>button.click());
+      await noModelPage.waitForFunction(()=>document.querySelector('[data-mode="0"]')?.getAttribute("aria-pressed")==="true");
       await noModelPage.waitForFunction(()=>window.__taRenderProbe&&(window.__taRenderProbe.webglDrawCalls>0||window.__taRenderProbe.softwareFrames>0),null,{timeout:15000});
       const withoutModel=await captureFrame(noModelPage);
       assert.equal(withoutModel.width,withModel.width,"comparison frames must have matching widths");
