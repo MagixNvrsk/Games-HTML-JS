@@ -1558,3 +1558,8 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Regression #661/#662 failed because `standalone.html` embedded an older game runtime. Replaced its third inline script with the trimmed current `js/game.js` in commit `4630ce0d`; verified the embedded script matches the source exactly after trimming.
 - Verified the inline standalone CSS still matches `css/game.css` byte-for-byte.
 - Next: wait for Regression and Android workflows on the updated branch. Android must reach API 35 emulator to capture the in-handler trace for the third Start after Back; do not mark pause behavior fixed until that test passes.
+
+## Android Start-key trace diagnostics
+
+- The Android WebView smoke test must include `handlerTrace` from the captured `KeyP` event in the `keyReceived` assertion payload, not only in the later third-Start diagnostic. This exposes the actual in-handler branch and before/after state when the pause transition fails.
+- Do not change production pause/input behavior until this trace identifies the branch responsible for the failed transition.
