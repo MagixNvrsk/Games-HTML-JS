@@ -1459,3 +1459,5 @@ GitHub Pages run 50060832252 — success.
 - [ ] Дождаться Browser E2E для multi-mesh fixture; только после успеха отметить multi-mesh import/export/render как проверенный.
 - [ ] Проверить Blender-exported GLB, материалы/цвета и реальную сложную геометрию; текущий fixture пока только синтетический.
 - [ ] Проверить Android WebView/TV: загрузку TAM1, renderer fallback, производительность, AABB collision, масштабирование и управление.
+
+- Fixture hardening: multi-mesh GLB bufferViews теперь корректно выровнены по 4 байта. Browser E2E также проверяет имена обоих meshes после TAM1 resolve и baked node translation второго mesh. Первые запуски могут относиться к промежуточным revisions; ориентироваться на E2E для последнего commit.
