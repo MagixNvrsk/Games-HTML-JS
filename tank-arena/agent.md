@@ -1432,3 +1432,10 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Browser E2E #15 (run `50874025264`, HEAD `515c2400`) confirmed the installed TAM1 model resolves (`vertexCount === 3`) and passed through runtime startup/render-loop checks, then failed when Playwright attempted a physical pointer click on `[data-mode="0"]`: the full-screen `#world` canvas intercepted pointer events. This failure is in test camera setup; it does not indicate a model-loading failure.
 - Updated the pixel-diff test in commit `7bf7e8ca` to invoke the existing camera button's DOM click handler directly and wait for `aria-pressed="true"` before capturing each frame. This preserves the actual application camera-change handler while avoiding unrelated pointer hit-testing in the automated fixture.
 - The pixel-diff result is still pending. If this reveals that the camera controls are genuinely inaccessible to users, fix the UI stacking/hit-testing separately rather than treating a synthetic click as proof of pointer accessibility.
+
+
+## Browser E2E route teardown fix — 21.12.2026
+- Browser E2E #16 (run `50874683729`, HEAD `7bf7e8ca`) reached the pixel-diff comparison setup but failed because the no-model page was closed while its route callback was still awaiting `route.fetch()`; Playwright surfaced the aborted fetch as an unhandled rejection during teardown.
+- Replaced the page-bound `route.fetch()` with a deterministic read of the exact local `js/game.js` source and fulfilled the intercepted request from that source after applying the narrowly scoped custom-vertex submission guard. This removes the asynchronous upstream fetch from the route callback and avoids coupling it to page/context lifetime.
+- This is a test-harness lifecycle correction only; it does not modify gameplay/runtime code or prove the pixel-diff assertion. The visual contribution check remains pending until the next Browser E2E run passes.
+- GitHub Pages #1302 on HEAD `139defdb` — success, as reported by the user; deployment success is tracked separately from browser visual verification.
