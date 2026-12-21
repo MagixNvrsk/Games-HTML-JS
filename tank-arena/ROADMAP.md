@@ -1492,3 +1492,9 @@ GitHub Pages run 50060832252 — success.
 - [x] Android APK build + asset verification + artifact upload: Android run #24 (`50882937747`) build stages success; artifact 1,270,207 bytes, SHA-256 `380dc6d0309ec95baf5fc8e5e99e78712bf3e4c88ac468b9b5f3d503762d81f4`.
 - [x] Native key mapping uses standard Arrow key values; Android Back uses Activity callback; WebView overscroll/scrollbars disabled.
 - [ ] Complete API 35 emulator smoke test for appassets bootstrap, canvas/WebGL fallback, D-pad, Start, B and Android Back. Latest run #26 (`50883608350`) includes KVM acceleration and explicit working directory; in progress.
+
+
+## Android WebView Start-key pause failure — 21.12.2026
+- Android WebView build #29 (run `50884069417`, HEAD `d0ff42ed`): APK build, APK content verification and artifact upload succeeded. API 35 emulator booted and ran the instrumentation test, but the test timed out waiting for the pause overlay after the second native Start key (`paused:false`). Emulator console startup warning was non-fatal because boot completed.
+- Regression #649 (run `50884069355`) and GitHub Pages #1405 on `d0ff42ed` — success as reported by the user.
+- Hardened the native key path by removing the extra `WebView.post` queue hop before `evaluateJavascript`. Instrumentation now independently records the `KeyP` event in page JS and asserts its key value before checking pause behavior. The next Android emulator run must validate both assertions; do not mark the emulator smoke test complete yet.
