@@ -73,6 +73,15 @@ public final class OfflineWebViewSmokeTest {
                     keyReceived.optBoolean("eventSeen"));
             assertTrue("native Android Start key must preserve the P key value",
                     "p".equals(keyReceived.optString("key")));
+            assertTrue("native Android Start key must be a non-repeated keydown; diagnostics="
+                            + keyReceived,
+                    !keyReceived.optBoolean("repeat", true));
+            assertTrue("game keydown handler must transition run to pause before later listeners; diagnostics="
+                            + keyReceived,
+                    "pause".equals(keyReceived.optString("stateAfterKey")));
+            assertTrue("pause transition must reveal the overlay in the same keydown; diagnostics="
+                            + keyReceived,
+                    !keyReceived.optBoolean("overlayHiddenAfterKey", true));
             JSONObject paused = waitForState(webView,
                     "({paused:!document.getElementById('overlay').hidden,gameState:window.__TANK_ARENA_DEBUG_STATE?.state||'unavailable',started:window.__TANK_ARENA_DEBUG_STATE?.started===true,overlayHidden:document.getElementById('overlay').hidden})");
             assertTrue("TV Start key must open the pause panel during a match",
