@@ -115,13 +115,19 @@ test("browser editor imports GLB, places it and exports installable TAM1 package
      // The difference must come from the imported triangle, not merely from the render loop.
      await installedPage.locator('[data-mode="0"]').evaluate(button=>button.click());
      await installedPage.waitForFunction(()=>document.querySelector('[data-mode="0"]')?.getAttribute("aria-pressed")==="true");
-     const captureFrame=async page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
-      const source=document.getElementById("world"),copy=document.createElement("canvas");
-      copy.width=120;copy.height=80;
-      const context=copy.getContext("2d",{willReadFrequently:true});
-      context.drawImage(source,0,0,copy.width,copy.height);
-      resolve({width:source.width,height:source.height,pixels:Array.from(context.getImageData(0,0,copy.width,copy.height).data)});
-     })));
+     // Capture the compositor's displayed canvas via Playwright screenshot.
+     // WebGL is created with preserveDrawingBuffer:false, so drawImage(worldCanvas)
+     // from page JS can observe a discarded/cleared back buffer and produce false zero diffs.
+     const captureFrame=async page=>{
+      const png=await page.locator("#world").screenshot({animations:"disabled"});
+      return page.evaluate(async encoded=>{
+       const image=new Image();image.src="data:image/png;base64,"+encoded;await image.decode();
+       const copy=document.createElement("canvas");copy.width=120;copy.height=80;
+       const context=copy.getContext("2d",{willReadFrequently:true});
+       context.drawImage(image,0,0,copy.width,copy.height);
+       return {width:image.naturalWidth,height:image.naturalHeight,pixels:Array.from(context.getImageData(0,0,copy.width,copy.height).data)};
+      },png.toString("base64"));
+     };
      const withModel=await captureFrame(installedPage);
      assert.ok(withModel.width>0&&withModel.height>0,"model frame must be capturable");
 
