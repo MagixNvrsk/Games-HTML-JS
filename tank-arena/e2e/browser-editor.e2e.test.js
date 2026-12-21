@@ -71,6 +71,18 @@ test("browser editor imports GLB, places it and exports installable TAM1 package
     fs.copyFileSync(path.join(temp,tam),path.join(installedSite,"assets","models",tam));
     await new Promise(resolve=>installedServer.listen(0,"127.0.0.1",resolve));
     const installedPage=await browser.newPage({viewport:{width:1440,height:1000}});
+    await installedPage.addInitScript(()=>{
+     const probe=window.__taRenderProbe={webglDrawCalls:0,webglVertices:0,softwareFrames:0};
+     const patch=proto=>{
+      if(!proto||typeof proto.drawArrays!=="function")return;
+      const draw=proto.drawArrays;
+      proto.drawArrays=function(mode,first,count){probe.webglDrawCalls++;probe.webglVertices+=count;return draw.call(this,mode,first,count)};
+     };
+     patch(window.WebGLRenderingContext&&WebGLRenderingContext.prototype);
+     patch(window.WebGL2RenderingContext&&WebGL2RenderingContext.prototype);
+     const put=CanvasRenderingContext2D.prototype.putImageData;
+     CanvasRenderingContext2D.prototype.putImageData=function(...args){probe.softwareFrames++;return put.apply(this,args)};
+    });
     const runtimeErrors=[];installedPage.on("pageerror",e=>runtimeErrors.push(e.message));
     try{
      await installedPage.goto("http://127.0.0.1:"+installedServer.address().port+"/index.html");
@@ -79,9 +91,21 @@ test("browser editor imports GLB, places it and exports installable TAM1 package
      assert.equal(await registeredOption.count(),1,"registered level option must exist in the select");
      await installedPage.locator("#levelPick").selectOption("browser-glb-e2e");
      await installedPage.waitForFunction(()=>localStorage.getItem("ta_selected_level")==="browser-glb-e2e");
+     await installedPage.locator("#start").click();
+     await installedPage.waitForFunction(()=>window.__taRenderProbe&&(window.__taRenderProbe.webglDrawCalls>0||window.__taRenderProbe.softwareFrames>0),null,{timeout:15000});
+     const renderProbe=await installedPage.evaluate(()=>{
+      const canvas=document.getElementById("world");
+      const gl=canvas.getContext("webgl");
+      return {width:canvas.width,height:canvas.height,webgl:!!gl,contextLost:!!(gl&&gl.isContextLost()),probe:window.__taRenderProbe};
+     });
+     assert.ok(renderProbe.width>0&&renderProbe.height>0,"runtime world canvas must have a drawable backing size");
+     assert.ok(renderProbe.probe.webglDrawCalls>0||renderProbe.probe.softwareFrames>0,"runtime must draw frames through WebGL or software renderer");
+     if(renderProbe.webgl)assert.equal(renderProbe.contextLost,false,"WebGL context must remain available after rendering");
      assert.equal(runtimeErrors.length,0,"installed runtime page errors: "+runtimeErrors.join("; "));
      const buildErrors=await installedPage.evaluate(()=>window.TANK_ARENA_EDITOR_BUILD_ERRORS||[]);
      assert.deepEqual(buildErrors,[],"installed custom model build errors");
+     assert.ok(renderProbe.probe.webglVertices>0||renderProbe.probe.softwareFrames>0,"renderer must submit scene geometry");
+    
     }finally{await installedPage.close();await new Promise(resolve=>installedServer.close(resolve))}
    }finally{fs.rmSync(installedSite,{recursive:true,force:true})}
   }finally{fs.rmSync(temp,{recursive:true,force:true})}
