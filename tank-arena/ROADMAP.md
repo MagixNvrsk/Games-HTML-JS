@@ -1432,3 +1432,12 @@ GitHub Pages run 50060832252 — success.
 - [x] Добавлены null-safe проверки `customModels[0]` и `customModels[0].model` в ожиданиях обеих Chromium pages.
 - [ ] Повторить Browser E2E и подтвердить фактический pixel-diff; визуальная проверка остаётся незавершённой.
 - [x] GitHub Pages #1305 на HEAD `bc8ec256` — success (по сообщению пользователя), независимо от E2E.
+
+
+## Browser E2E visible-canvas capture correction — 21.12.2026
+- Browser E2E #18 (run `50875454712`, HEAD `4e594c9c`) failed the visual assertion with `changed pixels: 0`; model resolution, runtime startup and both frame captures completed.
+- Root-cause candidate: JavaScript `drawImage(#world)` was used to copy a WebGL canvas configured with `preserveDrawingBuffer:false`. The default framebuffer is not guaranteed to remain readable after presentation, so the previous capture method could produce false zero differences.
+- [x] E2E capture now takes a Playwright screenshot of the visible `#world` element and decodes/downsamples that screenshot for pixel comparison. This measures displayed compositor output rather than the transient WebGL back buffer.
+- [ ] Run Browser E2E again. If pixel-diff remains zero, add direct diagnostics for custom-model vertex count in `props`, batch creation/submission, camera projection and model screen bounds; do not alter the game renderer until those observations isolate a runtime defect.
+- [ ] Verify camera button pointer hit-testing independently; synthetic DOM click is only test setup, not proof of user accessibility.
+- GitHub Pages #1308 on HEAD `43b9ad8f` — success as reported by the user; this does not mark the visual test complete.
