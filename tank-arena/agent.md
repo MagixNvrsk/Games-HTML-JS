@@ -1418,3 +1418,4 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Для software fallback добавлен тот же render probe и используется тот же путь захвата canvas. Проверка на физическом Android WebView/TV, Blender-модели и реальном устройстве остаётся отдельной.
 
 - Уточнение visual-diff метода (commit `cf1f631b`): сравниваем две загрузки того же level/TAM1 asset; во второй перехватываем только отправку custom vertex payload в `props.a`, сохраняя `customModels`, collider, mapObjects и последовательность генерации декораций. Это устраняет ложные различия от перестройки случайных объектов при удалении модели целиком.
+- Для стабильности pixel-diff теста синтетическая GLB-модель в установленном fixture получает `scale=5` (в пределах валидатора); обе сравниваемые страницы используют один и тот же изменённый level JS. Commit `3c503a59`.
