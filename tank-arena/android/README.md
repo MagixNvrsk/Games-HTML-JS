@@ -15,7 +15,7 @@ gradle :app:assembleDebug
 
 APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-The Gradle sync task copies the runtime entry point, CSS, JavaScript, level registry, level scripts and optional TAM1 model assets into the APK. The GLB editor and its Three.js import bundle are deliberately not packaged in this first player build.
+Cleartext HTTP is disabled in the Android manifest. The Gradle sync task copies the runtime entry point, CSS, JavaScript, level registry, level scripts and optional TAM1 model assets into the APK. The GLB editor and its Three.js import bundle are deliberately not packaged in this first player build.
 
 ## Offline and WebView behavior
 
