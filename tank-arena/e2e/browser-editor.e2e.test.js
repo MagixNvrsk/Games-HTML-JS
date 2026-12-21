@@ -54,7 +54,7 @@ test("browser editor imports GLB, places it and exports installable TAM1 package
    const installedLevelSource=fs.readFileSync(path.join(temp,"browser-glb-e2e.js"),"utf8");
    assert.doesNotThrow(()=>new (require("node:vm").Script)(installedLevelSource), "installed level fixture must remain valid JavaScript");
    fs.writeFileSync(path.join(temp,"browser-glb-e2e.js"),installedLevelSource);
-   fs.writeFileSync(path.join(temp,"browser-glb-e2e.js"),installedLevelSource+"\n;window.TANK_ARENA_LEVELS['browser-glb-e2e'].customModels[0].scale=5;");
+   fs.writeFileSync(path.join(temp,"browser-glb-e2e.js"),installedLevelSource+"\n;Object.assign(window.TANK_ARENA_LEVELS['browser-glb-e2e'].customModels[0],{scale:5,height:5,rotation:37,elevation:0.4});");
    const tam=fs.readdirSync(temp).find(n=>n.endsWith(".tam"));assert.ok(tam);
    const binary=fs.readFileSync(path.join(temp,tam));assert.equal(binary.toString("ascii",0,4),"TAM1");
    assert.match(fs.readFileSync(path.join(temp,"browser-glb-e2e.INSTALL.txt"),"utf8"),/assets\/models/);
