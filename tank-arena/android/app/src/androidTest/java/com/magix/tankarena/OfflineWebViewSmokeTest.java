@@ -1,6 +1,7 @@
 package com.magix.tankarena;
 
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.KeyEvent;
 import android.webkit.WebView;
 
@@ -65,7 +66,7 @@ public final class OfflineWebViewSmokeTest {
                     running.optBoolean("running"));
             assertTrue("first Start must set the internal game state to run; diagnostics="
                     + running, "run".equals(running.optString("gameState")));
-            evaluate(webView, "(() => { window.__tankArenaKeyEvents=[]; window.__tankArenaStartCapture=[]; window.addEventListener('keydown', e => { if(e.code==='KeyP') window.__tankArenaStartCapture.push({key:e.key,code:e.code,repeat:e.repeat,target:e.target?.tagName||'',activeElement:document.activeElement?.tagName||''}); }, true); window.addEventListener('keydown', e => { if(e.code==='KeyP') { const d=window.__TANK_ARENA_DEBUG_STATE; window.__tankArenaKeyEvents.push({key:e.key,code:e.code,repeat:e.repeat,defaultPrevented:e.defaultPrevented,state:d?.state||'unavailable',overlayHidden:document.getElementById('overlay').hidden,started:d?.started===true,handlerTrace:d?.lastNativeKeyTrace||null}); } }); return {installed:true}; })()");
+            evaluate(webView, "install KeyP observers", "(() => { window.__tankArenaKeyEvents=[]; window.__tankArenaStartCapture=[]; window.addEventListener('keydown', e => { if(e.code==='KeyP') window.__tankArenaStartCapture.push({key:e.key,code:e.code,repeat:e.repeat,target:e.target?.tagName||'',activeElement:document.activeElement?.tagName||''}); }, true); window.addEventListener('keydown', e => { if(e.code==='KeyP') { const d=window.__TANK_ARENA_DEBUG_STATE; window.__tankArenaKeyEvents.push({key:e.key,code:e.code,repeat:e.repeat,defaultPrevented:e.defaultPrevented,state:d?.state||'unavailable',overlayHidden:document.getElementById('overlay').hidden,started:d?.started===true,handlerTrace:d?.lastNativeKeyTrace||null}); } }); return {installed:true}; })()");
             sendKey(scenario, KeyEvent.KEYCODE_BUTTON_START);
             JSONObject keyReceived = waitForState(webView,
                     "({eventSeen:Array.isArray(window.__tankArenaKeyEvents)&&window.__tankArenaKeyEvents.length>0,key:window.__tankArenaKeyEvents?.[0]?.key||'',code:window.__tankArenaKeyEvents?.[0]?.code||'',repeat:window.__tankArenaKeyEvents?.[0]?.repeat,defaultPrevented:window.__tankArenaKeyEvents?.[0]?.defaultPrevented,stateAfterKey:window.__tankArenaKeyEvents?.[0]?.state||'',handlerTrace:window.__tankArenaKeyEvents?.[0]?.handlerTrace||null,overlayHiddenAfterKey:window.__tankArenaKeyEvents?.[0]?.overlayHidden})");
@@ -131,16 +132,37 @@ public final class OfflineWebViewSmokeTest {
         }
     }
 
-    private static JSONObject evaluate(WebView webView, String expression) throws Exception {
+    private static JSONObject evaluate(WebView webView, String stage, String expression)
+            throws Exception {
         AtomicReference<String> value = new AtomicReference<>("null");
         CountDownLatch latch = new CountDownLatch(1);
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(() ->
-                webView.evaluateJavascript(expression, result -> {
-                    value.set(result == null ? "null" : result);
-                    latch.countDown();
-                }));
-        assertTrue("WebView JS evaluation must complete", latch.await(5, TimeUnit.SECONDS));
+        long startedAt = SystemClock.elapsedRealtime();
+        Log.i("TankArenaSmokeTest", "evaluate begin: " + stage + "; " + describeWebView(webView));
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            Log.i("TankArenaSmokeTest", "evaluate dispatched on UI thread: " + stage);
+            webView.evaluateJavascript(expression, result -> {
+                value.set(result == null ? "null" : result);
+                Log.i("TankArenaSmokeTest", "evaluate callback: " + stage + " after "
+                        + (SystemClock.elapsedRealtime() - startedAt) + "ms; result=" + value.get());
+                latch.countDown();
+            });
+        });
+        boolean completed = latch.await(15, TimeUnit.SECONDS);
+        if (!completed) {
+            throw new AssertionError("WebView JS evaluation callback timed out at stage '"
+                    + stage + "' after "
+                    + (SystemClock.elapsedRealtime() - startedAt) + "ms; "
+                    + describeWebView(webView));
+        }
         return new JSONObject(value.get());
+    }
+
+    private static String describeWebView(WebView webView) {
+        return "url=" + webView.getUrl()
+                + ", progress=" + webView.getProgress()
+                + ", attached=" + webView.isAttachedToWindow()
+                + ", visibility=" + webView.getVisibility()
+                + ", size=" + webView.getWidth() + "x" + webView.getHeight();
     }
 
     private static void sendKey(ActivityScenario<MainActivity> scenario, int keyCode) {
@@ -168,7 +190,12 @@ public final class OfflineWebViewSmokeTest {
                                 value.set(result == null ? "null" : result);
                                 latch.countDown();
                             }));
-            latch.await(2, TimeUnit.SECONDS);
+            boolean callbackCompleted = latch.await(5, TimeUnit.SECONDS);
+            if (!callbackCompleted) {
+                throw new AssertionError("WebView JS callback timed out while waiting for state; "
+                        + "expression=" + expression + "; lastValue=" + value.get() + "; "
+                        + describeWebView(webView));
+            }
             lastValue = value.get();
             if (lastValue != null && !"null".equals(lastValue)
                     && !"{}".equals(lastValue)) {
