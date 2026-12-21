@@ -8,7 +8,7 @@ on:
       - "tank-arena/editor.html"
       - "tank-arena/js/**"
       - "tank-arena/vendor/tank-arena-gltf-importer.js"
-      - "tank-arena/tests/browser-editor.e2e.test.js"
+      - "tank-arena/e2e/browser-editor.e2e.test.js"
       - ".github/workflows/tank-arena-browser-e2e.yml"
   pull_request:
     branches:
