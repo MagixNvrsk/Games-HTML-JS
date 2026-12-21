@@ -53,6 +53,36 @@ test("browser editor imports GLB, places it and exports installable TAM1 package
    const tam=fs.readdirSync(temp).find(n=>n.endsWith(".tam"));assert.ok(tam);
    const binary=fs.readFileSync(path.join(temp,tam));assert.equal(binary.toString("ascii",0,4),"TAM1");
    assert.match(fs.readFileSync(path.join(temp,"browser-glb-e2e.INSTALL.txt"),"utf8"),/assets\/models/);
+
+   const registryEntry=fs.readFileSync(path.join(temp,"browser-glb-e2e.registry-entry.txt"),"utf8").trim();
+   assert.match(registryEntry,/browser-glb-e2e/);
+   const installedSite=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"tank-arena-installed-site-"));
+   const installedServer=http.createServer((req,res)=>{
+    const pathname=new URL(req.url,"http://localhost").pathname;
+    const file=path.join(installedSite,pathname.replace(/^\\//,""));
+    if(!file.startsWith(installedSite+path.sep)||!fs.existsSync(file)||fs.statSync(file).isDirectory()){res.writeHead(404);res.end();return}
+    res.writeHead(200,{"content-type":file.endsWith(".html")?"text/html":file.endsWith(".js")?"text/javascript":file.endsWith(".css")?"text/css":"application/octet-stream"});fs.createReadStream(file).pipe(res);
+   });
+   try{
+    fs.cpSync(root,installedSite,{recursive:true,filter:src=>!src.split(path.sep).includes("node_modules")&&!src.split(path.sep).includes(".git")});
+    fs.copyFileSync(path.join(temp,"browser-glb-e2e.js"),path.join(installedSite,"levels","browser-glb-e2e.js"));
+    fs.writeFileSync(path.join(installedSite,"levels","registry.js"),"window.TANK_ARENA_LEVEL_FILES = [\\n"+registryEntry+"\\n];\\n");
+    fs.mkdirSync(path.join(installedSite,"assets","models"),{recursive:true});
+    fs.copyFileSync(path.join(temp,tam),path.join(installedSite,"assets","models",tam));
+    await new Promise(resolve=>installedServer.listen(0,"127.0.0.1",resolve));
+    const installedPage=await browser.newPage({viewport:{width:1440,height:1000}});
+    const runtimeErrors=[];installedPage.on("pageerror",e=>runtimeErrors.push(e.message));
+    try{
+     await installedPage.goto("http://127.0.0.1:"+installedServer.address().port+"/index.html");
+     await installedPage.waitForFunction(()=>window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS["browser-glb-e2e"]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model.vertexCount===3,null,{timeout:15000});
+     await installedPage.locator('#levelPick option[value="browser-glb-e2e"]').waitFor({timeout:10000});
+     await installedPage.locator("#levelPick").selectOption("browser-glb-e2e");
+     await installedPage.waitForFunction(()=>localStorage.getItem("ta_selected_level")==="browser-glb-e2e");
+     assert.equal(runtimeErrors.length,0,"installed runtime page errors: "+runtimeErrors.join("; "));
+     const buildErrors=await installedPage.evaluate(()=>window.TANK_ARENA_EDITOR_BUILD_ERRORS||[]);
+     assert.deepEqual(buildErrors,[],"installed custom model build errors");
+    }finally{await installedPage.close();await new Promise(resolve=>installedServer.close(resolve))}
+   }finally{fs.rmSync(installedSite,{recursive:true,force:true})}
   }finally{fs.rmSync(temp,{recursive:true,force:true})}
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
 });
