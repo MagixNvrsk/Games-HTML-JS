@@ -121,8 +121,7 @@ public final class MainActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_RIGHT: return "ArrowRight";
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_BUTTON_A: return "Space";
-            case KeyEvent.KEYCODE_BUTTON_B:
-            case KeyEvent.KEYCODE_BACK: return "Escape";
+            case KeyEvent.KEYCODE_BUTTON_B: return "Escape";
             case KeyEvent.KEYCODE_BUTTON_X: return "KeyV";
             case KeyEvent.KEYCODE_BUTTON_Y: return "KeyC";
             case KeyEvent.KEYCODE_BUTTON_START: return "KeyP";
@@ -137,14 +136,20 @@ public final class MainActivity extends Activity {
         if (event.getAction() != KeyEvent.ACTION_DOWN
                 && event.getAction() != KeyEvent.ACTION_UP) return false;
 
-        String type = event.getAction() == KeyEvent.ACTION_DOWN ? "keydown" : "keyup";
+        dispatchToGame(code, event.getAction() == KeyEvent.ACTION_DOWN,
+                event.getRepeatCount() > 0);
+        return true;
+    }
+
+    private void dispatchToGame(String code, boolean pressed, boolean repeat) {
+        if (webView == null) return;
+        String type = pressed ? "keydown" : "keyup";
         String key = code.startsWith("Arrow") ? code.substring(5)
                 : ("Space".equals(code) ? " " : ("Escape".equals(code) ? "Escape" : code));
         String script = "window.dispatchEvent(new KeyboardEvent('" + type + "',{"
                 + "code:'" + code + "',key:'" + key + "',bubbles:true,cancelable:true,"
-                + "repeat:" + (event.getRepeatCount() > 0) + "}));";
+                + "repeat:" + repeat + "}));";
         webView.post(() -> webView.evaluateJavascript(script, null));
-        return true;
     }
 
     @Override
@@ -162,8 +167,8 @@ public final class MainActivity extends Activity {
             return;
         }
         lastBackAt = now;
-        dispatchGameKey(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK));
-        dispatchGameKey(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK));
+        dispatchToGame("Escape", true, false);
+        dispatchToGame("Escape", false, false);
         Toast.makeText(this, "Нажмите «Назад» ещё раз для выхода", Toast.LENGTH_SHORT).show();
     }
 
