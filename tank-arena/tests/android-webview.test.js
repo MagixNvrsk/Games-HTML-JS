@@ -56,5 +56,6 @@ test("instrumentation smoke test covers offline bootstrap and TV remote lifecycl
  assert.match(source,/sendBack\(scenario\)/);
  assert.match(workflow,/reactivecircus\/android-emulator-runner@v2/);
  assert.match(workflow,/connectedDebugAndroidTest/);
- assert.ok(workflow.includes("cd tank-arena/android && gradle"));
+ assert.ok(workflow.includes("working-directory: tank-arena/android"));
+ assert.match(workflow,/Enable KVM for Android emulator/);
 });
