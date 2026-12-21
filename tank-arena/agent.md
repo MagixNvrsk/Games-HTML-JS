@@ -1394,8 +1394,9 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Regression workflow #596 (`50868133181`) completed successfully: 265/265 tests, including `installed GLB → TAM1 package → static same-origin HTTP → registered runtime level`; local importer build, generated bundle syntax check and GLTFLoader smoke test also passed.
 
 ## Browser editor E2E
-- Добавлен `tests/browser-editor.e2e.test.js` и workflow `.github/workflows/tank-arena-browser-e2e.yml`.
-- Playwright Chromium запускает сам `editor.html` через локальный HTTP сервер, загружает минимальный GLB через file input, проверяет импорт Three.js, размещает модель на canvas и экспортирует пакет через UI.
-- Проверяются четыре скачиваемых файла, TAM1 signature, level references и installation instructions. Это реальный браузерный UI-тест, но не ручной визуальный тест опубликованного GitHub Pages и не проверка Android WebView.
-- Regression run #598 (`50871141121`) passed **265/265** gameplay/unit tests; runtime syntax check passed. The importer build job was queued at the last status check.
-- Browser E2E workflow #5 (`50871196815`) uses `ubuntu-24.04`; Chromium installation is still in progress. The first workflow attempt exposed runner-version and test-glob configuration issues; runner is now pinned and Playwright test is isolated under `tank-arena/e2e/`. Do not mark browser E2E passed until the job completes.
+- Playwright-тест расположен в `tank-arena/e2e/browser-editor.e2e.test.js`; запускать из `tank-arena/` командой `node --test e2e/browser-editor.e2e.test.js`. Не переносить его в `tests/`: основной regression workflow намеренно запускает только `tests/*.test.js`, без зависимости от Playwright.
+- Тест открывает `editor.html` в Chromium через локальный HTTP сервер, загружает минимальный GLB через настоящий file input, проверяет импорт локальным Three.js, размещает модель и экспортирует пакет через UI.
+- Проверяются четыре скачиваемых файла, TAM1 signature, level references и installation instructions. Это браузерный UI-тест, но не ручной визуальный тест опубликованного GitHub Pages и не проверка Android WebView.
+- Regression #598 (run `50871141121`): **265/265** тестов passed; GitHub Pages #1266 на HEAD `43de48a7` — success.
+- Browser E2E #5 (run `50871196815`) завершился failure не из-за приложения или Chromium: workflow вызывал несуществующий `tests/browser-editor.e2e.test.js`, тогда как файл находится в `e2e/`. Исправлено в workflow commit `4fcd0359`: push и pull_request path filters теперь указывают `tank-arena/e2e/browser-editor.e2e.test.js`, команда запуска — `node --test e2e/browser-editor.e2e.test.js`.
+- Ожидать новый запуск E2E на commit `4fcd0359`; до его успешного завершения браузерный сценарий не считать пройденным.
