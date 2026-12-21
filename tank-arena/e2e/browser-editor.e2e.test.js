@@ -7,18 +7,18 @@ const http=require("node:http");
 
 function multiMeshGlb(){
  const positions=[0,0,0,1,0,0,0,1,0],normals=[0,0,1,0,0,1,0,0,1],indices=[0,1,2];
- const chunks=[Buffer.alloc(36),Buffer.alloc(36),Buffer.alloc(6),Buffer.alloc(36),Buffer.alloc(36),Buffer.alloc(6)];
+ const chunks=[Buffer.alloc(80),Buffer.alloc(80)];
  positions.forEach((v,i)=>chunks[0].writeFloatLE(v,i*4));
- normals.forEach((v,i)=>chunks[1].writeFloatLE(v,i*4));
- indices.forEach((v,i)=>chunks[2].writeUInt16LE(v,i*2));
- positions.forEach((v,i)=>chunks[3].writeFloatLE(v,i*4));
- normals.forEach((v,i)=>chunks[4].writeFloatLE(v,i*4));
- indices.forEach((v,i)=>chunks[5].writeUInt16LE(v,i*2));
+ normals.forEach((v,i)=>chunks[0].writeFloatLE(v,36+i*4));
+ indices.forEach((v,i)=>chunks[0].writeUInt16LE(v,72+i*2));
+ positions.forEach((v,i)=>chunks[1].writeFloatLE(v,i*4));
+ normals.forEach((v,i)=>chunks[1].writeFloatLE(v,36+i*4));
+ indices.forEach((v,i)=>chunks[1].writeUInt16LE(v,72+i*2));
  const bin=Buffer.concat(chunks),json={asset:{version:"2.0"},scene:0,scenes:[{nodes:[0,1]}],
   nodes:[{name:"Hull",mesh:0},{name:"Turret",mesh:1,translation:[1.5,0,0]}],
   meshes:[{primitives:[{attributes:{POSITION:0,NORMAL:1},indices:2}]},{primitives:[{attributes:{POSITION:3,NORMAL:4},indices:5}]}],
   buffers:[{byteLength:bin.length}],
-  bufferViews:[{buffer:0,byteOffset:0,byteLength:36},{buffer:0,byteOffset:36,byteLength:36},{buffer:0,byteOffset:72,byteLength:6},{buffer:0,byteOffset:78,byteLength:36},{buffer:0,byteOffset:114,byteLength:36},{buffer:0,byteOffset:150,byteLength:6}],
+  bufferViews:[{buffer:0,byteOffset:0,byteLength:36},{buffer:0,byteOffset:36,byteLength:36},{buffer:0,byteOffset:72,byteLength:6},{buffer:0,byteOffset:80,byteLength:36},{buffer:0,byteOffset:116,byteLength:36},{buffer:0,byteOffset:152,byteLength:6}],
   accessors:[{bufferView:0,componentType:5126,count:3,type:"VEC3",min:[0,0,0],max:[1,1,0]},{bufferView:1,componentType:5126,count:3,type:"VEC3"},{bufferView:2,componentType:5123,count:3,type:"SCALAR"},{bufferView:3,componentType:5126,count:3,type:"VEC3",min:[0,0,0],max:[1,1,0]},{bufferView:4,componentType:5126,count:3,type:"VEC3"},{bufferView:5,componentType:5123,count:3,type:"SCALAR"}]};
  const raw=Buffer.from(JSON.stringify(json)),jl=(raw.length+3)&~3,bl=(bin.length+3)&~3,total=12+8+jl+8+bl,b=Buffer.alloc(total);
  b.writeUInt32LE(0x46546c67,0);b.writeUInt32LE(2,4);b.writeUInt32LE(total,8);b.writeUInt32LE(jl,12);b.writeUInt32LE(0x4e4f534a,16);raw.copy(b,20);b.fill(0x20,20+raw.length,20+jl);
