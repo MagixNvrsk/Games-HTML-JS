@@ -59,7 +59,7 @@ public final class OfflineWebViewSmokeTest {
             sendKey(scenario, KeyEvent.KEYCODE_BUTTON_START);
             waitForState(webView,
                     "({running:!document.getElementById('combatInfo').hidden})");
-            evaluate(webView, "(() => { window.__tankArenaKeyEvents=[]; window.addEventListener('keydown', e => { if(e.code==='KeyP') window.__tankArenaKeyEvents.push(e.key); }); return true; })()");
+            evaluate(webView, "(() => { window.__tankArenaKeyEvents=[]; window.addEventListener('keydown', e => { if(e.code==='KeyP') window.__tankArenaKeyEvents.push(e.key); }); return {installed:true}; })()");
             sendKey(scenario, KeyEvent.KEYCODE_BUTTON_START);
             JSONObject keyReceived = waitForState(webView,
                     "({eventSeen:Array.isArray(window.__tankArenaKeyEvents)&&window.__tankArenaKeyEvents.length>0,key:window.__tankArenaKeyEvents?.[0]||''})");
