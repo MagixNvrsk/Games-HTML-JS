@@ -1522,3 +1522,11 @@ GitHub Pages run 50060832252 — success.
 - [ ] Inspect the diagnostic object from the next emulator run; only then decide whether the fix belongs in event handling, Android key dispatch, or focus/visibility behavior.
 - [ ] Re-run API 35 emulator smoke test and verify Start opens pause, Back pauses, and B resumes.
 - [ ] Physical Android TV validation remains pending.
+
+
+### Android WebView build #37 — Back/B pause sequence — 22.12.2026
+- [x] Identify #37 failure as an incorrect test expectation: Back sent while already paused closes the pause panel and resumes the game; it does not pause an already paused game.
+- [x] Correct the instrumentation sequence (commit `1f294206`): Back resumes the paused match; Start reopens pause; controller B closes pause and resumes. Assert both overlay and internal state.
+- [x] Regression workflow # run `50901295887` on HEAD `008cf02c` — success.
+- [ ] Await new API 35 emulator smoke test for the corrected Back/B sequence.
+- [ ] Physical Android TV remote/gamepad validation remains pending.
