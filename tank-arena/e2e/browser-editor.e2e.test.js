@@ -111,15 +111,27 @@ test("browser editor imports GLB, places it and exports installable TAM1 package
      await installedPage.locator('[data-mode="0"]').click();
      const captureFrame=async page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
       const source=document.getElementById("world"),copy=document.createElement("canvas");
-      copy.width=source.width;copy.height=source.height;
+      copy.width=120;copy.height=80;
       const context=copy.getContext("2d",{willReadFrequently:true});
-      context.drawImage(source,0,0);
-      resolve({width:copy.width,height:copy.height,pixels:Array.from(context.getImageData(0,0,copy.width,copy.height).data)});
+      context.drawImage(source,0,0,copy.width,copy.height);
+      resolve({width:source.width,height:source.height,pixels:Array.from(context.getImageData(0,0,copy.width,copy.height).data)});
      })));
      const withModel=await captureFrame(installedPage);
      assert.ok(withModel.width>0&&withModel.height>0,"model frame must be capturable");
 
      const noModelPage=await browser.newPage({viewport:{width:1440,height:1000}});
+     await noModelPage.addInitScript(()=>{
+      const probe=window.__taRenderProbe={webglDrawCalls:0,webglVertices:0,softwareFrames:0};
+      const patch=proto=>{
+       if(!proto||typeof proto.drawArrays!=="function")return;
+       const draw=proto.drawArrays;
+       proto.drawArrays=function(mode,first,count){probe.webglDrawCalls++;probe.webglVertices+=count;return draw.call(this,mode,first,count)};
+      };
+      patch(window.WebGLRenderingContext&&WebGLRenderingContext.prototype);
+      patch(window.WebGL2RenderingContext&&WebGL2RenderingContext.prototype);
+      const put=CanvasRenderingContext2D.prototype.putImageData;
+      CanvasRenderingContext2D.prototype.putImageData=function(...args){probe.softwareFrames++;return put.apply(this,args)};
+     });
      const noModelErrors=[];noModelPage.on("pageerror",e=>noModelErrors.push(e.message));
      await noModelPage.route("**/levels/browser-glb-e2e.js",async route=>{
       const response=await route.fetch();
