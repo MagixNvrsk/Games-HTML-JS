@@ -88,16 +88,28 @@ public final class OfflineWebViewSmokeTest {
                     paused.optBoolean("paused"));
 
             sendBack(scenario);
-            JSONObject backPaused = waitForState(webView,
-                    "({paused:!document.getElementById('overlay').hidden})");
-            assertTrue("Android Back callback must pause the running match",
-                    backPaused.optBoolean("paused"));
+            JSONObject backResumed = waitForState(webView,
+                    "({resumed:document.getElementById('overlay').hidden,gameState:window.__TANK_ARENA_DEBUG_STATE?.state||'unavailable'})");
+            assertTrue("Android Back callback must close the existing pause panel and resume the match",
+                    backResumed.optBoolean("resumed"));
+            assertTrue("Android Back callback must restore the running game state",
+                    "run".equals(backResumed.optString("gameState")));
+
+            sendKey(scenario, KeyEvent.KEYCODE_BUTTON_START);
+            JSONObject pausedAgain = waitForState(webView,
+                    "({paused:!document.getElementById('overlay').hidden,gameState:window.__TANK_ARENA_DEBUG_STATE?.state||'unavailable'})");
+            assertTrue("Start must reopen the pause panel before testing the B button",
+                    pausedAgain.optBoolean("paused"));
+            assertTrue("reopened pause panel must use the pause game state",
+                    "pause".equals(pausedAgain.optString("gameState")));
 
             sendKey(scenario, KeyEvent.KEYCODE_BUTTON_B);
-            JSONObject resumed = waitForState(webView,
-                    "({resumed:document.getElementById('overlay').hidden})");
-            assertTrue("TV B/Back key must close the pause panel",
-                    resumed.optBoolean("resumed"));
+            JSONObject bResumed = waitForState(webView,
+                    "({resumed:document.getElementById('overlay').hidden,gameState:window.__TANK_ARENA_DEBUG_STATE?.state||'unavailable'})");
+            assertTrue("TV B key must close the pause panel",
+                    bResumed.optBoolean("resumed"));
+            assertTrue("TV B key must restore the running game state",
+                    "run".equals(bResumed.optString("gameState")));
         }
     }
 
