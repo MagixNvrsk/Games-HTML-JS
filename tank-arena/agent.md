@@ -1544,3 +1544,10 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Source inspection: the game `KeyP` handler has no post-Back cooldown or one-shot latch; when `state === "run"`, it calls `showPanel("pause")`. `showPanel` only rejects `end`, `map`, `pause` and `help`, so a normal `run` state should accept Start. Android Back dispatches `Escape` directly through `evaluateJavascript`; controller Start goes through `dispatchKeyEvent` and the native key bridge.
 - [x] Extend the emulator test to trace the third Start at both window capture and bubble phases, including key/code/repeat, event target, active element, and post-handler game state/overlay. Fail with diagnostics as soon as the third event reaches the page, instead of timing out on the paused condition alone.
 - [ ] Use the next emulator trace to determine whether the third Start is lost in native dispatch, reaches the page but is ignored, or changes game state without showing the overlay. Do not alter production input handling until this is isolated.
+
+
+### Android Start keydown — trace inside game handler — 22.12.2026
+- Android WebView build #39 (run `50909077854`, HEAD `605e3ddc`): third Start reached JS as non-repeated KeyP and was defaultPrevented, but bubble observer still saw `state=run` and hidden overlay.
+- The game's only window keydown handler first handles editor-preview and modifier guards, prevents default for KeyP, then routes run to `showPanel("pause")`. The previous test observed only after-handler state, so it could not distinguish an early return, a different state at entry, or an unsuccessful transition.
+- [x] Add a compact trace inside the actual game keydown handler: state at entry, modifiers, editor-preview mode, selected branch, state after action and overlay visibility. Expose it through the existing read-only WebView debug state and include it in smoke-test diagnostics.
+- [ ] Use the next API 35 emulator result to identify the exact branch and only then implement the smallest production correction.
