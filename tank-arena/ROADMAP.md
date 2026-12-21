@@ -1465,3 +1465,16 @@ GitHub Pages run 50060832252 — success.
 - [x] Browser E2E #21 (run `50878905528`, промежуточный fixture commit `0c038a4c`) — **SUCCESS**, 1/1 passed: GLB с двумя meshes проходит editor import → TAM1 package → runtime resolve; binary header содержит 2 meshes / 6 vertices, screenshot pixel-diff подтверждает видимый вклад модели.
 - [x] Regression #599 (run `50878962057`): gameplay-regression и build-local-importer — success; adapter regression выполнен.
 - [ ] Дождаться усиленного Browser E2E #23: проверка runtime mesh names `Hull`/`Turret` и baked translation второго node.
+
+
+## Android WebView / Android TV milestone
+- [x] Создан отдельный Android application shell в `tank-arena/android/` (Java Activity + AndroidX WebViewAssetLoader); original browser build не заменяется.
+- [x] Runtime resources синхронизируются в APK локально: index, CSS, JS, registered levels и TAM1 assets. GLB editor/importer не включается в player APK.
+- [x] Добавлены Leanback launcher, landscape immersive mode, hardware-accelerated WebView, keep-screen-on и безопасные WebView-настройки.
+- [x] Добавлен native TV key bridge для D-pad/center/A/B/X/Y/Start и JS fallback навигации меню с клавиатуры.
+- [x] Добавлен Playwright E2E для TV-style arrow/confirm/pause controls.
+- [ ] Подтвердить Playwright TV input E2E на свежем workflow.
+- [ ] Подтвердить Android Gradle build и содержимое APK; затем предоставить APK artifact.
+- [ ] Провести Android emulator smoke test (локальные ресурсы, WebView startup, WebGL render loop, TAM1 fetch/resolve, back/resume).
+- [ ] Провести физическое Android TV тестирование на целевом устройстве: WebView provider/GPU, FPS, remote/controller mapping, audio, sleep/resume. CI APK build не равен device validation.
+- [ ] Проверить пользовательскую Blender-модель после появления доступного файла; текущие multi-mesh fixtures остаются синтетическими.
