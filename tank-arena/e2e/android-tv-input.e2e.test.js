@@ -21,13 +21,14 @@ test("TV-style arrow and confirm keys navigate the menu and pause gameplay",asyn
   const page=await browser.newPage({viewport:{width:1280,height:720}});
   const errors=[];page.on("pageerror",error=>errors.push(error.message));
   await page.goto("http://127.0.0.1:"+server.address().port+"/index.html");
-  await page.waitForSelector("#start");
+  await page.waitForFunction(()=>typeof document.getElementById("start")?.onclick==="function");
   await page.keyboard.press("ArrowDown");
   const focus=await page.evaluate(()=>({id:document.querySelector(".pad-focus")?.id,active:document.activeElement?.id}));
   assert.ok(focus.id,"D-pad arrow must move menu focus");
   assert.equal(focus.id,focus.active,"focused TV control must receive DOM focus");
+  await page.evaluate(()=>{const target=document.querySelector(".pad-focus");target.dataset.tvTestActivated="false";target.addEventListener("click",()=>{target.dataset.tvTestActivated="true"},{once:true})});
   await page.keyboard.press("Enter");
-  await page.waitForFunction(()=>document.querySelector(".pad-focus")?.getAttribute("aria-pressed")==="true");
+  await page.waitForFunction(()=>document.querySelector(".pad-focus")?.dataset.tvTestActivated==="true");
   await page.keyboard.press("p");
   await page.waitForFunction(()=>!document.getElementById("overlay").hidden);
   await page.keyboard.press("Escape");
