@@ -1408,3 +1408,11 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Следующий этап расширяет `e2e/browser-editor.e2e.test.js`: после установки скачанного level JS + TAM1 и выбора зарегистрированного уровня тест запускает матч и наблюдает фактические draw calls WebGL либо кадры software renderer.
 - Probe проверяет ненулевой размер игрового canvas, факт отправки геометрии в renderer, доступность/непотерю WebGL context при его использовании, отсутствие browser page errors и отсутствие `TANK_ARENA_EDITOR_BUILD_ERRORS`.
 - Это автоматическая проверка прохождения игрового render loop, а не визуальная оценка качества/положения модели и не ручной тест Android WebView/TV. Результат нового CI пока ожидается.
+
+
+## Visual contribution check for imported GLB — 21.12.2026
+- Browser E2E #10 (run `50872810526`, HEAD `bdd573ef`) — **SUCCESS** по сообщению пользователя: Playwright 1/1 passed, 0 failed, включая установку TAM1 и проверку фактического render loop. GitHub Pages #1285 на HEAD `3d0aafe2` — success.
+- Следующий тест сравнивает downsampled кадры одного зарегистрированного уровня в двух независимых Chromium sessions: исходная GLB-модель включена, затем та же level JS загрузка патчится после регистрации, чтобы отключить `customModels`.
+- Кадры берутся из игрового canvas после переключения на top-down camera; проверяются одинаковые размеры и минимальное число изменившихся пикселей. Это проверяет вклад пользовательской геометрии в итоговое изображение, а не только draw calls.
+- Реализация: commits `7a25b5ba` и `3dcad1d1`. Новый Browser E2E CI ожидается; визуальное сравнение ещё не считается пройденным.
+- Для software fallback добавлен тот же render probe и используется тот же путь захвата canvas. Проверка на физическом Android WebView/TV, Blender-модели и реальном устройстве остаётся отдельной.
