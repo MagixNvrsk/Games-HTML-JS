@@ -2017,6 +2017,8 @@ function updateMotor(){
 }
 /* Состояние матча. */
 let state="menu",started=false,mode=2,remaining=ROUND,scores=[0,0],me,tanks=[],shots=[],particles=[],selectedTankClass="medium";
+/* Read-only state bridge for native WebView smoke tests and support diagnostics. */
+Object.defineProperty(window,"__TANK_ARENA_DEBUG_STATE",{configurable:false,enumerable:false,get(){return {state,started,overlayHidden:!!$("overlay").hidden,mode}}});
 let worldTime=0,realTime=0,look=0,shake=0,hurt=0,hurtAngle=0,hitMarker=0,killMarker=0,flash=0,shadowDirty=true;
 let mobile=matchMedia("(pointer:coarse)").matches;
 let playerContexts=[],primaryPlayerContext=null;
