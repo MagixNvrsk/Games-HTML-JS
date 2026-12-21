@@ -1477,3 +1477,13 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Browser E2E #21 (run `50878905528`, intermediate multi-mesh fixture commit `0c038a4c`) — **SUCCESS**, 1/1 passed, 0 failed. Chromium реально импортировал два GLB meshes; TAM1 header содержит 2 mesh / 6 vertices, runtime разрешил модель, а visible screenshot pixel-diff подтвердил вклад геометрии в кадр.
 - Regression #599 (run `50878962057`) — `gameplay-regression` и `build-local-importer` завершились **success**; adapter regression включён в набор.
 - Более строгий E2E #23 добавляет проверку сохранения имён `Hull`/`Turret` и node translation `x=1.5` после TAM1 resolution. На момент записи workflow #22/#23 ещё выполняются; дождаться #23, чтобы подтвердить эти дополнительные свойства.
+
+
+## Android WebView / Android TV player — 21.12.2026
+- Добавлена отдельная native Android app в `android/`; исходный browser build, `standalone.html` и root-level original game не заменяются.
+- WebView загружает `index.html` с локальных APK assets через AndroidX `WebViewAssetLoader` (`https://appassets.androidplatform.net/assets/`). Gradle sync включает только runtime HTML/CSS/JS, level registry/scripts и TAM1 assets; editor page и GLTF importer bundle исключены из player APK. В manifest намеренно отсутствует INTERNET permission — runtime рассчитан на офлайн-ресурсы.
+- Native Activity: landscape, immersive TV display, hardware acceleration, keep-screen-on, Android TV Leanback launcher, безопасные WebView settings (no file/content URL access, no mixed content).
+- TV remote keyboard bridge: D-pad -> Arrow keys, center/A -> Space, B/Back -> Escape, X -> optics, Y -> camera cycle, Start -> pause/start. В игровом JS добавлена keyboard-navigation fallback для меню, где D-pad не предоставляется как Browser Gamepad API.
+- Добавлен Playwright browser regression `e2e/android-tv-input.e2e.test.js`: стрелка перемещает focus, Enter активирует элемент, P открывает паузу, Escape закрывает.
+- Добавлен Android Gradle build workflow `.github/workflows/tank-arena-android.yml`: verify offline assets, assembleDebug, inspect APK entries and upload APK artifact. Build/device validation пока pending; наличие исходников приложения не означает подтверждённую Android сборку или работу WebGL на реальном TV.
+- Regression #600 на промежуточном commit `4ba0c27e` выявил, что standalone bundle не был синхронизирован с изменённым `game.js`. Обновлён `standalone.html` с production CSS/JS; повторный regression обязателен.
