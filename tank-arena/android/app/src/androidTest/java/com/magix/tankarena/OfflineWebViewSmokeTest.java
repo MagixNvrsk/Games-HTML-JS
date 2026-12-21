@@ -65,6 +65,12 @@ public final class OfflineWebViewSmokeTest {
             assertTrue("TV Start key must open the pause panel during a match",
                     paused.optBoolean("paused"));
 
+            sendBack(scenario);
+            JSONObject backPaused = waitForState(webView,
+                    "({paused:!document.getElementById('overlay').hidden})");
+            assertTrue("Android Back callback must pause the running match",
+                    backPaused.optBoolean("paused"));
+
             sendKey(scenario, KeyEvent.KEYCODE_BUTTON_B);
             JSONObject resumed = waitForState(webView,
                     "({resumed:document.getElementById('overlay').hidden})");
@@ -78,6 +84,10 @@ public final class OfflineWebViewSmokeTest {
             activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
             activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
         });
+    }
+
+    private static void sendBack(ActivityScenario<MainActivity> scenario) {
+        scenario.onActivity(MainActivity::onBackPressed);
     }
 
     private static JSONObject waitForState(WebView webView, String expression)
