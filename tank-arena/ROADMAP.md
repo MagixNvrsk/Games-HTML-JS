@@ -1450,3 +1450,12 @@ GitHub Pages run 50060832252 — success.
 - [ ] Add a second fixture with multiple meshes / varied vertex normals and verify TAM1 round-trip plus visible rendering.
 - [ ] Validate at least one representative Blender-exported GLB in Chromium and on a real Android/TV WebView; synthetic triangle coverage is not a substitute for real-asset/device testing.
 - [ ] Test camera UI pointer hit-testing independently; DOM click in the automated fixture only selects the camera mode and does not validate physical pointer accessibility.
+
+
+## Multi-mesh GLB import and runtime verification
+- [x] Browser E2E #20 (run `50878084821`, HEAD `70201116`) — **SUCCESS**, 1/1 passed: импортированный GLB остаётся видимым при `scale=5`, `height=5`, `rotation=37°`, `elevation=0.4`. GitHub Pages #1314 на HEAD `a86b551e` — success (по сообщению пользователя).
+- [x] E2E fixture расширен до двух отдельных именованных GLB meshes (Hull и Turret); второй mesh имеет отдельную node translation. Проверяются 2 mesh и 6 vertices в TAM1 binary header, runtime resolution и visible pixel-diff.
+- [x] Добавлена unit/regression проверка GLTF adapter: mesh names, world transform, bounds и vertex-budget enforcement.
+- [ ] Дождаться Browser E2E для multi-mesh fixture; только после успеха отметить multi-mesh import/export/render как проверенный.
+- [ ] Проверить Blender-exported GLB, материалы/цвета и реальную сложную геометрию; текущий fixture пока только синтетический.
+- [ ] Проверить Android WebView/TV: загрузку TAM1, renderer fallback, производительность, AABB collision, масштабирование и управление.
