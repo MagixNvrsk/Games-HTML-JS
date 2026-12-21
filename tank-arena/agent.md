@@ -1563,3 +1563,12 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 
 - The Android WebView smoke test must include `handlerTrace` from the captured `KeyP` event in the `keyReceived` assertion payload, not only in the later third-Start diagnostic. This exposes the actual in-handler branch and before/after state when the pause transition fails.
 - Do not change production pause/input behavior until this trace identifies the branch responsible for the failed transition.
+
+
+### Android WebView evaluation callback timeout — 22.12.2026
+- Android WebView build #43 attempt 2 (run `50916959131`, HEAD `7e85a4b8`): Maven dependencies, APK assembly, APK runtime verification, artifact upload, emulator boot and instrumentation compilation all succeeded. The API 35 test then failed with `WebView JS evaluation must complete`; no pause/key assertion or `handlerTrace` was reached. Regression #665 and Pages #1441 passed.
+- Job log confirms the emulator booted and the test started; the only reported failure is the 5-second callback wait in `evaluate()`. This does not establish whether JavaScript execution, WebView renderer scheduling or callback delivery stalled.
+- [x] Add a stage label and elapsed-time/WebView diagnostics around the standalone `evaluateJavascript` call; increase its callback budget to 15 seconds so ordinary emulator scheduling jitter is less likely to produce a false failure.
+- [x] Make `waitForState()` fail immediately with its expression and WebView state if an evaluation callback is not delivered within 5 seconds, rather than silently continuing with a stale `null` result and potentially queueing more evaluations.
+- [ ] Re-run API 35 emulator smoke test. Use the new stage-specific log to locate the first stalled evaluation; inspect the WebView URL/progress/attachment/size and callback timing before touching game input logic.
+- [ ] After callbacks are stable, capture the in-handler `KeyP` trace for the third Start after Back. Android pause/Back/B smoke test remains incomplete; physical Android TV validation remains pending.
