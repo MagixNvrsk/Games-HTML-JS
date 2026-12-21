@@ -1386,7 +1386,7 @@ GitHub Pages run 50060832252 — success.
 - [x] Подтверждён GitHub Pages #1282 на HEAD `0abffc31` — success по результату пользователя.
 - [x] E2E расширен после установки скачанного пакета: выбирает зарегистрированный уровень, запускает матч и наблюдает вызовы `drawArrays` WebGL либо кадры software renderer.
 - [x] Добавлены проверки ненулевого игрового canvas, отправки геометрии в renderer, состояния WebGL context, runtime page errors и `TANK_ARENA_EDITOR_BUILD_ERRORS`.
-- [ ] Дождаться Browser E2E CI для нового render probe; не считать проверку подтверждённой до зелёного workflow.
+- [x] Browser E2E #10 (run `50872810526`, HEAD `bdd573ef`) — **SUCCESS** по сообщению пользователя: 1/1 passed, 0 failed; render loop, canvas и WebGL/software path checks пройдены. GitHub Pages #1285 на HEAD `3d0aafe2` — success.
 - [ ] После CI добавить отдельный тест сравнения кадров «уровень с моделью / без модели», чтобы доказать вклад пользовательской геометрии в изображение, а не только работу общего render loop.
 - [ ] Вручную проверить реальную Blender-модель, положение/масштаб/поворот, AABB collision и WebGL/software fallback на desktop.
 - [ ] Проверить Android WebView/TV, производительность, масштабирование и фактическое управление.
