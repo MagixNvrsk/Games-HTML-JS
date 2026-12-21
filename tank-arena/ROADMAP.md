@@ -1410,3 +1410,11 @@ GitHub Pages run 50060832252 — success.
 - E2E #13 (run `50873431619`) separately failed during Chromium installation with exit code 100; that infrastructure failure is independent of the #14 fixture defect.
 
 - [ ] Повторить Browser E2E после исправления fixture; подтвердить, что модель TAM1 разрешается, а pixel-diff действительно обнаруживает видимые изменения.
+
+
+## Browser E2E camera setup hit-testing correction — 21.12.2026
+- Browser E2E #15 (run `50874025264`, HEAD `515c2400`) confirmed the installed TAM1 model resolves (`vertexCount === 3`) and passed through runtime startup/render-loop checks, then failed when Playwright attempted a physical pointer click on `[data-mode="0"]`: the full-screen `#world` canvas intercepted pointer events. This failure is in test camera setup; it does not indicate a model-loading failure.
+- Updated the pixel-diff test in commit `7bf7e8ca` to invoke the existing camera button's DOM click handler directly and wait for `aria-pressed="true"` before capturing each frame. This preserves the actual application camera-change handler while avoiding unrelated pointer hit-testing in the automated fixture.
+- The pixel-diff result is still pending. If this reveals that the camera controls are genuinely inaccessible to users, fix the UI stacking/hit-testing separately rather than treating a synthetic click as proof of pointer accessibility.
+
+- [ ] Повторить Browser E2E после обхода canvas pointer interception; затем проверить pointer-доступность камер отдельно в UI smoke test.
