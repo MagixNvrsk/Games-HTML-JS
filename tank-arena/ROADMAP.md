@@ -1376,6 +1376,6 @@ GitHub Pages run 50060832252 — success.
 - [x] Исправлена ошибка workflow #5: job пытался запустить отсутствующий `tests/browser-editor.e2e.test.js`, хотя файл находится в `e2e/`. Commit `4fcd0359` обновил команду запуска и оба path filters (push и pull_request) на правильный путь.
 - [x] Browser E2E #6 (run `50871572762`, commit `4fcd0359`) — **success**: Chromium install completed; Playwright test **1/1 passed**, 0 failures. Реальный UI-сценарий GLB import → placement → скачивание четырёхфайлового TAM1 install package пройден.
 - [x] Добавлено расширение browser E2E: реальные browser downloads устанавливаются в отдельную временную копию сайта; формируется registry, открывается `index.html`, проверяется разрешение schema v2 модели и выбор зарегистрированного уровня. Код в commits `81be912c` и `add8a358`.
-- [ ] Дождаться CI для расширенного сценария на HEAD `add8a358`; проверить, что модель разрешается и уровень загружается без runtime/build errors.
+- [ ] Browser E2E #8 (run `50871954153`, HEAD `add8a358`) запущен; Chromium installation in progress, test step pending. После завершения проверить, что модель разрешается и уровень загружается без runtime/build errors.
 - [ ] Дополнительно проверить визуальное появление модели в WebGL/software renderer и ручную установку на опубликованном GitHub Pages; Android WebView/TV остаются отдельной проверкой.
 - Regression #598 (run `50871141121`): **265/265 tests passed**. GitHub Pages #1266 на HEAD `43de48a7`: success.
