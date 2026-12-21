@@ -1514,3 +1514,11 @@ GitHub Pages run 50060832252 — success.
 
 - Regression #654–#656 exposed a synchronization requirement: `standalone.html` embeds exact production CSS/JS. The new diagnostic bridge initially made the embedded runtime stale; fixed by syncing both embedded assets in commit `f21ce2b0`. Regression #657 gameplay-regression job passed; overall workflow was still running/queued for its remaining job at last check.
 - Android WebView build #36 (run `50895855991`, HEAD `93239028`): APK assembly, runtime verification, artifact upload and KVM setup succeeded; API 35 emulator smoke test is running with the new closure-state getter. Its post-KeyP state is the next decisive diagnostic. Do not mark pause support complete until this emulator test passes.
+
+
+### Android WebView build #36 follow-up — 22.12.2026
+- [x] Record #36 result: APK and asset verification succeeded; API 35 emulator reached the active match and received native `KeyP`, but remained in `run` with overlay hidden after the second Start.
+- [x] Strengthen instrumentation to fail immediately with the captured `repeat`, post-handler state and overlay visibility, rather than timing out with only the final DOM state (commit `008cf02c`).
+- [ ] Inspect the diagnostic object from the next emulator run; only then decide whether the fix belongs in event handling, Android key dispatch, or focus/visibility behavior.
+- [ ] Re-run API 35 emulator smoke test and verify Start opens pause, Back pauses, and B resumes.
+- [ ] Physical Android TV validation remains pending.
