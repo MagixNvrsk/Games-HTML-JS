@@ -34,6 +34,7 @@ test("Android TV remote and common gamepad buttons are bridged to game keyboard 
  }
  assert.match(activity,/dispatchKeyEvent/);
  assert.match(activity,/dispatchToGame\("Escape", true, false\)/);
+ assert.match(activity,/public void onBackPressed\(\)/);
  assert.doesNotMatch(activity,/case KeyEvent\.KEYCODE_BACK/);
 });
 test("APK assets include runtime levels and TAM1 but exclude editor importer bundle",()=>{
@@ -52,6 +53,7 @@ test("instrumentation smoke test covers offline bootstrap and TV remote lifecycl
  assert.match(source,/KEYCODE_DPAD_DOWN/);
  assert.match(source,/KEYCODE_BUTTON_START/);
  assert.match(source,/KEYCODE_BUTTON_B/);
+ assert.match(source,/sendBack\(scenario\)/);
  assert.match(workflow,/reactivecircus\/android-emulator-runner@v2/);
  assert.match(workflow,/connectedDebugAndroidTest/);
  assert.ok(workflow.includes("cd tank-arena/android && gradle"));
