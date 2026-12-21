@@ -1425,3 +1425,10 @@ GitHub Pages run 50060832252 — success.
 - [x] Перехват `js/game.js` переведён на детерминированный локальный исходник из рабочей копии тестового сервера; route callback теперь сразу отдаёт модифицированный ответ без upstream `route.fetch()`.
 - [ ] Повторить Browser E2E и проверить итоговый pixel-diff; успех визуальной проверки пока не подтверждён.
 - [x] GitHub Pages #1302 на HEAD `139defdb` — success (по сообщению пользователя); это отдельный статус публикации, не результат pixel-diff.
+
+
+## Browser E2E TAM1 readiness guard — 21.12.2026
+- [x] Browser E2E #17 подтвердил устранение teardown `unhandledRejection`; новая причина отказа — readiness predicate читал `model.vertexCount` до завершения асинхронного TAM1 resolver.
+- [x] Добавлены null-safe проверки `customModels[0]` и `customModels[0].model` в ожиданиях обеих Chromium pages.
+- [ ] Повторить Browser E2E и подтвердить фактический pixel-diff; визуальная проверка остаётся незавершённой.
+- [x] GitHub Pages #1305 на HEAD `bc8ec256` — success (по сообщению пользователя), независимо от E2E.
