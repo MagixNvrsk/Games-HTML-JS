@@ -1463,3 +1463,11 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - GitHub Pages #1311 on HEAD `d95941dd` — SUCCESS as reported by the user.
 - Next test increment: the installed package fixture now applies non-default placement transforms together (`scale=5`, `height=5`, `rotation=37°`, `elevation=0.4`) before runtime startup. The existing screenshot comparison must continue to pass with these transforms, exercising transformed vertex positions and placement in the actual renderer rather than only the default orientation.
 - Do not infer full GLB compatibility from this synthetic fixture: multi-mesh, non-uniform geometry, complex normals/materials, and real-world Blender assets still need dedicated coverage.
+
+
+## Multi-mesh GLB validation — 21.12.2026
+- Browser E2E #20 (run `50878084821`, HEAD `70201116`) — **SUCCESS**, 1/1 passed, 0 failed. The installed TAM1 model visibly contributes to the rendered frame with placement transforms `scale=5`, `height=5`, `rotation=37°`, `elevation=0.4`. GitHub Pages #1314 on HEAD `a86b551e` — success (reported by the user).
+- Следующий этап расширяет fixture с одного треугольника до двух именованных GLB meshes (Hull/Turret), один из которых имеет собственную node translation. Browser E2E проверяет 2 mesh / 6 vertices в TAM1 header, runtime resolver и pixel-diff уже установленного уровня.
+- Добавлен adapter regression в `tests/model-pipeline.test.js`: несколько именованных meshes, применение matrixWorld translation, объединённые bounds и ограничение vertex budget.
+- Код multi-mesh E2E и adapter regression отправлен в ветку; CI должен подтвердить импорт, TAM1 round-trip и визуальный вклад. До успешного запуска multi-mesh поддержку нельзя считать полностью проверенной.
+- Blender GLB и физические Android WebView/TV проверки остаются открытыми; синтетический fixture не заменяет реальный пользовательский asset/device.
