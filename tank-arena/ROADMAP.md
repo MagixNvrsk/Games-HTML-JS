@@ -1487,3 +1487,8 @@ GitHub Pages run 50060832252 — success.
 - [ ] Run `connectedDebugAndroidTest` on Android emulator and fix any WebView/runtime failures.
 - [ ] Physical Android TV test: real remote and gamepad mapping, GPU/WebGL support, FPS/thermal load, audio, app resume and screen sleep.
 - [ ] Test real Blender-exported GLB when an asset can be shared through GitHub.
+
+- [x] Browser TV input E2E #38 (run `50882937761`) — success; Regression #640 (run `50882937618`) — success.
+- [x] Android APK build + asset verification + artifact upload: Android run #24 (`50882937747`) build stages success; artifact 1,270,207 bytes, SHA-256 `380dc6d0309ec95baf5fc8e5e99e78712bf3e4c88ac468b9b5f3d503762d81f4`.
+- [x] Native key mapping uses standard Arrow key values; Android Back uses Activity callback; WebView overscroll/scrollbars disabled.
+- [ ] Complete API 35 emulator smoke test for appassets bootstrap, canvas/WebGL fallback, D-pad, Start, B and Android Back. Latest run #26 (`50883608350`) includes KVM acceleration and explicit working directory; in progress.
