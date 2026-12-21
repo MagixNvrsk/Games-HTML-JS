@@ -1500,3 +1500,9 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Android build #24 (run `50882937747`) completed APK build, APK entry verification and artifact upload successfully. Artifact `tank-arena-android-debug`: 1,270,207 bytes, SHA-256 `380dc6d0309ec95baf5fc8e5e99e78712bf3e4c88ac468b9b5f3d503762d81f4`. Emulator smoke step is still in progress; APK upload is already available.
 - Native key bridge refined: arrow `KeyboardEvent.key` now uses standard `ArrowUp/Down/Left/Right` names, TV key mapping remains via `code`; WebView scrollbars/overscroll disabled; Android Back is left to Activity callback so double-Back exit remains functional.
 - Latest Android workflow #26 (run `50883608350`) adds KVM setup, explicit emulator working directory and longer boot timeout; emulator smoke run pending. Earlier emulator runs #18/#20/#24 are also still in progress at last poll; no emulator result is claimed.
+
+
+## Android WebView smoke-test investigation — 21.12.2026
+- Android WebView build #29 (run `50884069417`, HEAD `d0ff42ed`) successfully built and uploaded the debug APK, but the Android 15 instrumentation test failed while waiting for the pause overlay after the second native Start key. The emulator booted; the earlier `Failed to start Emulator console for 5554` message was non-fatal. The failure is in the runtime key/pause path, not APK assembly.
+- Regression #649 (run `50884069355`) and GitHub Pages #1405 on `d0ff42ed` — success (reported by the user).
+- Updated the native bridge to call `WebView.evaluateJavascript` directly from the Activity's UI-thread key callback instead of adding a second asynchronous `WebView.post` hop. Added an instrumentation assertion that records the actual `KeyP` event received by the page before asserting that the pause overlay opens. This is a diagnostic/hardening change; Android emulator success remains pending until the next run passes.
