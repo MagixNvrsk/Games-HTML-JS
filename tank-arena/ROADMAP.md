@@ -1530,3 +1530,9 @@ GitHub Pages run 50060832252 — success.
 - [x] Regression workflow # run `50901295887` on HEAD `008cf02c` — success.
 - [ ] Await new API 35 emulator smoke test for the corrected Back/B sequence.
 - [ ] Physical Android TV remote/gamepad validation remains pending.
+
+
+## Android WebView: third Start after Back — 22.12.2026
+- [ ] Diagnose Android WebView build #38 failure: after `Escape` from Android Back resumes the match (`state=run`, overlay hidden), the next native Start does not reopen pause.
+- [x] Instrument third Start in both capture and bubble phases, recording event identity/repeat, target/focus and game state after the existing handler. This distinguishes native delivery loss from game-handler/state issues.
+- [ ] Re-run API 35 emulator smoke test; fix production code only if trace proves a runtime defect. APK assembly and artifact upload remain successful, but emulator smoke test is not yet passing.
