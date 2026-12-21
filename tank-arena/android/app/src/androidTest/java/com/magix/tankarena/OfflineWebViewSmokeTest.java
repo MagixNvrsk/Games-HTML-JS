@@ -105,9 +105,8 @@ public final class OfflineWebViewSmokeTest {
                             + "captureTarget:window.__tankArenaStartCapture?.[1]?.target||'',"
                             + "activeElement:window.__tankArenaStartCapture?.[1]?.activeElement||'',"
                             + "repeat:window.__tankArenaStartCapture?.[1]?.repeat,"
-                            + "stateAfterKey:window.__tankArenaKeyEvents?.[1]?.state||'not-observed',
+                            + "stateAfterKey:window.__tankArenaKeyEvents?.[1]?.state||'not-observed',"
                             + "handlerTrace:window.__tankArenaKeyEvents?.[1]?.handlerTrace||null,"
-"
                             + "overlayHiddenAfterKey:window.__tankArenaKeyEvents?.[1]?.overlayHidden,"
                             + "paused:!document.getElementById('overlay').hidden,"
                             + "gameState:window.__TANK_ARENA_DEBUG_STATE?.state||'unavailable'})");
