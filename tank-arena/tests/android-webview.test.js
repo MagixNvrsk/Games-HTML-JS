@@ -33,6 +33,8 @@ test("Android TV remote and common gamepad buttons are bridged to game keyboard 
   assert.ok(activity.includes('return "'+code+'"'),"missing native mapping "+code);
  }
  assert.match(activity,/dispatchKeyEvent/);
+ assert.match(activity,/dispatchToGame\("Escape", true, false\)/);
+ assert.doesNotMatch(activity,/case KeyEvent\.KEYCODE_BACK/);
 });
 test("APK assets include runtime levels and TAM1 but exclude editor importer bundle",()=>{
  for(const pattern of ['include "index.html"','include "css/**"','include "js/**"','include "levels/**"','include "assets/**"']){
