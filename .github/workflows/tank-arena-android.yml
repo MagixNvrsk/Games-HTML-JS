@@ -53,7 +53,7 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
       - name: Verify offline assets and assemble debug APK
         working-directory: tank-arena/android
         run: gradle --no-daemon :app:verifyTankArenaAssets :app:assembleDebug
