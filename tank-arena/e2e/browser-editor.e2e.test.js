@@ -75,7 +75,8 @@ test("browser editor imports GLB, places it and exports installable TAM1 package
     try{
      await installedPage.goto("http://127.0.0.1:"+installedServer.address().port+"/index.html");
      await installedPage.waitForFunction(()=>window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS["browser-glb-e2e"]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0]&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model&&window.TANK_ARENA_LEVELS["browser-glb-e2e"].customModels[0].model.vertexCount===3,null,{timeout:15000});
-     await installedPage.locator('#levelPick option[value="browser-glb-e2e"]').waitFor({timeout:10000});
+     const registeredOption=installedPage.locator('#levelPick option[value="browser-glb-e2e"]');
+     assert.equal(await registeredOption.count(),1,"registered level option must exist in the select");
      await installedPage.locator("#levelPick").selectOption("browser-glb-e2e");
      await installedPage.waitForFunction(()=>localStorage.getItem("ta_selected_level")==="browser-glb-e2e");
      assert.equal(runtimeErrors.length,0,"installed runtime page errors: "+runtimeErrors.join("; "));
