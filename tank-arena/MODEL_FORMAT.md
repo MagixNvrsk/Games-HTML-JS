@@ -55,3 +55,7 @@ Runtime `js/game.js` и автономная сборка `standalone.html` по
 
 ## Редакторный экспорт TAM1
 `js/model-export.js` готовит бинарные файлы и ссылки уровня. Он дедуплицирует asset по индексу модели в библиотеке редактора, поэтому повторное размещение одной модели создаёт один `.tam`. Schema v1 остаётся embedded; schema v2 получает descriptor `modelAssets[]` и ссылку `modelAssetId`. Сквозной тест `tests/model-pipeline.test.js` проверяет полный цикл до runtime resolver. Реальный браузерный и Android WebView тест остаётся обязательным.
+
+## Проверка установленного пакета
+
+`tests/model-installation.integration.test.js` выполняет интеграционный сценарий на минимальном GLB: локальный Three.js GLTFLoader → schema v2 validator → TAM1 exporter → файлы `levels/<id>.js`, `levels/registry.js` и `assets/models/<id>.tam` во временном корне сайта → загрузка registry/level и `.tam` через реальный локальный HTTP-сервер → runtime resolver. Проверяются status HTTP, реальные относительные URL GitHub Pages-подобного подпути, геометрия и трансформации размещения. Это автоматизированный тест установки/загрузки, но он не заменяет визуальную проверку настоящей Blender-модели, WebGL, software fallback или Android WebView.
