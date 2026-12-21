@@ -47,6 +47,9 @@ public final class MainActivity extends Activity {
         webView = new WebView(this);
         webView.setId(R.id.tank_arena_webview);
         webView.setBackgroundColor(0xff101c27);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        webView.setVerticalScrollBarEnabled(false);
+        webView.setHorizontalScrollBarEnabled(false);
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
@@ -144,8 +147,9 @@ public final class MainActivity extends Activity {
     private void dispatchToGame(String code, boolean pressed, boolean repeat) {
         if (webView == null) return;
         String type = pressed ? "keydown" : "keyup";
-        String key = code.startsWith("Arrow") ? code.substring(5)
-                : ("Space".equals(code) ? " " : ("Escape".equals(code) ? "Escape" : code));
+        String key = code.startsWith("Key")
+                ? code.substring(3).toLowerCase(java.util.Locale.ROOT)
+                : ("Space".equals(code) ? " " : code);
         String script = "window.dispatchEvent(new KeyboardEvent('" + type + "',{"
                 + "code:'" + code + "',key:'" + key + "',bubbles:true,cancelable:true,"
                 + "repeat:" + repeat + "}));";
