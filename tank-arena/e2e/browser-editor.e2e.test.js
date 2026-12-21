@@ -1,4 +1,5 @@
-const {test}=require("@playwright/test");
+const test=require("node:test");
+const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
@@ -20,7 +21,7 @@ test("browser editor imports GLB, places it and exports installable TAM1 package
   res.writeHead(200,{"content-type":file.endsWith(".html")?"text/html":file.endsWith(".js")?"text/javascript":file.endsWith(".css")?"text/css":"application/octet-stream"});fs.createReadStream(file).pipe(res);
  });
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
- const {chromium}=require("playwright"),browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage({acceptDownloads:true,viewport:{width:1440,height:1000}});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
