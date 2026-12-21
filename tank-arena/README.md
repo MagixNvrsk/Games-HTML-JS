@@ -483,3 +483,8 @@ Workflow `.github/workflows/tank-arena-browser-e2e.yml` запускает Chrom
 ## Android / Android TV player
 
 A native Android WebView shell is available under [android/](android/README.md). It packages the game runtime, registered levels and TAM1 model assets into the APK and serves them offline through AndroidX WebViewAssetLoader. Android TV D-pad and common remote buttons are bridged to the existing keyboard controls. Build instructions, key mapping and current validation boundaries are documented in [android/README.md](android/README.md). The APK build workflow is `.github/workflows/tank-arena-android.yml`; a successful build does not replace physical TV/WebView testing.
+
+
+### Android WebView / Android TV player
+
+A native Java wrapper now packages the browser runtime and local TAM1 assets into an offline APK. It uses AndroidX WebViewAssetLoader, landscape immersive mode, hardware-accelerated WebView and native key mapping for common TV remotes. Android APK build #10 succeeded; see [Android build and TV setup](android/README.md). The emulator instrumentation smoke test is being added; physical Android TV validation is still required.
