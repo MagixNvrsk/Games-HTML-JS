@@ -153,7 +153,7 @@ public final class MainActivity extends Activity {
         String script = "window.dispatchEvent(new KeyboardEvent('" + type + "',{"
                 + "code:'" + code + "',key:'" + key + "',bubbles:true,cancelable:true,"
                 + "repeat:" + repeat + "}));";
-        webView.post(() -> webView.evaluateJavascript(script, null));
+        webView.evaluateJavascript(script, null);
     }
 
     @Override
