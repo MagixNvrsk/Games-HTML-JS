@@ -30,6 +30,8 @@ test("TV-style arrow and confirm keys navigate the menu and pause gameplay",asyn
   await page.keyboard.press("Enter");
   await page.waitForFunction(()=>document.querySelector(".pad-focus")?.dataset.tvTestActivated==="true");
   await page.keyboard.press("p");
+  await page.waitForFunction(()=>!document.getElementById("combatInfo").hidden);
+  await page.keyboard.press("p");
   await page.waitForFunction(()=>!document.getElementById("overlay").hidden);
   await page.keyboard.press("Escape");
   await page.waitForFunction(()=>document.getElementById("overlay").hidden);
