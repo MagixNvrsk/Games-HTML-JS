@@ -57,18 +57,22 @@ public final class OfflineWebViewSmokeTest {
                     focused.optBoolean("focused"));
 
             sendKey(scenario, KeyEvent.KEYCODE_BUTTON_START);
-            waitForState(webView,
-                    "({running:!document.getElementById('combatInfo').hidden})");
-            evaluate(webView, "(() => { window.__tankArenaKeyEvents=[]; window.addEventListener('keydown', e => { if(e.code==='KeyP') window.__tankArenaKeyEvents.push(e.key); }); return {installed:true}; })()");
+            JSONObject running = waitForState(webView,
+                    "({running:!document.getElementById('combatInfo').hidden && document.getElementById('overlay').hidden,"
+                    + "started:!document.getElementById('combatInfo').hidden,overlayHidden:document.getElementById('overlay').hidden,"
+                    + "gameState:typeof state==='undefined'?'unavailable':state})");
+            assertTrue("first Start must leave the match actively running, not paused",
+                    running.optBoolean("running"));
+            evaluate(webView, "(() => { window.__tankArenaKeyEvents=[]; window.addEventListener('keydown', e => { if(e.code==='KeyP') window.__tankArenaKeyEvents.push({key:e.key,state:typeof state==='undefined'?'unavailable':state,overlayHidden:document.getElementById('overlay').hidden,started:!document.getElementById('combatInfo').hidden}); }); return {installed:true}; })()");
             sendKey(scenario, KeyEvent.KEYCODE_BUTTON_START);
             JSONObject keyReceived = waitForState(webView,
-                    "({eventSeen:Array.isArray(window.__tankArenaKeyEvents)&&window.__tankArenaKeyEvents.length>0,key:window.__tankArenaKeyEvents?.[0]||''})");
+                    "({eventSeen:Array.isArray(window.__tankArenaKeyEvents)&&window.__tankArenaKeyEvents.length>0,key:window.__tankArenaKeyEvents?.[0]?.key||'',stateAfterKey:window.__tankArenaKeyEvents?.[0]?.state||'',overlayHiddenAfterKey:window.__tankArenaKeyEvents?.[0]?.overlayHidden})");
             assertTrue("native Android Start key must reach the WebView as KeyP",
                     keyReceived.optBoolean("eventSeen"));
             assertTrue("native Android Start key must preserve the P key value",
                     "p".equals(keyReceived.optString("key")));
             JSONObject paused = waitForState(webView,
-                    "({paused:!document.getElementById('overlay').hidden})");
+                    "({paused:!document.getElementById('overlay').hidden,gameState:typeof state==='undefined'?'unavailable':state,started:!document.getElementById('combatInfo').hidden,overlayHidden:document.getElementById('overlay').hidden})");
             assertTrue("TV Start key must open the pause panel during a match",
                     paused.optBoolean("paused"));
 
