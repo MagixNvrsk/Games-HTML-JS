@@ -8,7 +8,7 @@ on:
       - "tank-arena/editor.html"
       - "tank-arena/js/**"
       - "tank-arena/vendor/tank-arena-gltf-importer.js"
-      - "tank-arena/e2e/browser-editor.e2e.test.js"
+      - "tank-arena/e2e/**"
       - ".github/workflows/tank-arena-browser-e2e.yml"
   pull_request:
     branches:
@@ -44,4 +44,4 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run real-browser editor workflow
         working-directory: tank-arena
-        run: node --test e2e/browser-editor.e2e.test.js
+        run: node --test e2e/*.e2e.test.js
