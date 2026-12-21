@@ -1512,3 +1512,11 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - Android build #32 (run `50887163443`, HEAD `9c0b9d72`) again built and uploaded the APK successfully, but the Android 15 instrumentation test timed out waiting for the pause overlay after the second native Start key. The page-level event probe confirmed `KeyP` reached JavaScript, so the remaining failure is in the game's state/overlay transition rather than native key delivery.
 - Regression #652 (run `50887163342`) and GitHub Pages #1410 on `9c0b9d72` — success (reported by the user).
 - Instrumentation was expanded to assert that the first Start leaves the game actively in `run` with the overlay hidden, and to capture the game state, overlay visibility and match-start flag after the second `KeyP`. This will distinguish an unexpected pause/focus-loss before the second press from a pause-handler/state-transition defect. Do not mark Android emulator validation complete until the updated diagnostic run passes.
+
+
+## Android WebView Start-key diagnostic visibility — 21.12.2026
+- Android WebView build #33 retry (run `50890153050`, attempt 2, HEAD `263d226b`): APK assembly, runtime asset verification, artifact upload and KVM setup succeeded; API 35 emulator smoke test failed waiting for pause overlay. Last DOM state: `started=true`, `overlayHidden=true`; the test's `gameState` was `unavailable`.
+- Root cause of `gameState: unavailable` diagnostic: `game.js` runs inside an IIFE and declares `state` as a closure-local `let`; evaluating `typeof state` from the page global cannot access it. This was a diagnostic visibility defect, not proof that the game state itself was unavailable.
+- Added a read-only `window.__TANK_ARENA_DEBUG_STATE` getter exposing internal `state`, `started`, `overlayHidden` and `mode` for native smoke-test diagnostics. Updated the test to assert the first Start reaches internal `state === "run"` and to capture KeyP code/key/repeat/defaultPrevented plus the actual state after the game key handler.
+- Commits: `e5731c4c` (read-only runtime diagnostic bridge), `58df45d6` (native key event capture), `93239028` (assert actual run state).
+- The actual pause failure remains unresolved until a new Android emulator run reports the state after the second KeyP. Do not mark Android TV pause behavior complete based only on APK build success.
