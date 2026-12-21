@@ -1542,3 +1542,10 @@ GitHub Pages run 50060832252 — success.
 - [x] Add in-handler KeyP/Escape tracing so emulator diagnostics report entry state, modifiers, editor-preview guard, chosen action branch and post-action state/overlay.
 - [ ] Re-run Android WebView build and inspect the in-handler trace for the third Start after Back.
 - [ ] Apply a production fix only after the failing branch is identified; emulator smoke test remains failing while APK assembly succeeds.
+
+
+## Android smoke-test compilation and standalone bundle parity — 22.12.2026
+- [x] Fix malformed Java string fragments in the third-Start WebView diagnostic (commit `73bc9bd9`); previous Android #40/#41 failures were compile-time and never exercised the emulator.
+- [x] Synchronize the standalone inline runtime with current `js/game.js` (commit `4630ce0d`); embedded JS matches after trimming, and inline CSS already matches `css/game.css` exactly.
+- [ ] Confirm Regression workflow passes the exact production CSS/JavaScript parity test.
+- [ ] Confirm Android build compiles the instrumentation test, produces the APK, and reaches the API 35 emulator. Inspect the in-handler trace for the third Start after Back before changing production pause/input logic.
