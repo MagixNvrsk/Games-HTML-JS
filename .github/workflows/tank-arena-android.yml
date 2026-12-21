@@ -73,6 +73,11 @@ jobs:
           path: tank-arena/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
       - name: Run offline WebView and TV remote smoke test on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -80,5 +85,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-boot-timeout: 900
+          working-directory: tank-arena/android
           disable-animations: true
-          script: cd tank-arena/android && gradle --no-daemon :app:connectedDebugAndroidTest
+          script: gradle --no-daemon :app:connectedDebugAndroidTest
