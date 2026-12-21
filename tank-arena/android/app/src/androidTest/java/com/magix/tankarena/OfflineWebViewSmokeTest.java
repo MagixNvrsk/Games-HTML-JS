@@ -59,7 +59,14 @@ public final class OfflineWebViewSmokeTest {
             sendKey(scenario, KeyEvent.KEYCODE_BUTTON_START);
             waitForState(webView,
                     "({running:!document.getElementById('combatInfo').hidden})");
+            evaluate(webView, "(() => { window.__tankArenaKeyEvents=[]; window.addEventListener('keydown', e => { if(e.code==='KeyP') window.__tankArenaKeyEvents.push(e.key); }); return true; })()");
             sendKey(scenario, KeyEvent.KEYCODE_BUTTON_START);
+            JSONObject keyReceived = waitForState(webView,
+                    "({eventSeen:Array.isArray(window.__tankArenaKeyEvents)&&window.__tankArenaKeyEvents.length>0,key:window.__tankArenaKeyEvents?.[0]||''})");
+            assertTrue("native Android Start key must reach the WebView as KeyP",
+                    keyReceived.optBoolean("eventSeen"));
+            assertTrue("native Android Start key must preserve the P key value",
+                    "p".equals(keyReceived.optString("key")));
             JSONObject paused = waitForState(webView,
                     "({paused:!document.getElementById('overlay').hidden})");
             assertTrue("TV Start key must open the pause panel during a match",
@@ -77,6 +84,18 @@ public final class OfflineWebViewSmokeTest {
             assertTrue("TV B/Back key must close the pause panel",
                     resumed.optBoolean("resumed"));
         }
+    }
+
+    private static JSONObject evaluate(WebView webView, String expression) throws Exception {
+        AtomicReference<String> value = new AtomicReference<>("null");
+        CountDownLatch latch = new CountDownLatch(1);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() ->
+                webView.evaluateJavascript(expression, result -> {
+                    value.set(result == null ? "null" : result);
+                    latch.countDown();
+                }));
+        assertTrue("WebView JS evaluation must complete", latch.await(5, TimeUnit.SECONDS));
+        return new JSONObject(value.get());
     }
 
     private static void sendKey(ActivityScenario<MainActivity> scenario, int keyCode) {
@@ -113,7 +132,8 @@ public final class OfflineWebViewSmokeTest {
                         || state.optBoolean("focused")
                         || state.optBoolean("running")
                         || state.optBoolean("paused")
-                        || state.optBoolean("resumed")) {
+                        || state.optBoolean("resumed")
+                        || state.optBoolean("eventSeen")) {
                     return state;
                 }
             }
