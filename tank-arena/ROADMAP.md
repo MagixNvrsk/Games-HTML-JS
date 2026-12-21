@@ -1374,7 +1374,7 @@ GitHub Pages run 50060832252 — success.
 - [x] Проверяется пакет: level JS, TAM1 binary, registry entry и INSTALL-инструкция; проверяются magic `TAM1`, `modelAssets`/`modelAssetId` и путь `assets/models`.
 - [x] Chromium runner закреплён на `ubuntu-24.04`; Playwright E2E изолирован от основного regression glob `tests/*.test.js`.
 - [x] Исправлена ошибка workflow #5: job пытался запустить отсутствующий `tests/browser-editor.e2e.test.js`, хотя файл находится в `e2e/`. Commit `4fcd0359` обновил команду запуска и оба path filters (push и pull_request) на правильный путь.
-- [ ] Проверить новый автоматический запуск browser E2E после исправления пути; не считать браузерный сценарий пройденным до зелёного job.
+- [x] Browser E2E #6 (run `50871572762`, commit `4fcd0359`) — **success**: Chromium install completed; Playwright test **1/1 passed**, 0 failures. Реальный UI-сценарий GLB import → placement → скачивание четырёхфайлового TAM1 install package пройден.
+- [ ] Расширить browser E2E: установить перехваченные файлы в отдельную копию статического сайта, загрузить уровень через registry и проверить runtime resolution/появление пользовательской модели в игре.
 - [ ] Ручная проверка скачивания и установки пакета на опубликованном GitHub Pages, визуальная проверка WebGL/software fallback и Android WebView/TV остаются отдельными задачами.
 - Regression #598 (run `50871141121`): **265/265 tests passed**. GitHub Pages #1266 на HEAD `43de48a7`: success.
-- Browser E2E #5 (run `50871196815`): failure только из-за неверного пути к тесту; установка Playwright и Chromium прошла успешно. Новый run ожидается после commit `4fcd0359`.
