@@ -1,0 +1,57 @@
+const {test}=require("@playwright/test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const http=require("node:http");
+
+function triangleGlb(){
+ const json={asset:{version:"2.0"},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],meshes:[{primitives:[{attributes:{POSITION:0,NORMAL:1},indices:2}]}],buffers:[{byteLength:78}],bufferViews:[{buffer:0,byteOffset:0,byteLength:36},{buffer:0,byteOffset:36,byteLength:36},{buffer:0,byteOffset:72,byteLength:6}],accessors:[{bufferView:0,componentType:5126,count:3,type:"VEC3",min:[0,0,0],max:[1,1,0]},{bufferView:1,componentType:5126,count:3,type:"VEC3"},{bufferView:2,componentType:5123,count:3,type:"SCALAR"}]};
+ const raw=Buffer.from(JSON.stringify(json)),jl=(raw.length+3)&~3,bl=80,total=12+8+jl+8+bl,b=Buffer.alloc(total);
+ b.writeUInt32LE(0x46546c67,0);b.writeUInt32LE(2,4);b.writeUInt32LE(total,8);b.writeUInt32LE(jl,12);b.writeUInt32LE(0x4e4f534a,16);raw.copy(b,20);b.fill(0x20,20+raw.length,20+jl);
+ const o=20+jl;b.writeUInt32LE(bl,o);b.writeUInt32LE(0x004e4942,o+4);
+ [0,0,0,1,0,0,0,1,0,0,0,1,0,0,1,0,0,1].forEach((v,i)=>b.writeFloatLE(v,o+8+i*4));
+ [0,1,2].forEach((v,i)=>b.writeUInt16LE(v,o+8+72+i*2));return b;
+}
+test("browser editor imports GLB, places it and exports installable TAM1 package",async()=>{
+ const root=path.resolve(__dirname,".."),server=http.createServer((req,res)=>{
+  const pathname=new URL(req.url,"http://localhost").pathname;
+  const file=path.join(root,pathname.replace(/^\//,""));
+  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||fs.statSync(file).isDirectory()){res.writeHead(404);res.end();return}
+  res.writeHead(200,{"content-type":file.endsWith(".html")?"text/html":file.endsWith(".js")?"text/javascript":file.endsWith(".css")?"text/css":"application/octet-stream"});fs.createReadStream(file).pipe(res);
+ });
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const {chromium}=require("playwright"),browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({acceptDownloads:true,viewport:{width:1440,height:1000}});
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  await page.goto("http://127.0.0.1:"+server.address().port+"/editor.html");
+  await page.locator("#levelId").fill("browser-glb-e2e");
+  await page.locator("#inspectGlb").click();
+  await page.locator("#glbFile").setInputFiles({name:"browser-triangle.glb",mimeType:"model/gltf-binary",buffer:triangleGlb()});
+  await page.getByText(/GLB импортирована:/).waitFor({timeout:15000});
+  assert.match(await page.locator("#assistant").innerText(),/3 вершин/);
+  const canvas=page.locator("#map"),box=await canvas.boundingBox();
+  await page.locator('[data-tool="custom"]').click();await canvas.click({position:{x:box.width*.5,y:box.height*.5}});
+  for(const [x,y] of [[.25,.25],[.75,.25],[.25,.75],[.75,.75],[.35,.55]]){
+   await page.locator('[data-tool="tower"]').click();await canvas.click({position:{x:box.width*x,y:box.height*y}});
+  }
+  const downloads=[];
+  page.on("download",d=>downloads.push(d));
+  await page.locator("#save").click();
+  await page.getByText(/Пакет карты подготовлен/).waitFor({timeout:5000});
+  await page.waitForTimeout(300);
+  assert.equal(errors.length,0,"browser page errors: "+errors.join("; "));
+  assert.equal(downloads.length,4,"expected level JS, TAM1, registry entry and install instructions");
+  const names=downloads.map(d=>d.suggestedFilename()).sort();
+  assert.deepEqual(names,["browser-glb-e2e.INSTALL.txt","browser-glb-e2e.js","browser-glb-e2e.registry-entry.txt",names.find(n=>n.endsWith(".tam"))].sort());
+  const temp=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"tank-arena-downloads-"));
+  try{
+   for(const d of downloads)await d.saveAs(path.join(temp,d.suggestedFilename()));
+   const level=fs.readFileSync(path.join(temp,"browser-glb-e2e.js"),"utf8");
+   assert.match(level,/modelAssets/);assert.match(level,/modelAssetId/);
+   const tam=fs.readdirSync(temp).find(n=>n.endsWith(".tam"));assert.ok(tam);
+   const binary=fs.readFileSync(path.join(temp,tam));assert.equal(binary.toString("ascii",0,4),"TAM1");
+   assert.match(fs.readFileSync(path.join(temp,"browser-glb-e2e.INSTALL.txt"),"utf8"),/assets\/models/);
+  }finally{fs.rmSync(temp,{recursive:true,force:true})}
+ }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
+});
