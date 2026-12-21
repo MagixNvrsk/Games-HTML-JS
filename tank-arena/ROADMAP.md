@@ -1379,3 +1379,14 @@ GitHub Pages run 50060832252 — success.
 - [ ] Browser E2E #8 (run `50871954153`, HEAD `add8a358`) запущен; Chromium installation in progress, test step pending. После завершения проверить, что модель разрешается и уровень загружается без runtime/build errors.
 - [ ] Дополнительно проверить визуальное появление модели в WebGL/software renderer и ручную установку на опубликованном GitHub Pages; Android WebView/TV остаются отдельной проверкой.
 - Regression #598 (run `50871141121`): **265/265 tests passed**. GitHub Pages #1266 на HEAD `43de48a7`: success.
+
+
+## Runtime rendering verification for installed GLB/TAM1 — 21.12.2026
+- [x] Подтверждён Browser E2E #9 (run `50872291374`, HEAD `ac941671`) — SUCCESS по результату пользователя; полный browser-editor job завершился успешно.
+- [x] Подтверждён GitHub Pages #1282 на HEAD `0abffc31` — success по результату пользователя.
+- [x] E2E расширен после установки скачанного пакета: выбирает зарегистрированный уровень, запускает матч и наблюдает вызовы `drawArrays` WebGL либо кадры software renderer.
+- [x] Добавлены проверки ненулевого игрового canvas, отправки геометрии в renderer, состояния WebGL context, runtime page errors и `TANK_ARENA_EDITOR_BUILD_ERRORS`.
+- [ ] Дождаться Browser E2E CI для нового render probe; не считать проверку подтверждённой до зелёного workflow.
+- [ ] После CI добавить отдельный тест сравнения кадров «уровень с моделью / без модели», чтобы доказать вклад пользовательской геометрии в изображение, а не только работу общего render loop.
+- [ ] Вручную проверить реальную Blender-модель, положение/масштаб/поворот, AABB collision и WebGL/software fallback на desktop.
+- [ ] Проверить Android WebView/TV, производительность, масштабирование и фактическое управление.
