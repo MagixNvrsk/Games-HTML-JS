@@ -1551,3 +1551,10 @@ Editor export package follow-up: regression workflow #570 (run `50316267773`) ga
 - The game's only window keydown handler first handles editor-preview and modifier guards, prevents default for KeyP, then routes run to `showPanel("pause")`. The previous test observed only after-handler state, so it could not distinguish an early return, a different state at entry, or an unsuccessful transition.
 - [x] Add a compact trace inside the actual game keydown handler: state at entry, modifiers, editor-preview mode, selected branch, state after action and overlay visibility. Expose it through the existing read-only WebView debug state and include it in smoke-test diagnostics.
 - [ ] Use the next API 35 emulator result to identify the exact branch and only then implement the smallest production correction.
+
+
+### Android WebView smoke-test compile repair and standalone parity — 22.12.2026
+- Android WebView build #40/#41 did not reach the emulator: the third-Start diagnostic expression had malformed Java string concatenation (missing closing quotes and an orphan quote). Corrected the two literals in commit `73bc9bd9`; the expression is now a valid sequence of adjacent Java string fragments.
+- Regression #661/#662 failed because `standalone.html` embedded an older game runtime. Replaced its third inline script with the trimmed current `js/game.js` in commit `4630ce0d`; verified the embedded script matches the source exactly after trimming.
+- Verified the inline standalone CSS still matches `css/game.css` byte-for-byte.
+- Next: wait for Regression and Android workflows on the updated branch. Android must reach API 35 emulator to capture the in-handler trace for the third Start after Back; do not mark pause behavior fixed until that test passes.
