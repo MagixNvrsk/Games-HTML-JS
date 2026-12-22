@@ -245,6 +245,46 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
     await swipeAim("#aimPad",1,944,true);
     await swipeAim('[data-player-controls="2"] .playerAimPad',2,945,true);
 
+    // Leaving a captured joystick/fire control must not strand its active input.
+    // Synthetic pointer events exercise the handlers; real capture is covered by
+    // the native touchscreen taps and the Chromium multitouch suite.
+    const exerciseLeaveRecovery=async(selector,slot,kind,id)=>{
+      const state=await page.locator(selector).evaluate((element,args)=>{
+        const {kind,id}=args,rect=element.getBoundingClientRect();
+        const x=rect.left+rect.width*.5,y=rect.top+rect.height*.5;
+        const hadOwn=Object.prototype.hasOwnProperty.call(element,"setPointerCapture");
+        const descriptor=Object.getOwnPropertyDescriptor(element,"setPointerCapture"),native=element.setPointerCapture;
+        element.setPointerCapture=function(pointerId){if(pointerId===id)return;return native.call(this,pointerId)};
+        const send=(type,px=x,py=y)=>element.dispatchEvent(new PointerEvent(type,{
+          bubbles:true,cancelable:true,pointerId:id,pointerType:"touch",isPrimary:true,
+          clientX:px,clientY:py,button:0,buttons:type==="pointerup"?0:1
+        }));
+        try{
+          send("pointerdown");
+          send("pointerleave",rect.right+24,rect.bottom+24);
+          send("pointermove",x+Math.max(24,rect.width*.24),y+Math.max(18,rect.height*.18));
+          const active=window.__TA_E2E__.snapshot().find(player=>player.slot===args.slot);
+          const result=kind==="stick"?{active:Math.abs(active.move.x)+Math.abs(active.move.y)>.08,held:false}:{active:active.fire.held,held:true};
+          send("pointerup",x+Math.max(24,rect.width*.24),y+Math.max(18,rect.height*.18));
+          return result
+        }finally{
+          if(hadOwn)Object.defineProperty(element,"setPointerCapture",descriptor);
+          else delete element.setPointerCapture
+        }
+      },{slot,kind,id});
+      if(kind==="stick")assert.equal(state.active,true,"P"+slot+" joystick must keep updating after pointerleave");
+      else assert.equal(state.active,true,"P"+slot+" fire must remain held after pointerleave");
+      const released=(await page.evaluate(()=>window.__TA_E2E__.snapshot())).find(player=>player.slot===slot);
+      assert.equal(released.move.x,0,"P"+slot+" joystick must release after pointerup");
+      assert.equal(released.move.y,0,"P"+slot+" joystick must release after pointerup");
+      assert.equal(released.fire.held,false,"P"+slot+" fire must release after pointerup")
+    };
+    for(const [selector,slot,kind,id] of [
+      ["#joystick",1,"stick",960],["#fireButton",1,"fire",961],
+      ['[data-player-controls="2"] .playerJoystick',2,"stick",962],
+      ['[data-player-controls="2"] .playerFireButton',2,"fire",963]
+    ])await exerciseLeaveRecovery(selector,slot,kind,id);
+
     // pagehide/page-show (including BFCache restoration) must clear held input.
     await triggerSyntheticDown("#joystick",888,"stick");
     await triggerSyntheticDown("#fireButton",889,"fire");
