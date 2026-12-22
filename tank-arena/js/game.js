@@ -4053,8 +4053,9 @@ document.addEventListener("mousemove",e=>{
   }else lastAimMouse={x:e.clientX,y:e.clientY}
 });
 function releaseTouchInputs(){
-  /* Сначала обнуляем все независимые состояния обоих игроков, затем отпускаем
-     pointer capture: lostpointercapture не должен оставить ни один input зажатым. */
+  /* Сохраняем capture ID до очистки: после поворота освобождаем именно те
+     указатели, которые были активны у P1, а P2 очищает собственный набор. */
+  const captures=[[ $("joystick"),stickID ],[ $("fireButton"),fireID ],[ $("aimPad"),aimTouch?.id ]];
   drags.clear();stickID=fireID=null;aimTouch=null;
   joystick.x=joystick.y=0;fireInput.held=false;fireInput.queued=0;pointer.valid=false;
   $("stickKnob").style.transform="translate(0,0)";$("fireButton").classList.remove("pressed");
@@ -4062,7 +4063,7 @@ function releaseTouchInputs(){
     player.input.pointer.valid=false;
     player.hud.clearTouch?.()
   }
-  for(const [element,id] of [[ $("joystick"),stickID ],[ $("fireButton"),fireID ],[ $("aimPad"),aimTouch?.id ]]){
+  for(const [element,id] of captures){
     if(id!==null&&id!==undefined)try{if(element.hasPointerCapture(id))element.releasePointerCapture(id)}catch(e){}
   }
 }
