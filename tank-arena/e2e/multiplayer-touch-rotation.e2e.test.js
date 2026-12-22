@@ -91,8 +91,8 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
       document.addEventListener("pointerdown",event=>window.__taPointerEvents.push({type:event.pointerType,id:event.pointerId,target:event.target?.className||event.target?.id||event.target?.tagName}),true);
       for(const [key,selector] of Object.entries(map)){
         const element=document.querySelector(selector);
-        element.addEventListener("gotpointercapture",event=>{
-          (window.__taCaptured||(window.__taCaptured={}))[key]=event.pointerId
+        element.addEventListener("pointerdown",event=>{
+          (window.__taPointerIds||(window.__taPointerIds={}))[key]=event.pointerId
         })
       }
       return map
@@ -100,10 +100,18 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
     let rects=await controls(page);
     for(const [key,rect] of Object.entries(rects))assert.ok(rect.visible,key+" must be visible in landscape");
     let points=await startTouches(cdp,rects,10);
-    await page.waitForFunction(()=>Object.keys(window.__taCaptured||{}).length===6,null,{timeout:8000}).catch(async error=>{
-      const diagnostic=await page.evaluate(()=>({events:window.__taPointerEvents,captured:window.__taCaptured,body:document.body.className,controls:[...document.querySelectorAll("#joystick,#fireButton,#aimPad,.playerJoystick,.playerFireButton,.playerAimPad")].map(el=>({id:el.id,cls:el.className,rect:(()=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()}))}));
+    await page.waitForFunction(()=>Object.keys(window.__taPointerIds||{}).length===6,null,{timeout:8000}).catch(async error=>{
+      const diagnostic=await page.evaluate(()=>({events:window.__taPointerEvents,pointers:window.__taPointerIds,body:document.body.className,controls:[...document.querySelectorAll("#joystick,#fireButton,#aimPad,.playerJoystick,.playerFireButton,.playerAimPad")].map(el=>({id:el.id,cls:el.className,rect:(()=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()}))}));
       throw new Error(error.message+"; touch diagnostic: "+JSON.stringify(diagnostic))
     });
+    const captured=await page.evaluate(()=>{
+      const map={p1Stick:"#joystick",p1Fire:"#fireButton",p1Aim:"#aimPad",p2Stick:'[data-player-controls="2"] .playerJoystick',p2Fire:'[data-player-controls="2"] .playerFireButton',p2Aim:'[data-player-controls="2"] .playerAimPad'};
+      return Object.fromEntries(Object.entries(map).map(([key,selector])=>{
+        const element=document.querySelector(selector),id=window.__taPointerIds[key];
+        return [key,id!==undefined&&element.hasPointerCapture(id)]
+      }))
+    });
+    assert.ok(Object.values(captured).every(Boolean),"all six controls must capture their own pointer: "+JSON.stringify(captured));
     let before=await assertBothPlayersActive(page);
     const landscapeGuns=before.map(player=>player.gun);
     points=await moveAimTouches(cdp,points,10);
@@ -125,9 +133,9 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
       assert.ok(angularDelta(prior.gun,rotated.gun)<1e-6,"P"+slot+" turret heading must survive orientation change");
       assert.ok(Math.abs(prior.look-rotated.look)<1e-6,"P"+slot+" camera elevation must survive orientation change");
     }
-    await page.evaluate(()=>{window.__taCaptured={}});
+    await page.evaluate(()=>{window.__taPointerIds={}});
     points=await startTouches(cdp,rects,30);
-    await page.waitForFunction(()=>Object.keys(window.__taCaptured||{}).length===6);
+    await page.waitForFunction(()=>Object.keys(window.__taPointerIds||{}).length===6);
     before=await assertBothPlayersActive(page);
     points=await moveAimTouches(cdp,points,30);
     await page.waitForFunction((initial)=>window.__TA_E2E__.snapshot().every(player=>Math.abs(Math.atan2(Math.sin(player.gun-initial[player.slot-1]),Math.cos(player.gun-initial[player.slot-1])))>.001),portraitGuns);
@@ -139,7 +147,7 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
       const map={p1Stick:"#joystick",p1Fire:"#fireButton",p1Aim:"#aimPad",p2Stick:'[data-player-controls="2"] .playerJoystick',p2Fire:'[data-player-controls="2"] .playerFireButton',p2Aim:'[data-player-controls="2"] .playerAimPad'};
       const result={};
       for(const [key,selector] of Object.entries(map)){
-        const element=document.querySelector(selector),id=window.__taCaptured?.[key];
+        const element=document.querySelector(selector),id=window.__taPointerIds?.[key];
         result[key]=id!==undefined&&element.hasPointerCapture(id);
         if(result[key])element.releasePointerCapture(id)
       }
@@ -151,9 +159,9 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
 
     // New pointer IDs after cancellation must be accepted by both players.
     rects=await controls(page);
-    await page.evaluate(()=>{window.__taCaptured={}});
+    await page.evaluate(()=>{window.__taPointerIds={}});
     points=await startTouches(cdp,rects,50);
-    await page.waitForFunction(()=>Object.keys(window.__taCaptured||{}).length===6&&window.__TA_E2E__.snapshot().every(player=>Math.abs(player.move.x)>.08&&player.fire.held));
+    await page.waitForFunction(()=>Object.keys(window.__taPointerIds||{}).length===6&&window.__TA_E2E__.snapshot().every(player=>Math.abs(player.move.x)>.08&&player.fire.held));
     const retry=await snapshot(page);
     assert.equal(retry.length,2);
     assert.ok(retry.every(player=>player.fire.held),"both players must fire again after capture cancellation");
