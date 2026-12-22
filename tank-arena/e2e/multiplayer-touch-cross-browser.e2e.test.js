@@ -346,6 +346,88 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
     };
     for(const kind of ["stick","fire","aim"])await assertIndependentPlayerGestures(kind);
 
+    // A player's joystick, fire and aim contacts must coexist independently.
+    // Cancelling one family must not clear another family owned by the same player.
+    const assertSamePlayerFamilyIsolation=async(slot,firstKind,secondKind,base)=>{
+      const controlsByKind={
+        stick:{selector:slot===1?"#joystick":'[data-player-controls="2"] .playerJoystick',kind:"stick"},
+        fire:{selector:slot===1?"#fireButton":'[data-player-controls="2"] .playerFireButton',kind:"fire"},
+        aim:{selector:slot===1?"#aimPad":'[data-player-controls="2"] .playerAimPad',kind:"aim"}
+      };
+      const specs=[controlsByKind[firstKind],controlsByKind[secondKind]];
+      const result=await page.evaluate(({specs,slot,base})=>{
+        const elements=specs.map(spec=>document.querySelector(spec.selector)),ids=[base,base+1];
+        const originals=elements.map(element=>({
+          own:Object.prototype.hasOwnProperty.call(element,"setPointerCapture"),
+          descriptor:Object.getOwnPropertyDescriptor(element,"setPointerCapture"),
+          native:element.setPointerCapture
+        }));
+        for(let i=0;i<elements.length;i++)elements[i].setPointerCapture=function(pointerId){
+          if(pointerId===ids[0]||pointerId===ids[1])return;
+          return originals[i].native.call(this,pointerId);
+        };
+        const coords=elements.map((element,index)=>{
+          const rect=element.getBoundingClientRect();
+          return {x:rect.left+rect.width*(specs[index].kind==="stick"?.88:.35),y:rect.top+rect.height*.5};
+        });
+        const send=(index,type,dx=0,dy=0)=>{
+          const point=coords[index];
+          elements[index].dispatchEvent(new PointerEvent(type,{
+            bubbles:true,cancelable:true,pointerId:ids[index],pointerType:"touch",isPrimary:true,
+            clientX:point.x+dx,clientY:point.y+dy,button:0,
+            buttons:type==="pointerup"||type==="pointercancel"?0:1
+          }));
+        };
+        const player=()=>window.__TA_E2E__.snapshot().find(item=>item.slot===slot);
+        const changed=(a,b)=>Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)))>.001;
+        try{
+          const aimBefore=player().gun;
+          send(0,"pointerdown");send(1,"pointerdown");
+          for(let i=0;i<2;i++)if(specs[i].kind==="aim")send(i,"pointermove",42,12);
+          const afterStart=player();
+          const started=specs.map(spec=>spec.kind==="stick"
+            ?Math.abs(afterStart.move.x)+Math.abs(afterStart.move.y)>.08
+            :spec.kind==="fire"?afterStart.fire.held:changed(aimBefore,afterStart.gun));
+          const firstAimBefore=firstKind==="aim"?afterStart.gun:null;
+          send(0,"pointercancel");
+          if(firstKind==="aim")send(0,"pointermove",84,24);
+          const firstAimReleased=firstKind!=="aim"||!changed(firstAimBefore,player().gun);
+          const survivorBefore=secondKind==="aim"?player().gun:null;
+          if(secondKind==="aim")send(1,"pointermove",84,24);
+          const afterSurvivor=player();
+          const survivor=secondKind==="stick"
+            ?Math.abs(afterSurvivor.move.x)+Math.abs(afterSurvivor.move.y)>.08
+            :secondKind==="fire"?afterSurvivor.fire.held:changed(survivorBefore,afterSurvivor.gun);
+          send(1,"pointerup");
+          const secondAimBefore=secondKind==="aim"?player().gun:null;
+          if(secondKind==="aim")send(1,"pointermove",126,36);
+          const secondAimReleased=secondKind!=="aim"||!changed(secondAimBefore,player().gun);
+          const final=player();
+          return {
+            started,firstAimReleased,survivor,secondAimReleased,
+            neutral:Math.abs(final.move.x)+Math.abs(final.move.y)<.001&&!final.fire.held
+          };
+        }finally{
+          elements.forEach((element,index)=>{
+            if(originals[index].own)Object.defineProperty(element,"setPointerCapture",originals[index].descriptor);
+            else delete element.setPointerCapture;
+          });
+        }
+      },{specs,slot,base});
+      assert.deepEqual(result.started,[true,true],"P"+slot+" "+firstKind+" and "+secondKind+" must acquire simultaneously");
+      assert.equal(result.firstAimReleased,true,"P"+slot+" cancelled aim must stop responding");
+      assert.equal(result.survivor,true,"P"+slot+" "+secondKind+" must survive cancellation of "+firstKind);
+      assert.equal(result.secondAimReleased,true,"P"+slot+" released aim must stop responding");
+      assert.equal(result.neutral,true,"P"+slot+" controls must return to neutral after both gestures end");
+    };
+    for(const slot of [1,2]){
+      let base=1500+slot*100;
+      for(const [firstKind,secondKind] of [["stick","fire"],["stick","aim"],["fire","aim"]]){
+        await assertSamePlayerFamilyIsolation(slot,firstKind,secondKind,base);
+        base+=10;
+      }
+    }
+
     // Cross-family ownership: a gesture on one player's control family
     // must not cancel or overwrite a simultaneous gesture on the other player.
     const assertCrossFamilyIsolation=async(first,second,base)=>{
