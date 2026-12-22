@@ -90,13 +90,29 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
       const before=await page.evaluate(slot=>window.__TA_E2E__.snapshot().find(player=>player.slot===slot).gun,slot);
       await page.locator(selector).evaluate((element,slot)=>{
         const rect=element.getBoundingClientRect(),id=700+slot,x=rect.left+rect.width*.35,y=rect.top+rect.height*.5;
+        // Synthetic PointerEvents do not create an active browser pointer, so
+        // native setPointerCapture must not be called for this test-only ID.
+        // Keep the real method for every native pointer and restore it directly
+        // after dispatch; the gesture handlers themselves remain unmodified.
+        const hadOwnCapture=Object.prototype.hasOwnProperty.call(element,"setPointerCapture");
+        const ownCapture=Object.getOwnPropertyDescriptor(element,"setPointerCapture");
+        const nativeCapture=element.setPointerCapture;
+        element.setPointerCapture=function(pointerId){
+          if(pointerId===id)return;
+          return nativeCapture.call(this,pointerId);
+        };
         const send=(type,clientX,clientY)=>element.dispatchEvent(new PointerEvent(type,{
           bubbles:true,cancelable:true,pointerId:id,pointerType:"touch",isPrimary:true,
           clientX,clientY,button:0,buttons:type==="pointerup"?0:1
         }));
-        send("pointerdown",x,y);
-        send("pointermove",x+42,y+9);
-        send("pointerup",x+42,y+9);
+        try{
+          send("pointerdown",x,y);
+          send("pointermove",x+42,y+9);
+          send("pointerup",x+42,y+9);
+        }finally{
+          if(hadOwnCapture)Object.defineProperty(element,"setPointerCapture",ownCapture);
+          else delete element.setPointerCapture;
+        }
       },slot);
       await page.waitForFunction(({slot,before})=>{
         const player=window.__TA_E2E__.snapshot().find(item=>item.slot===slot);
