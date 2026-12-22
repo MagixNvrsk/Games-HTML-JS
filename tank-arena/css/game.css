@@ -67,7 +67,7 @@ button svg{pointer-events:none}
 .goal svg{color:var(--gold);height:13px;width:13px;stroke-width:2.4}
 #utilities{position:absolute;top:var(--edge);right:var(--edge);display:flex;gap:9px;align-items:center}
 /* Скрываем только информационные панели; камеры, настройки и сенсорное управление остаются доступны. */
-body.hud-hidden #brand,body.hud-hidden #scoreboard,body.hud-hidden #status,body.hud-hidden #miniFrame,body.hud-hidden #combatInfo,body.hud-hidden #feed,body.hud-hidden #notice{display:none!important}
+body.hud-hidden #brand,body.hud-hidden #scoreboard,body.hud-hidden #status,body.hud-hidden #miniFrame,body.hud-hidden #combatInfo,body.hud-hidden #feed,body.hud-hidden #notice,body.hud-hidden #respawn{display:none!important}
 .utility{height:46px;width:46px;border-radius:11px;display:flex;align-items:center;justify-content:center;transition:transform .15s,background .15s}
 .utility:hover{transform:translateY(-2px);background:#2c4354}
 .utility:active{transform:scale(.92)}
