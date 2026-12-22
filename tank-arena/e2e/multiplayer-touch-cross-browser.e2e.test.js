@@ -385,8 +385,12 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
           const player=players.find(item=>item.slot===spec.slot);
           if(spec.kind==="stick")return Math.abs(player.move.x)+Math.abs(player.move.y)>.08;
           if(spec.kind==="fire")return player.fire.held;
-          return true
+          // Aim has no held flag in the public E2E snapshot; release is
+          // verified by proving that stale pointermove events stop rotating it.
+          return false
         };
+        const gun=(spec)=>snapshot().find(player=>player.slot===spec.slot).gun;
+        const changed=(from,to)=>Math.abs(Math.atan2(Math.sin(to-from),Math.cos(to-from)))>.001;
         const aimBefore=specs.map(spec=>spec.kind==="aim"?snapshot().find(p=>p.slot===spec.slot).gun:null);
         try{
           send(0,"pointerdown");send(1,"pointerdown");
@@ -401,15 +405,18 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
           send(0,"pointercancel");
           const afterCancel=snapshot();
           const survivor=active(specs[1],afterCancel);
+          const firstAfterCancel=specs[0].kind==="aim"?gun(specs[0]):null;
+          if(specs[0].kind==="aim")send(0,"pointermove",88,26);
+          const cancelledAimReleased=specs[0].kind!=="aim"||!changed(firstAfterCancel,gun(specs[0]));
+          const secondBeforeRelease=specs[1].kind==="aim"?gun(specs[1]):null;
           if(specs[1].kind==="aim")send(1,"pointermove",88,26);
-          const aimContinues=specs[1].kind!=="aim"||
-            Math.abs(Math.atan2(
-              Math.sin(snapshot().find(p=>p.slot===specs[1].slot).gun-afterCancel.find(p=>p.slot===specs[1].slot).gun),
-              Math.cos(snapshot().find(p=>p.slot===specs[1].slot).gun-afterCancel.find(p=>p.slot===specs[1].slot).gun)
-            ))>.001;
+          const aimContinues=specs[1].kind!=="aim"||changed(secondBeforeRelease,gun(specs[1]));
           send(1,"pointerup");
+          const secondAfterRelease=specs[1].kind==="aim"?gun(specs[1]):null;
+          if(specs[1].kind==="aim")send(1,"pointermove",132,39);
+          const secondAimReleased=specs[1].kind!=="aim"||!changed(secondAfterRelease,gun(specs[1]));
           const final=snapshot();
-          return {initial,aimResponded,survivor,aimContinues,final:specs.map(spec=>active(spec,final))};
+          return {initial,aimResponded,survivor,aimContinues,cancelledAimReleased,secondAimReleased,final:specs.map(spec=>active(spec,final))};
         }finally{
           elements.forEach((element,index)=>{
             if(originals[index].own)Object.defineProperty(element,"setPointerCapture",originals[index].descriptor);
@@ -421,6 +428,8 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
       assert.deepEqual(result.aimResponded,[true,true],first+" and "+second+" aim must respond to movement");
       assert.equal(result.survivor,true,"cancelling "+first+" must not disturb "+second);
       assert.equal(result.aimContinues,true,second+" aim must continue responding after the other player's gesture is cancelled");
+      assert.equal(result.cancelledAimReleased,true,first+" aim must stop responding after pointercancel");
+      assert.equal(result.secondAimReleased,true,second+" aim must stop responding after pointerup");
       assert.deepEqual(result.final,[false,false],"both cross-family gestures must finish neutral");
     };
     for(const [first,second,base] of [
