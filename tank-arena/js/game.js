@@ -4191,6 +4191,29 @@ if(levelSelect){
   if(window.TANK_ARENA_LEVELS&&window.TANK_ARENA_LEVELS[currentLevel.id])levelSelect.value=currentLevel.id;
 }
 makeWorld();makeModels();makeMapBase();buildNav();resize();resetMatch();
+/* Закрытый тестовый интерфейс включается только явным query-параметром
+   браузерного E2E; в обычной игре второй локальный игрок не создаётся. */
+if(new URLSearchParams(location.search).has("e2eTouch")){
+  window.__TA_E2E__={
+    enableLocalDuel(){
+      if(state!=="run")throw new Error("Матч должен быть запущен до подключения P2");
+      let player=playerContexts.find(item=>item.slot===2);
+      if(!player){
+        const tank=tanks[1];tank.tankClass=selectedTankClass;tank.stats=TANK_CLASSES[selectedTankClass]||TANK_CLASSES.medium;tank.hp=tank.stats.hp;
+        player=registerPlayerContext(tank,2);updateHUD(true)
+      }
+      return true
+    },
+    snapshot(){
+      return playerContexts.map(player=>({
+        slot:player.slot,gun:player.tank.gun,look:player.camera.look,
+        move:{x:player.input.move.x,y:player.input.move.y},
+        fire:{held:player.input.fire.held,queued:player.input.fire.queued},
+        pointerValid:player.input.pointer.valid
+      }))
+    }
+  }
+}
 if(editorPreview){tanks.length=0;state="menu";started=false;view.focus();window.focus();editorCamera.x=0;editorCamera.y=Math.max(22,HALF*.58);editorCamera.z=-HALF*1.32;editorCamera.yaw=Math.PI;editorCamera.pitch=-.36;editorCamera.speed=Math.max(2.5,HALF*.045);document.body.classList.add("editor-preview");$("ui").hidden=true;$("hud").hidden=true;$("screenShade").hidden=true;$("overlay").hidden=true;view.style.cursor="grab";view.addEventListener("pointerdown",e=>{view.focus();window.focus();editorCamera.drag={x:e.clientX,y:e.clientY};view.setPointerCapture(e.pointerId);e.preventDefault()});view.addEventListener("pointermove",e=>{if(!editorCamera.drag)return;const d=editorCamera.drag;editorCamera.yaw-=(e.clientX-d.x)*.0045;editorCamera.pitch=clamp(editorCamera.pitch-(e.clientY-d.y)*.0035,-1.35,.35);d.x=e.clientX;d.y=e.clientY});view.addEventListener("pointerup",()=>editorCamera.drag=null);view.addEventListener("pointercancel",()=>editorCamera.drag=null);view.addEventListener("wheel",e=>{e.preventDefault();editorCamera.speed=clamp(editorCamera.speed*(e.deltaY<0?1.12:.89),1,HALF*.16)},{passive:false})}
 syncUI();
 $("biomeName").textContent=T.name;
