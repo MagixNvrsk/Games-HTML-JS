@@ -32,7 +32,8 @@ test("secondary HUD is styled inside its own viewport and does not alter the sin
   assert.match(css, /\.playerHudSlot2/);
   assert.match(css, /body\.local-duel #status/);
   assert.match(css, /body\.local-duel #combatInfo/);
-  assert.match(css, /body\.hud-hidden \.playerHudLayer/);
+  assert.match(css, /body\.hud-hidden \.playerStatus,body\.hud-hidden \.playerCombatInfo,body\.hud-hidden \.playerNotice,body\.hud-hidden \.playerRespawn,body\.hud-hidden \.playerMiniFrame/);
+  assert.doesNotMatch(css, /body\.hud-hidden \.playerHudLayer/);
   assert.match(html, /id="status"/);
   assert.match(html, /id="combatInfo"/);
 });
