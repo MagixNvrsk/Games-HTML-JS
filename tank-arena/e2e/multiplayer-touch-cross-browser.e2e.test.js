@@ -355,7 +355,7 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
         aim:{selector:slot===1?"#aimPad":'[data-player-controls="2"] .playerAimPad',kind:"aim"}
       };
       const specs=[controlsByKind[firstKind],controlsByKind[secondKind]];
-      const result=await page.evaluate(({specs,slot,base})=>{
+      const result=await page.evaluate(({specs,slot,base,firstKind,secondKind})=>{
         const elements=specs.map(spec=>document.querySelector(spec.selector)),ids=[base,base+1];
         const originals=elements.map(element=>({
           own:Object.prototype.hasOwnProperty.call(element,"setPointerCapture"),
@@ -413,7 +413,7 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
             else delete element.setPointerCapture;
           });
         }
-      },{specs,slot,base});
+      },{specs,slot,base,firstKind,secondKind});
       assert.deepEqual(result.started,[true,true],"P"+slot+" "+firstKind+" and "+secondKind+" must acquire simultaneously");
       assert.equal(result.firstAimReleased,true,"P"+slot+" cancelled aim must stop responding");
       assert.equal(result.survivor,true,"P"+slot+" "+secondKind+" must survive cancellation of "+firstKind);
