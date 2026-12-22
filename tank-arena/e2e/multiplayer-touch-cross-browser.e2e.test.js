@@ -526,6 +526,104 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
       ["p1Fire","p2Aim",1451]
     ])await assertCrossFamilyIsolation(first,second,base);
 
+    // All six controls can own a pointer at once. Cancelling each contact
+    // must release only that control while every remaining gesture continues.
+    const simultaneous=await page.evaluate(()=>{
+      const specs=[
+        {key:"p1Stick",slot:1,kind:"stick",selector:"#joystick"},
+        {key:"p1Fire",slot:1,kind:"fire",selector:"#fireButton"},
+        {key:"p1Aim",slot:1,kind:"aim",selector:"#aimPad"},
+        {key:"p2Stick",slot:2,kind:"stick",selector:'[data-player-controls="2"] .playerJoystick'},
+        {key:"p2Fire",slot:2,kind:"fire",selector:'[data-player-controls="2"] .playerFireButton'},
+        {key:"p2Aim",slot:2,kind:"aim",selector:'[data-player-controls="2"] .playerAimPad'}
+      ];
+      const elements=specs.map(spec=>document.querySelector(spec.selector));
+      const ids=specs.map((_,index)=>1601+index);
+      const originals=elements.map(element=>({
+        own:Object.prototype.hasOwnProperty.call(element,"setPointerCapture"),
+        descriptor:Object.getOwnPropertyDescriptor(element,"setPointerCapture"),
+        native:element.setPointerCapture
+      }));
+      for(let i=0;i<elements.length;i++)elements[i].setPointerCapture=function(pointerId){
+        if(ids.includes(pointerId))return;
+        return originals[i].native.call(this,pointerId)
+      };
+      const coords=elements.map((element,index)=>{
+        const rect=element.getBoundingClientRect(),kind=specs[index].kind;
+        return {x:rect.left+rect.width*(kind==="stick"?.88:kind==="aim"?.35:.5),y:rect.top+rect.height*.5}
+      });
+      const send=(index,type,dx=0,dy=0)=>{
+        const point=coords[index];
+        elements[index].dispatchEvent(new PointerEvent(type,{
+          bubbles:true,cancelable:true,pointerId:ids[index],pointerType:"touch",isPrimary:true,
+          clientX:point.x+dx,clientY:point.y+dy,button:0,
+          buttons:type==="pointerup"||type==="pointercancel"?0:1
+        }))
+      };
+      const snapshot=()=>window.__TA_E2E__.snapshot();
+      const player=slot=>snapshot().find(item=>item.slot===slot);
+      const changed=(a,b)=>Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)))>.001;
+      try{
+        const aimBefore={1:player(1).gun,2:player(2).gun};
+        for(let i=0;i<specs.length;i++)send(i,"pointerdown");
+        send(2,"pointermove",38,12);send(5,"pointermove",38,12);
+        const started=snapshot();
+        const acquired=[
+          Math.abs(started.find(p=>p.slot===1).move.x)+Math.abs(started.find(p=>p.slot===1).move.y)>.08,
+          started.find(p=>p.slot===1).fire.held,
+          changed(aimBefore[1],started.find(p=>p.slot===1).gun),
+          Math.abs(started.find(p=>p.slot===2).move.x)+Math.abs(started.find(p=>p.slot===2).move.y)>.08,
+          started.find(p=>p.slot===2).fire.held,
+          changed(aimBefore[2],started.find(p=>p.slot===2).gun)
+        ];
+        const cancellations=[];
+        for(let cancelled=0;cancelled<specs.length;cancelled++){
+          const kind=specs[cancelled].kind,slot=specs[cancelled].slot;
+          send(cancelled,"pointercancel");
+          const afterCancel=player(slot);
+          let cancelledReleased=true;
+          if(kind==="stick")cancelledReleased=Math.abs(afterCancel.move.x)+Math.abs(afterCancel.move.y)<.001;
+          if(kind==="fire")cancelledReleased=!afterCancel.fire.held;
+          if(kind==="aim"){
+            const before=afterCancel.gun;
+            send(cancelled,"pointermove",86,28);
+            cancelledReleased=!changed(before,player(slot).gun);
+          }
+          const survivors=[];
+          for(let index=0;index<specs.length;index++){
+            if(index===cancelled)continue;
+            const spec=specs[index],current=player(spec.slot);
+            if(spec.kind==="stick")survivors.push(Math.abs(current.move.x)+Math.abs(current.move.y)>.08);
+            else if(spec.kind==="fire")survivors.push(current.fire.held);
+            else{
+              const before=current.gun;
+              send(index,"pointermove",74+cancelled*7,24+cancelled*3);
+              survivors.push(changed(before,player(spec.slot).gun));
+            }
+          }
+          cancellations.push({key:specs[cancelled].key,cancelledReleased,survivors});
+        }
+        const final=snapshot();
+        return {
+          acquired,
+          cancellations,
+          neutral:final.every(p=>Math.abs(p.move.x)+Math.abs(p.move.y)<.001&&!p.fire.held)
+        };
+      }finally{
+        elements.forEach((element,index)=>{
+          if(originals[index].own)Object.defineProperty(element,"setPointerCapture",originals[index].descriptor);
+          else delete element.setPointerCapture
+        })
+      }
+    });
+    assert.deepEqual(simultaneous.acquired,[true,true,true,true,true,true],
+      "all six P1/P2 controls must acquire simultaneous pointers");
+    for(const result of simultaneous.cancellations){
+      assert.equal(result.cancelledReleased,true,result.key+" must release only its cancelled gesture");
+      assert.ok(result.survivors.every(Boolean),result.key+" cancellation must preserve every other active gesture");
+    }
+    assert.equal(simultaneous.neutral,true,"all six controls must finish neutral after independent cancellation");
+
     // Repeated native taps must not leave a held fire or movement input.
     for(const [key,selector,slot] of [
       ["p1Fire","#fireButton",1],
