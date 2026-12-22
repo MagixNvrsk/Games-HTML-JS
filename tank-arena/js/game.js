@@ -3326,7 +3326,7 @@ function setHudVisible(visible){
   const button=$("hudToggleButton");
   if(button){
     const label=hudVisible?"Скрыть интерфейс":"Показать интерфейс";
-    button.title=label;button.setAttribute("aria-label",label);
+    button.title=label;button.setAttribute("aria-label",label);button.setAttribute("aria-pressed",String(!hudVisible));
     $("hudToggleUse").setAttribute("href",hudVisible?"#i-eye-off":"#i-eye")
   }
 }
