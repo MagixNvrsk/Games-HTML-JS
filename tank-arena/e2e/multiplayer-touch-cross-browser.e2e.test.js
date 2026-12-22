@@ -80,6 +80,68 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
       assert.equal(up.pointerType,"touch",key+" must release as a touch pointer");
       assert.equal(down.captured,true,key+" must capture its touch pointer");
     }
+    // Exercise a swipe gesture through the same Pointer Events handlers.
+    // These events are deliberately synthetic: Playwright exposes tap but not
+    // a portable multi-engine touch-move API. Native touch down/up is covered above.
+    for(const [key,selector,slot] of [
+      ["p1Aim","#aimPad",1],
+      ["p2Aim",'[data-player-controls="2"] .playerAimPad',2]
+    ]){
+      const before=await page.evaluate(slot=>window.__TA_E2E__.snapshot().find(player=>player.slot===slot).gun,slot);
+      await page.locator(selector).evaluate((element,slot)=>{
+        const rect=element.getBoundingClientRect(),id=700+slot,x=rect.left+rect.width*.35,y=rect.top+rect.height*.5;
+        const send=(type,clientX,clientY)=>element.dispatchEvent(new PointerEvent(type,{
+          bubbles:true,cancelable:true,pointerId:id,pointerType:"touch",isPrimary:true,
+          clientX,clientY,button:0,buttons:type==="pointerup"?0:1
+        }));
+        send("pointerdown",x,y);
+        send("pointermove",x+42,y+9);
+        send("pointerup",x+42,y+9);
+      },slot);
+      await page.waitForFunction(({slot,before})=>{
+        const player=window.__TA_E2E__.snapshot().find(item=>item.slot===slot);
+        return Math.abs(Math.atan2(Math.sin(player.gun-before),Math.cos(player.gun-before)))>.001
+      },{slot,before});
+    }
+
+    // Switch viewport orientation in both directions. The controls must remain
+    // laid out and usable, while each player's aim/camera state stays intact.
+    const beforeRotation=await page.evaluate(()=>window.__TA_E2E__.snapshot());
+    await page.setViewportSize({width:600,height:1000});
+    await page.waitForFunction(()=>window.innerWidth<window.innerHeight);
+    const portrait=await page.evaluate(()=>{
+      const selectors=["#joystick","#fireButton","#aimPad",
+        '[data-player-controls="2"] .playerJoystick',
+        '[data-player-controls="2"] .playerFireButton',
+        '[data-player-controls="2"] .playerAimPad'];
+      return selectors.map(selector=>{
+        const element=document.querySelector(selector),rect=element.getBoundingClientRect();
+        return {selector,width:rect.width,height:rect.height,right:rect.right,bottom:rect.bottom};
+      });
+    });
+    for(const control of portrait){
+      assert.ok(control.width>0&&control.height>0,control.selector+" must remain visible in portrait");
+      assert.ok(control.right<=600.5&&control.bottom<=1000.5,control.selector+" must stay within portrait viewport");
+    }
+    const afterPortrait=await page.evaluate(()=>window.__TA_E2E__.snapshot());
+    for(const slot of [1,2]){
+      const before=beforeRotation.find(player=>player.slot===slot),after=afterPortrait.find(player=>player.slot===slot);
+      assert.ok(Math.abs(Math.atan2(Math.sin(after.gun-before.gun),Math.cos(after.gun-before.gun)))<1e-6,"P"+slot+" turret heading must survive portrait rotation");
+      assert.ok(Math.abs(after.look-before.look)<1e-6,"P"+slot+" camera look must survive portrait rotation");
+    }
+    await page.setViewportSize({width:1100,height:650});
+    await page.waitForFunction(()=>window.innerWidth>window.innerHeight);
+    const landscape=await page.evaluate(()=>["#joystick","#fireButton","#aimPad",
+      '[data-player-controls="2"] .playerJoystick',
+      '[data-player-controls="2"] .playerFireButton',
+      '[data-player-controls="2"] .playerAimPad'].map(selector=>{
+        const rect=document.querySelector(selector).getBoundingClientRect();
+        return {selector,width:rect.width,height:rect.height,right:rect.right,bottom:rect.bottom};
+      }));
+    for(const control of landscape){
+      assert.ok(control.width>0&&control.height>0,control.selector+" must remain visible after returning to landscape");
+      assert.ok(control.right<=1100.5&&control.bottom<=650.5,control.selector+" must stay within landscape viewport");
+    }
     const state=await page.evaluate(()=>window.__TA_E2E__.snapshot());
     assert.equal(state.length,2,"both player contexts must remain active");
     assert.deepEqual(errors,[],"browser runtime errors: "+errors.join("; "));
