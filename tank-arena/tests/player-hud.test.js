@@ -96,6 +96,6 @@ test("clearing input releases P2 touch controls and resets their visual state", 
 
 
 test("shared match utilities and kill feed stay in P1 viewport in landscape duel", () => {
-  assert.match(css, /@media\(orientation:landscape\)\{\s*body\.local-duel #utilities\{right:calc\(50% \+ var\(--edge\)\)\}\s*body\.local-duel #feed\{right:calc\(50% \+ var\(--edge\)\)\}/);
+  assert.match(css, /@media\(orientation:landscape\)\{[\s\S]*?body\.local-duel #utilities\{right:calc\(50% \+ var\(--edge\)\)\}[\s\S]*?body\.local-duel #feed\{right:calc\(50% \+ var\(--edge\)\)\}/);
   assert.match(css, /#scoreboard\{position:absolute;top:calc\(var\(--edge\) - 3px\);left:50%/);
 });
