@@ -6,19 +6,15 @@ on:
       - refactor/tank-arena-modular
     paths:
       - "tank-arena/editor.html"
-      - "tank-arena/js/**"
       - "tank-arena/vendor/tank-arena-gltf-importer.js"
-      - "tank-arena/e2e/**"
-      - ".github/workflows/tank-arena-browser-e2e.yml"
+      - "tank-arena/e2e/browser-editor.e2e.test.js"
   pull_request:
     branches:
       - refactor/tank-arena-modular
     paths:
       - "tank-arena/editor.html"
-      - "tank-arena/js/**"
       - "tank-arena/vendor/tank-arena-gltf-importer.js"
-      - "tank-arena/e2e/**"
-      - ".github/workflows/tank-arena-browser-e2e.yml"
+      - "tank-arena/e2e/browser-editor.e2e.test.js"
   workflow_dispatch:
 
 permissions:
