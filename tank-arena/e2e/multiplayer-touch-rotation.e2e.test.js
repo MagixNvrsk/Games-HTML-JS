@@ -1,0 +1,154 @@
+const test=require("node:test");
+const {chromium}=require("playwright");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const http=require("node:http");
+
+function startServer(root){
+  const server=http.createServer((req,res)=>{
+    const pathname=new URL(req.url,"http://localhost").pathname;
+    const file=path.resolve(root,"."+pathname);
+    if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||fs.statSync(file).isDirectory()){
+      res.writeHead(404);res.end();return
+    }
+    const type=file.endsWith(".html")?"text/html":file.endsWith(".js")?"text/javascript":file.endsWith(".css")?"text/css":"application/octet-stream";
+    res.writeHead(200,{"content-type":type});fs.createReadStream(file).pipe(res)
+  });
+  return new Promise(resolve=>server.listen(0,"127.0.0.1",()=>resolve(server)))
+}
+function touchPoint(id,x,y){
+  return {id,x:Math.round(x),y:Math.round(y),radiusX:3,radiusY:3,force:1}
+}
+function moved(points,id,dx,dy=0){
+  return points.map(point=>point.id===id?{...point,x:point.x+dx,y:point.y+dy}:point)
+}
+function angularDelta(a,b){
+  return Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)))
+}
+async function controls(page){
+  return page.evaluate(()=>{
+    const selectors={
+      p1Stick:"#joystick",p1Fire:"#fireButton",p1Aim:"#aimPad",
+      p2Stick:'[data-player-controls="2"] .playerJoystick',
+      p2Fire:'[data-player-controls="2"] .playerFireButton',
+      p2Aim:'[data-player-controls="2"] .playerAimPad'
+    };
+    return Object.fromEntries(Object.entries(selectors).map(([key,selector])=>{
+      const element=document.querySelector(selector),r=element.getBoundingClientRect();
+      return [key,{selector,x:r.x,y:r.y,width:r.width,height:r.height,visible:r.width>0&&r.height>0}]
+    }))
+  })
+}
+function pointFor(rect,id,kind){
+  const cx=rect.x+rect.width/2,cy=rect.y+rect.height/2;
+  if(kind==="stick")return touchPoint(id,cx+rect.width*.18,cy);
+  if(kind==="aim")return touchPoint(id,rect.x+rect.width*.72,cy);
+  return touchPoint(id,cx,cy)
+}
+async function startTouches(cdp,rects,base){
+  const kinds={p1Stick:"stick",p1Fire:"fire",p1Aim:"aim",p2Stick:"stick",p2Fire:"fire",p2Aim:"aim"};
+  const keys=Object.keys(kinds);
+  const points=keys.map((key,index)=>pointFor(rects[key],base+index,kinds[key]));
+  await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:points});
+  return points
+}
+async function moveAimTouches(cdp,points,base){
+  const movedPoints=moved(moved(points,base+2,34),base+5,34);
+  await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:movedPoints});
+  return movedPoints
+}
+async function snapshot(page){
+  return page.evaluate(()=>window.__TA_E2E__.snapshot())
+}
+async function assertBothPlayersActive(page){
+  const state=await snapshot(page);
+  assert.equal(state.length,2,"both player contexts must be active");
+  for(const slot of [1,2]){
+    const player=state.find(item=>item.slot===slot);
+    assert.ok(player, "missing P"+slot);
+    assert.ok(Math.abs(player.move.x)>.08,"P"+slot+" joystick must move independently");
+    assert.equal(player.fire.held,true,"P"+slot+" fire must be held");
+  }
+  return state
+}
+test("real Chromium multitouch: P1/P2 aim and controls survive both orientations and recover after capture loss",async()=>{
+  const root=path.resolve(__dirname,".."),server=await startServer(root);
+  const browser=await chromium.launch({headless:true});
+  try{
+    const context=await browser.newContext({viewport:{width:1000,height:600},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+    const page=await context.newPage(),errors=[];
+    page.on("pageerror",error=>errors.push(error.message));
+    await page.goto("http://127.0.0.1:"+server.address().port+"/index.html?e2eTouch=1");
+    await page.locator("#start").click();
+    await page.evaluate(()=>{window.__TA_E2E__.enableTouchMode();window.__TA_E2E__.enableLocalDuel()});
+    await page.waitForFunction(()=>document.body.classList.contains("local-duel")&&document.body.classList.contains("touch")&&document.body.classList.contains("playing"));
+    const cdp=await context.newCDPSession(page);
+    const captureIds={};
+    const selectors=await page.evaluate(()=>{
+      const map={p1Stick:"#joystick",p1Fire:"#fireButton",p1Aim:"#aimPad",p2Stick:'[data-player-controls="2"] .playerJoystick',p2Fire:'[data-player-controls="2"] .playerFireButton',p2Aim:'[data-player-controls="2"] .playerAimPad'};
+      for(const [key,selector] of Object.entries(map)){
+        const element=document.querySelector(selector);
+        element.addEventListener("gotpointercapture",event=>{
+          (window.__taCaptured||(window.__taCaptured={}))[key]=event.pointerId
+        })
+      }
+      return map
+    });
+    let rects=await controls(page);
+    for(const [key,rect] of Object.entries(rects))assert.ok(rect.visible,key+" must be visible in landscape");
+    let points=await startTouches(cdp,rects,10);
+    await page.waitForFunction(()=>Object.keys(window.__taCaptured||{}).length===6);
+    let before=await assertBothPlayersActive(page);
+    const landscapeGuns=before.map(player=>player.gun);
+    points=await moveAimTouches(cdp,points,10);
+    await page.waitForFunction((initial)=>window.__TA_E2E__.snapshot().every(player=>Math.abs(Math.atan2(Math.sin(player.gun-initial[player.slot-1]),Math.cos(player.gun-initial[player.slot-1])))>.001),landscapeGuns);
+    let after=await snapshot(page);
+    for(const slot of [1,2])assert.ok(angularDelta(before.find(p=>p.slot===slot).gun,after.find(p=>p.slot===slot).gun)>.001,"P"+slot+" aim must respond to its own touch zone in landscape");
+
+    // Rotate while all six contacts are held: both players must release every held input.
+    await page.setViewportSize({width:600,height:1000});
+    await page.waitForFunction(()=>window.innerWidth<window.innerHeight);
+    await page.waitForFunction(()=>window.__TA_E2E__.snapshot().every(player=>player.move.x===0&&player.move.y===0&&!player.fire.held));
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchCancel",touchPoints:[]});
+    rects=await controls(page);
+    for(const [key,rect] of Object.entries(rects))assert.ok(rect.visible,key+" must be visible in portrait");
+    const portraitBefore=await snapshot(page),portraitGuns=portraitBefore.map(player=>player.gun);
+    points=await startTouches(cdp,rects,30);
+    await page.waitForFunction(()=>Object.keys(window.__taCaptured||{}).length===6);
+    before=await assertBothPlayersActive(page);
+    points=await moveAimTouches(cdp,points,30);
+    await page.waitForFunction((initial)=>window.__TA_E2E__.snapshot().every(player=>Math.abs(Math.atan2(Math.sin(player.gun-initial[player.slot-1]),Math.cos(player.gun-initial[player.slot-1])))>.001),portraitGuns);
+    after=await snapshot(page);
+    for(const slot of [1,2])assert.ok(angularDelta(portraitBefore.find(p=>p.slot===slot).gun,after.find(p=>p.slot===slot).gun)>.001,"P"+slot+" aim must respond to its own touch zone in portrait");
+
+    // Explicitly revoke capture from each control. lostpointercapture must clear its input.
+    const revoked=await page.evaluate(()=>{
+      const map={p1Stick:"#joystick",p1Fire:"#fireButton",p1Aim:"#aimPad",p2Stick:'[data-player-controls="2"] .playerJoystick',p2Fire:'[data-player-controls="2"] .playerFireButton',p2Aim:'[data-player-controls="2"] .playerAimPad'};
+      const result={};
+      for(const [key,selector] of Object.entries(map)){
+        const element=document.querySelector(selector),id=window.__taCaptured?.[key];
+        result[key]=id!==undefined&&element.hasPointerCapture(id);
+        if(result[key])element.releasePointerCapture(id)
+      }
+      return result
+    });
+    assert.ok(Object.values(revoked).every(Boolean),"all six controls must have active pointer capture before revocation");
+    await page.waitForFunction(()=>window.__TA_E2E__.snapshot().every(player=>player.move.x===0&&player.move.y===0&&!player.fire.held));
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchCancel",touchPoints:[]});
+
+    // New pointer IDs after cancellation must be accepted by both players.
+    rects=await controls(page);
+    points=await startTouches(cdp,rects,50);
+    await page.waitForFunction(()=>Object.keys(window.__taCaptured||{}).length===6&&window.__TA_E2E__.snapshot().every(player=>Math.abs(player.move.x)>.08&&player.fire.held));
+    const retry=await snapshot(page);
+    assert.equal(retry.length,2);
+    assert.ok(retry.every(player=>player.fire.held),"both players must fire again after capture cancellation");
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchCancel",touchPoints:[]});
+    assert.deepEqual(errors,[],"browser runtime errors: "+errors.join("; "));
+    await context.close()
+  }finally{
+    await browser.close();
+    await new Promise(resolve=>server.close(resolve))
+  }
+});
