@@ -32,3 +32,12 @@ test("portrait and landscape layouts keep both players' HUD and touch controls i
   assert.match(css, /@media\(orientation:landscape\)\{[\s\S]*?body\.local-duel \.playerStatus\{left:calc\(50% \+ var\(--edge\)\);right:auto\}/);
   assert.match(css, /body\.local-duel\.touch\.playing \.playerJoystick\{left:calc\(50% \+ var\(--edge\) \+ var\(--ta-joystick-x,7px\)\)/);
 });
+
+test("orientation relayout releases held touch controls without clearing keyboard or gamepad state", () => {
+  assert.match(game, /function releaseTouchInputs\(\)[\s\S]*?drags\.clear\(\);stickID=fireID=null;aimTouch=null/);
+  assert.match(game, /joystick\.x=joystick\.y=0;fireInput\.held=false;fireInput\.queued=0;pointer\.valid=false/);
+  assert.match(game, /for\(const player of playerContexts\)player\.hud\.clearTouch\?\.\(\)/);
+  assert.match(game, /if\(viewportLandscape!==lastViewportLandscape\)releaseTouchInputs\(\)/);
+  assert.match(game, /player\.hud\.clearTouch=\(\)=>\{[\s\S]*?releasePointerCapture\(id\)[\s\S]*?input\.fire\.queued=0/);
+  assert.doesNotMatch(game.slice(game.indexOf("function releaseTouchInputs"), game.indexOf("function pointUp")), /input\.keys=Object\.create\(null\)|gamepadMove\.x=gamepadMove\.y=0/);
+});
