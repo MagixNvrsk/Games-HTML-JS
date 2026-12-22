@@ -111,7 +111,8 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
     let after=await snapshot(page);
     for(const slot of [1,2])assert.ok(angularDelta(before.find(p=>p.slot===slot).gun,after.find(p=>p.slot===slot).gun)>.001,"P"+slot+" aim must respond to its own touch zone in landscape");
 
-    // Rotate while all six contacts are held: both players must release every held input.
+    // Rotate while all six contacts are held: release inputs but preserve each turret's aim.
+    const aimedBeforeRotation=await snapshot(page);
     await page.setViewportSize({width:600,height:1000});
     await page.waitForFunction(()=>window.innerWidth<window.innerHeight);
     await page.waitForFunction(()=>window.__TA_E2E__.snapshot().every(player=>player.move.x===0&&player.move.y===0&&!player.fire.held));
@@ -119,6 +120,11 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
     rects=await controls(page);
     for(const [key,rect] of Object.entries(rects))assert.ok(rect.visible,key+" must be visible in portrait");
     const portraitBefore=await snapshot(page),portraitGuns=portraitBefore.map(player=>player.gun);
+    for(const slot of [1,2]){
+      const prior=aimedBeforeRotation.find(player=>player.slot===slot),rotated=portraitBefore.find(player=>player.slot===slot);
+      assert.ok(angularDelta(prior.gun,rotated.gun)<1e-6,"P"+slot+" turret heading must survive orientation change");
+      assert.ok(Math.abs(prior.look-rotated.look)<1e-6,"P"+slot+" camera elevation must survive orientation change");
+    }
     await page.evaluate(()=>{window.__taCaptured={}});
     points=await startTouches(cdp,rects,30);
     await page.waitForFunction(()=>Object.keys(window.__taCaptured||{}).length===6);
