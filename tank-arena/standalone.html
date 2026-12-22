@@ -561,6 +561,16 @@ body.local-duel.touch.playing .playerTouchControls{display:block}
   body.local-duel .playerStatus .playerHealthBar{height:7px}
   body.local-duel.touch.playing .playerStatus{bottom:calc(var(--edge) + 125px)}
 }
+
+
+/* На узких экранах сенсорные кнопки не должны перекрывать HUD и мини-карту P2. */
+@media(max-height:550px) and (max-width:900px) and (orientation:landscape){
+  body.local-duel.touch.playing #status,
+  body.local-duel.touch.playing .playerStatus{bottom:calc(var(--edge) + 180px)}
+  body.local-duel.touch.playing #combatInfo,
+  body.local-duel.touch.playing .playerCombatInfo{bottom:calc(var(--edge) + 90px)}
+  body.local-duel.touch.playing .playerMiniFrame{top:calc(var(--edge) + 60px);bottom:auto}
+}
 </style>
 </head>
 <body>
