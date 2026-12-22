@@ -22,7 +22,7 @@ test("HUD visibility toggle preserves camera, settings and touch controls", () =
 
 
 test("hiding the HUD also hides the P1 respawn card and exposes toggle state to assistive technology", () => {
-  assert.match(css, /body\.hud-hidden #[^,{]*#respawn\{display:none!important\}/);
+  assert.match(css, /body\.hud-hidden #respawn\{display:none!important\}/);
   assert.match(game, /button\.setAttribute\("aria-pressed",String\(!hudVisible\)\)/);
   assert.match(html, /id="hudToggleButton"[^>]*aria-pressed="false"/);
 });
