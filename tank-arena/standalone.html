@@ -571,6 +571,21 @@ body.local-duel.touch.playing .playerTouchControls{display:block}
   body.local-duel.touch.playing .playerCombatInfo{bottom:calc(var(--edge) + 120px);right:calc(25% + 10px);padding:6px 7px;gap:6px;font-size:10px;min-height:30px}
   body.local-duel.touch.playing .playerMiniFrame{top:calc(var(--edge) + 60px);bottom:auto;width:clamp(88px,14vw,120px)}
 }
+
+/* В локальной дуэли персональная раскладка сенсорных кнопок применяется
+   отдельно внутри половины каждого игрока, а не сбрасывается к краям экрана. */
+@media(orientation:landscape){
+  body.local-duel.touch.playing #joystick{left:calc(var(--edge) + var(--ta-joystick-x,7px));bottom:calc(var(--edge) + var(--ta-joystick-y,6px))}
+  body.local-duel.touch.playing #fireButton{right:calc(50% + var(--edge) + var(--ta-fire-x,12px));bottom:calc(var(--edge) + var(--ta-fire-y,18px))}
+  body.local-duel.touch.playing .playerJoystick{left:calc(50% + var(--edge) + var(--ta-joystick-x,7px));bottom:calc(var(--edge) + var(--ta-joystick-y,6px))}
+  body.local-duel.touch.playing .playerFireButton{right:calc(var(--edge) + var(--ta-fire-x,12px));bottom:calc(var(--edge) + var(--ta-fire-y,18px))}
+}
+@media(orientation:portrait){
+  body.local-duel.touch.playing #joystick{left:calc(var(--edge) + var(--ta-joystick-x,7px));bottom:calc(50% + var(--edge) + var(--ta-joystick-y,6px))}
+  body.local-duel.touch.playing #fireButton{right:calc(var(--edge) + var(--ta-fire-x,12px));bottom:calc(50% + var(--edge) + var(--ta-fire-y,18px))}
+  body.local-duel.touch.playing .playerJoystick{left:calc(var(--edge) + var(--ta-joystick-x,7px));bottom:calc(var(--edge) + var(--ta-joystick-y,6px))}
+  body.local-duel.touch.playing .playerFireButton{right:calc(var(--edge) + var(--ta-fire-x,12px));bottom:calc(var(--edge) + var(--ta-fire-y,18px))}
+}
 </style>
 </head>
 <body>
