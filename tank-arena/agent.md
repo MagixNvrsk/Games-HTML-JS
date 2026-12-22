@@ -1,5 +1,10 @@
 # agent.md — TANK ARENA
 
+
+
+## Обязательное ограничение текущего цикла — Android отложен (22.12.2026)
+Пользователь распорядился не продолжать разработку Android-приложения до отдельной прямой команды. Работать только над основной браузерной игрой и browser/editor/runtime CI. Не запускать Android workflow, Gradle/APK, instrumentation или эмулятор; не изменять `tank-arena/android/` и Android workflow. Исторические Android-задачи в ROADMAP не считать активным планом.
+
 ## Цель
 
 Развивать модульную версию TANK ARENA в ветке `refactor/tank-arena-modular`, сохраняя исходный `TANK ARENA.html` в корне репозитория без изменений.
