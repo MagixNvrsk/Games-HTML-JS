@@ -1,0 +1,43 @@
+name: TANK ARENA multiplayer touch browser E2E
+
+on:
+  push:
+    branches:
+      - refactor/tank-arena-modular
+    paths:
+      - "tank-arena/js/game.js"
+      - "tank-arena/e2e/multiplayer-touch-rotation.e2e.test.js"
+      - ".github/workflows/tank-arena-touch-e2e.yml"
+  pull_request:
+    branches:
+      - refactor/tank-arena-modular
+    paths:
+      - "tank-arena/js/game.js"
+      - "tank-arena/e2e/multiplayer-touch-rotation.e2e.test.js"
+      - ".github/workflows/tank-arena-touch-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  multiplayer-touch-browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: refactor/tank-arena-modular
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test runner
+        working-directory: tank-arena
+        run: npm install --no-save --no-package-lock playwright@1.58.2
+      - name: Install Chromium
+        working-directory: tank-arena
+        run: npx playwright install --with-deps chromium
+      - name: Run real-browser multiplayer touch workflow
+        working-directory: tank-arena
+        run: node --test e2e/multiplayer-touch-rotation.e2e.test.js
