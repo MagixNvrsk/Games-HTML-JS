@@ -265,6 +265,67 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
       ["p2Aim",'[data-player-controls="2"] .playerAimPad',2,"aim",1250]
     ])await assertStalePointerIsolation(key,selector,slot,kind,base);
 
+    // A delayed move from an ended pointer must not steer or overwrite a
+    // newer contact that has already acquired the same control.
+    const assertStalePointerMoveIsolation=async(key,selector,slot,kind,base)=>{
+      const result=await page.locator(selector).evaluate((element,args)=>{
+        const {slot,kind,oldId,newId}=args,rect=element.getBoundingClientRect();
+        const oldX=kind==="stick"?rect.left+rect.width*.88:rect.left+rect.width*.35;
+        const newX=rect.left+rect.width*.35,y=rect.top+rect.height*.5;
+        const hadOwn=Object.prototype.hasOwnProperty.call(element,"setPointerCapture");
+        const descriptor=Object.getOwnPropertyDescriptor(element,"setPointerCapture"),native=element.setPointerCapture;
+        element.setPointerCapture=function(pointerId){if(pointerId===oldId||pointerId===newId)return;return native.call(this,pointerId)};
+        const send=(id,type,x,y)=>element.dispatchEvent(new PointerEvent(type,{
+          bubbles:true,cancelable:true,pointerId:id,pointerType:"touch",isPrimary:true,
+          clientX:x,clientY:y,button:0,buttons:type==="pointerup"||type==="pointercancel"?0:1
+        }));
+        const snapshot=()=>window.__TA_E2E__.snapshot().find(player=>player.slot===slot);
+        try{
+          send(oldId,"pointerdown",oldX,y);
+          send(oldId,"pointercancel",oldX,y);
+          const before=snapshot();
+          send(newId,"pointerdown",newX,y);
+          const acquired=snapshot();
+          send(oldId,"pointermove",oldX+52,y+17);
+          const afterStale=snapshot();
+          let currentResponded=true;
+          if(kind==="stick"){
+            currentResponded=Math.abs(acquired.move.x)+Math.abs(acquired.move.y)>.08;
+            const unchanged=Math.abs(afterStale.move.x-acquired.move.x)<1e-6&&Math.abs(afterStale.move.y-acquired.move.y)<1e-6;
+            send(newId,"pointerup",newX,y);
+            return {unchanged,currentResponded,final:snapshot()};
+          }
+          if(kind==="fire"){
+            currentResponded=acquired.fire.held&&afterStale.fire.held;
+            send(newId,"pointerup",newX,y);
+            return {unchanged:afterStale.fire.held===acquired.fire.held,currentResponded,final:snapshot()};
+          }
+          const staleUnchanged=Math.abs(Math.atan2(Math.sin(afterStale.gun-before.gun),Math.cos(afterStale.gun-before.gun)))<1e-6;
+          send(newId,"pointermove",newX+46,y+13);
+          const moved=snapshot();
+          currentResponded=Math.abs(Math.atan2(Math.sin(moved.gun-afterStale.gun),Math.cos(moved.gun-afterStale.gun)))>.001;
+          send(newId,"pointerup",newX+46,y+13);
+          return {unchanged:staleUnchanged,currentResponded,final:snapshot()};
+        }finally{
+          if(hadOwn)Object.defineProperty(element,"setPointerCapture",descriptor);
+          else delete element.setPointerCapture;
+        }
+      },{slot,kind,oldId:base,newId:base+1});
+      assert.equal(result.unchanged,true,key+" must ignore pointermove from an ended pointer");
+      assert.equal(result.currentResponded,true,key+" must continue responding to its current pointer");
+      assert.equal(result.final.move.x,0,key+" movement must clear after current pointer release");
+      assert.equal(result.final.move.y,0,key+" movement must clear after current pointer release");
+      assert.equal(result.final.fire.held,false,key+" fire must clear after current pointer release");
+    };
+    for(const [key,selector,slot,kind,base] of [
+      ["p1Stick","#joystick",1,"stick",1260],
+      ["p1Fire","#fireButton",1,"fire",1270],
+      ["p1Aim","#aimPad",1,"aim",1280],
+      ["p2Stick",'[data-player-controls="2"] .playerJoystick',2,"stick",1290],
+      ["p2Fire",'[data-player-controls="2"] .playerFireButton',2,"fire",1300],
+      ["p2Aim",'[data-player-controls="2"] .playerAimPad',2,"aim",1310]
+    ])await assertStalePointerMoveIsolation(key,selector,slot,kind,base);
+
     // Releasing one player's active gesture must not disturb the other
     // player's gesture on the corresponding control.
     const assertIndependentPlayerGestures=async(kind)=>{
