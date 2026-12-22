@@ -4118,8 +4118,24 @@ function resize(){
   if(W/H<.8)uiScale=.79;
   pointer.valid=false;shadowDirty=true
 }
-window.addEventListener("resize",resize);
-window.addEventListener("orientationchange",()=>setTimeout(resize,180));
+/* Смена ориентации может породить несколько resize-событий с промежуточными
+   размерами. Объединяем их в один кадр и делаем контрольный пересчёт после
+   завершения системной анимации поворота; split-screen читает W/H на каждом кадре. */
+let resizeFrame=0,orientationResizeTimer=0;
+function scheduleResize(settle=false){
+  if(!resizeFrame)resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;resize()});
+  if(settle){
+    clearTimeout(orientationResizeTimer);
+    orientationResizeTimer=setTimeout(()=>{
+      orientationResizeTimer=0;
+      if(!resizeFrame)resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;resize()})
+    },180)
+  }
+}
+window.addEventListener("resize",()=>scheduleResize(),{passive:true});
+window.addEventListener("orientationchange",()=>scheduleResize(true),{passive:true});
+window.visualViewport?.addEventListener("resize",()=>scheduleResize(),{passive:true});
+window.screen?.orientation?.addEventListener?.("change",()=>scheduleResize(true));
 let previewLevel=null;
 if(editorPreview){
   try{previewLevel=JSON.parse(localStorage.getItem("ta_editor_preview_level")||"null")}catch(e){console.error("Preview data parse failed",e)}
