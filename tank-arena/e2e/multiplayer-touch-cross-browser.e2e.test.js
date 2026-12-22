@@ -181,6 +181,33 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
         if(kind==="aim")await swipeAim(selector,slot,920+index*2+(endType==="lostpointercapture"?1:0));
       }
     }
+    // After every cancellation path, reacquire all six controls with fresh
+    // browser-generated touch pointers. This checks that stale pointer IDs or
+    // captures from the cancelled gestures cannot block the next contact.
+    for(const [key,selector] of controls){
+      const baseline=await page.evaluate(()=>window.__taCrossBrowserEvents.length);
+      const rect=await page.locator(selector).boundingBox();
+      assert.ok(rect&&rect.width>0&&rect.height>0,key+" must remain visible after cancellation");
+      await page.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2);
+      await page.waitForFunction(({key,baseline})=>{
+        const events=window.__taCrossBrowserEvents.slice(baseline);
+        return events.some(event=>event.key===key&&event.type==="pointerdown")&&
+          events.some(event=>event.key===key&&event.type==="pointerup")
+      },{key,baseline});
+      const fresh=await page.evaluate(({key,baseline})=>window.__taCrossBrowserEvents.slice(baseline).filter(event=>event.key===key),{key,baseline});
+      const down=fresh.find(event=>event.type==="pointerdown"),up=fresh.find(event=>event.type==="pointerup");
+      assert.ok(down,key+" must reacquire with a fresh pointerdown");
+      assert.ok(up,key+" must release the reacquired pointer");
+      assert.equal(down.pointerType,"touch",key+" reacquisition must use a native touch pointer");
+      assert.equal(up.pointerType,"touch",key+" reacquisition must end as a native touch pointer");
+      assert.equal(down.captured,true,key+" must capture the new touch pointer after cancellation");
+    }
+    const recovered=await page.evaluate(()=>window.__TA_E2E__.snapshot());
+    for(const player of recovered){
+      assert.equal(player.move.x,0,"P"+player.slot+" movement must be neutral after all controls reacquire");
+      assert.equal(player.move.y,0,"P"+player.slot+" movement must be neutral after all controls reacquire");
+      assert.equal(player.fire.held,false,"P"+player.slot+" fire must be released after all controls reacquire");
+    }
     // Repeated native taps must not leave a held fire or movement input.
     for(const [key,selector,slot] of [
       ["p1Fire","#fireButton",1],
