@@ -183,22 +183,29 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
     // Exercise individual pointerup handlers without asking CDP to reinterpret
     // a partial multi-touch touchEnd list (Chromium treats that list as active
     // contacts, which can make the resulting pointer stream ambiguous).
-    await page.evaluate(()=>{
-      const map={p1Stick:"#joystick",p1Fire:"#fireButton",p2Stick:'[data-player-controls="2"] .playerJoystick',p2Fire:'[data-player-controls="2"] .playerFireButton'};
-      for(const [key,selector] of Object.entries(map)){
-        const element=document.querySelector(selector),id=window.__taPointerIds[key];
-        element.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,cancelable:true,pointerId:id,pointerType:"touch",button:0,buttons:0}));
-      }
-    });
+    const dispatchPointerUp=async(key,selector)=>page.evaluate(({key,selector})=>{
+      const element=document.querySelector(selector),id=window.__taPointerIds[key];
+      element.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,cancelable:true,pointerId:id,pointerType:"touch",button:0,buttons:0}));
+    },{key,selector});
+    await dispatchPointerUp("p1Fire","#fireButton");
     await page.waitForFunction(()=>{
-      const state=window.__TA_E2E__.snapshot(),p1=state.find(player=>player.slot===1),p2=state.find(player=>player.slot===2);
-      return !p1.fire.held&&!p2.fire.held&&p1.move.x===0&&p1.move.y===0&&p2.move.x===0&&p2.move.y===0
+      const state=window.__TA_E2E__.snapshot();
+      return !state.find(player=>player.slot===1).fire.held&&state.find(player=>player.slot===2).fire.held
     });
-    const isolated=await snapshot(page);
-    assert.equal(isolated.find(player=>player.slot===1).fire.held,false,"P1 pointerup must release P1 fire");
-    assert.equal(isolated.find(player=>player.slot===2).fire.held,false,"P2 pointerup must release P2 fire");
-    assert.equal(isolated.find(player=>player.slot===1).move.x,0,"P1 pointerup must release P1 movement");
-    assert.equal(isolated.find(player=>player.slot===2).move.x,0,"P2 pointerup must release P2 movement");
+    let isolated=await snapshot(page);
+    assert.ok(Math.abs(isolated.find(player=>player.slot===1).move.x)>.08,"releasing P1 fire must not release P1 joystick");
+    assert.ok(Math.abs(isolated.find(player=>player.slot===2).move.x)>.08&&isolated.find(player=>player.slot===2).fire.held,"P1 fire pointerup must not affect P2");
+    await dispatchPointerUp("p1Stick","#joystick");
+    await page.waitForFunction(()=>{
+      const state=window.__TA_E2E__.snapshot();
+      return state.find(player=>player.slot===1).move.x===0&&Math.abs(state.find(player=>player.slot===2).move.x)>.08&&state.find(player=>player.slot===2).fire.held
+    });
+    isolated=await snapshot(page);
+    assert.equal(isolated.find(player=>player.slot===1).move.x,0,"P1 joystick pointerup must clear P1 movement");
+    assert.ok(Math.abs(isolated.find(player=>player.slot===2).move.x)>.08&&isolated.find(player=>player.slot===2).fire.held,"P1 joystick pointerup must not affect P2");
+    await dispatchPointerUp("p2Fire",'[data-player-controls="2"] .playerFireButton');
+    await dispatchPointerUp("p2Stick",'[data-player-controls="2"] .playerJoystick');
+    await page.waitForFunction(()=>window.__TA_E2E__.snapshot().every(player=>player.move.x===0&&player.move.y===0&&!player.fire.held));
 
     // Clear the still-active physical contacts, then stress rapid down/up cycles.
     await cdp.send("Input.dispatchTouchEvent",{type:"touchCancel",touchPoints:[]});
