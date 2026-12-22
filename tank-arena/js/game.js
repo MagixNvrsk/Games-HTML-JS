@@ -2101,13 +2101,13 @@ function attachSecondaryTouchControls(player,root){
     stickId=null;input.move.x=input.move.y=0;knob.style.transform="translate(0,0)"
   };
   stick.addEventListener("pointerdown",e=>{
-    if(state!=="run"||e.pointerType==="mouse")return;
+    if(state!=="run"||e.pointerType==="mouse"||stickId!==null)return;
     e.preventDefault();setTouch();stickId=e.pointerId;stick.setPointerCapture(stickId);setMove(e)
   });
   stick.addEventListener("pointermove",e=>{if(e.pointerId===stickId)setMove(e)});
-  stick.addEventListener("pointerup",clearStick);stick.addEventListener("pointercancel",clearStick);
+  stick.addEventListener("pointerup",clearStick);stick.addEventListener("pointercancel",clearStick);stick.addEventListener("lostpointercapture",clearStick);
   fire.addEventListener("pointerdown",e=>{
-    if(state!=="run"||e.pointerType==="mouse")return;
+    if(state!=="run"||e.pointerType==="mouse"||fireId!==null)return;
     e.preventDefault();setTouch();fireId=e.pointerId;lastFire={x:e.clientX,y:e.clientY};
     fire.setPointerCapture(fireId);fire.classList.add("pressed");input.fire.held=true;input.fire.queued=.16
   });
@@ -2119,9 +2119,9 @@ function attachSecondaryTouchControls(player,root){
     if(e.pointerId!==fireId)return;
     fireId=null;input.fire.held=false;fire.classList.remove("pressed")
   };
-  fire.addEventListener("pointerup",clearFire);fire.addEventListener("pointercancel",clearFire);
+  fire.addEventListener("pointerup",clearFire);fire.addEventListener("pointercancel",clearFire);fire.addEventListener("lostpointercapture",clearFire);
   aim.addEventListener("pointerdown",e=>{
-    if(state!=="run"||e.pointerType==="mouse")return;
+    if(state!=="run"||e.pointerType==="mouse"||aimId!==null)return;
     e.preventDefault();e.stopPropagation();setTouch();aimId=e.pointerId;lastAim={x:e.clientX,y:e.clientY};aim.setPointerCapture(aimId)
   });
   aim.addEventListener("pointermove",e=>{
@@ -2130,12 +2130,12 @@ function attachSecondaryTouchControls(player,root){
     if(player.camera.independent)turnPlayerCameraLook(player,dx,dy,1.68);else turnPlayerLook(player,dx,dy,1.68)
   });
   const clearAim=e=>{if(e.pointerId===aimId)aimId=null};
-  aim.addEventListener("pointerup",clearAim);aim.addEventListener("pointercancel",clearAim);
+  aim.addEventListener("pointerup",clearAim);aim.addEventListener("pointercancel",clearAim);aim.addEventListener("lostpointercapture",clearAim);
   player.hud.clearTouch=()=>{
     for(const [element,id] of [[stick,stickId],[fire,fireId],[aim,aimId]]){
       if(id!==null)try{if(element.hasPointerCapture(id))element.releasePointerCapture(id)}catch(e){}
     }
-    stickId=fireId=aimId=null;input.move.x=input.move.y=0;input.fire.held=false;input.fire.queued=0;
+    stickId=fireId=aimId=null;input.move.x=input.move.y=0;input.fire.held=false;input.fire.queued=0;input.pointer.valid=false;
     knob.style.transform="translate(0,0)";fire.classList.remove("pressed")
   }
 }
@@ -4053,19 +4053,24 @@ document.addEventListener("mousemove",e=>{
   }else lastAimMouse={x:e.clientX,y:e.clientY}
 });
 function releaseTouchInputs(){
-  for(const [element,id] of [[ $("joystick"),stickID ],[ $("fireButton"),fireID ],[ $("aimPad"),aimTouch?.id ]]){
-    if(id!==null&&id!==undefined)try{if(element.hasPointerCapture(id))element.releasePointerCapture(id)}catch(e){}
-  }
+  /* Сначала обнуляем все независимые состояния обоих игроков, затем отпускаем
+     pointer capture: lostpointercapture не должен оставить ни один input зажатым. */
   drags.clear();stickID=fireID=null;aimTouch=null;
   joystick.x=joystick.y=0;fireInput.held=false;fireInput.queued=0;pointer.valid=false;
   $("stickKnob").style.transform="translate(0,0)";$("fireButton").classList.remove("pressed");
-  for(const player of playerContexts)player.hud.clearTouch?.();
+  for(const player of playerContexts){
+    player.input.pointer.valid=false;
+    player.hud.clearTouch?.()
+  }
+  for(const [element,id] of [[ $("joystick"),stickID ],[ $("fireButton"),fireID ],[ $("aimPad"),aimTouch?.id ]]){
+    if(id!==null&&id!==undefined)try{if(element.hasPointerCapture(id))element.releasePointerCapture(id)}catch(e){}
+  }
 }
 function pointUp(e){
   if(e.pointerType==="mouse"&&e.button===0)fireInput.mouseDown=false;
   let a=drags.get(e.pointerId);
   if(a){
-    if(e.type!=="pointercancel"&&a.dist<11&&performance.now()-a.start<320&&state==="run")fireInput.queued=.17;
+    if(e.type==="pointerup"&&a.dist<11&&performance.now()-a.start<320&&state==="run")fireInput.queued=.17;
     drags.delete(e.pointerId)
   }
   if(e.pointerId===stickID){
@@ -4075,7 +4080,7 @@ function pointUp(e){
     fireID=null;fireInput.held=false;$("fireButton").classList.remove("pressed")
   }
 }
-window.addEventListener("pointerup",pointUp);window.addEventListener("pointercancel",pointUp);
+window.addEventListener("pointerup",pointUp);window.addEventListener("pointercancel",pointUp);window.addEventListener("lostpointercapture",pointUp);
 view.addEventListener("contextmenu",e=>e.preventDefault());
 /* Отдельная правая сенсорная зона: свайп здесь управляет только башней/углом орудия. */
 let aimTouch=null;
@@ -4097,6 +4102,7 @@ function endAimTouch(e){
 }
 $("aimPad").addEventListener("pointerup",endAimTouch);
 $("aimPad").addEventListener("pointercancel",endAimTouch);
+$("aimPad").addEventListener("lostpointercapture",endAimTouch);
 function setStick(e){
   let r=$("joystick").getBoundingClientRect(),rad=r.width*.34;
   let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=hypot(x,y);
@@ -4105,13 +4111,14 @@ function setStick(e){
   $("stickKnob").style.transform=`translate(${x}px,${y}px)`
 }
 $("joystick").addEventListener("pointerdown",e=>{
-  if(state!=="run")return;
+  if(state!=="run"||stickID!==null)return;
   e.preventDefault();stickID=e.pointerId;$("joystick").setPointerCapture(stickID);setStick(e)
 });
 $("joystick").addEventListener("pointermove",e=>{if(e.pointerId===stickID)setStick(e)});
+$("joystick").addEventListener("lostpointercapture",e=>{if(e.pointerId===stickID){stickID=null;joystick.x=joystick.y=0;$("stickKnob").style.transform="translate(0,0)"}});
 let fireLast={x:0,y:0};
 $("fireButton").addEventListener("pointerdown",e=>{
-  if(state!=="run")return;
+  if(state!=="run"||fireID!==null)return;
   e.preventDefault();fireID=e.pointerId;fireLast={x:e.clientX,y:e.clientY};
   $("fireButton").setPointerCapture(fireID);$("fireButton").classList.add("pressed");fireInput.held=true;fireInput.queued=.16
 });
@@ -4119,6 +4126,7 @@ $("fireButton").addEventListener("pointermove",e=>{
   if(e.pointerId!==fireID||mode===0)return;
   turnLook(e.clientX-fireLast.x,e.clientY-fireLast.y,1.4);fireLast={x:e.clientX,y:e.clientY}
 });
+$("fireButton").addEventListener("lostpointercapture",e=>{if(e.pointerId===fireID){fireID=null;fireInput.held=false;$("fireButton").classList.remove("pressed")}});
 let lastViewportLandscape=window.innerWidth>=window.innerHeight;
 function resize(){
   W=Math.max(1,window.innerWidth);H=Math.max(1,window.innerHeight);
