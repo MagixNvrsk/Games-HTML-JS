@@ -560,7 +560,7 @@ body.local-duel.touch.playing .playerTouchControls{display:block}
 @media(max-height:550px) and (max-width:900px) and (orientation:landscape){
   body.local-duel.touch.playing #status,
   body.local-duel.touch.playing .playerStatus{bottom:calc(var(--edge) + 180px)}
-  body.local-duel.touch.playing #combatInfo,
-  body.local-duel.touch.playing .playerCombatInfo{bottom:calc(var(--edge) + 90px)}
-  body.local-duel.touch.playing .playerMiniFrame{top:calc(var(--edge) + 60px);bottom:auto}
+  body.local-duel.touch.playing #combatInfo{bottom:calc(var(--edge) + 120px)}
+  body.local-duel.touch.playing .playerCombatInfo{bottom:calc(var(--edge) + 120px);right:calc(25% + 10px);padding:6px 7px;gap:6px;font-size:10px;min-height:30px}
+  body.local-duel.touch.playing .playerMiniFrame{top:calc(var(--edge) + 60px);bottom:auto;width:clamp(88px,14vw,120px)}
 }
