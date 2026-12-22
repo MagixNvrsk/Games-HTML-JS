@@ -30,6 +30,7 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
       deviceScaleFactor:1
     });
     const page=await context.newPage(),errors=[];
+    const waitForResize=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     page.on("pageerror",error=>errors.push(error.message));
     await page.goto("http://127.0.0.1:"+server.address().port+"/index.html?e2eTouch=1");
     await page.locator("#start").click();
@@ -314,6 +315,7 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
     // laid out and usable, while each player's aim/camera state stays intact.
     const beforeRotation=await page.evaluate(()=>window.__TA_E2E__.snapshot());
     await page.setViewportSize({width:600,height:1000});
+    await waitForResize();
     await page.waitForFunction(()=>window.innerWidth<window.innerHeight);
     const portrait=await page.evaluate(()=>{
       const selectors=["#joystick","#fireButton","#aimPad",
@@ -336,6 +338,7 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
       assert.ok(Math.abs(after.look-before.look)<1e-6,"P"+slot+" camera look must survive portrait rotation");
     }
     await page.setViewportSize({width:1100,height:650});
+    await waitForResize();
     await page.waitForFunction(()=>window.innerWidth>window.innerHeight);
     const landscape=await page.evaluate(()=>["#joystick","#fireButton","#aimPad",
       '[data-player-controls="2"] .playerJoystick',
@@ -372,6 +375,7 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
     await page.waitForFunction(()=>document.body.classList.contains("playing"));
     await armAllMoveAndFire(974);
     await page.setViewportSize({width:620,height:1000});
+    await waitForResize();
     await page.waitForFunction(()=>window.innerWidth<window.innerHeight);
     await assertNeutralInputs("after orientation change");
     await page.setViewportSize({width:1100,height:650});
