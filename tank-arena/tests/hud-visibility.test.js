@@ -48,3 +48,13 @@ test("compact landscape duel separates shared utilities, combat info, status car
   assert.ok(css.includes("body.local-duel #miniFrame{display:flex;right:calc(50% + var(--edge))"));
   assert.ok(css.includes(".playerMiniFrame{position:absolute;right:var(--edge);bottom:var(--edge)"));
 });
+
+
+test("narrow landscape touch duel lifts combat HUD and parks both minimaps above fire controls", () => {
+  assert.ok(css.includes("@media(max-height:550px) and (max-width:900px) and (orientation:landscape){"));
+  assert.ok(css.includes("body.local-duel.touch.playing #status,\n  body.local-duel.touch.playing .playerStatus{bottom:calc(var(--edge) + 180px)}"));
+  assert.ok(css.includes("body.local-duel.touch.playing #combatInfo,\n  body.local-duel.touch.playing .playerCombatInfo{bottom:calc(var(--edge) + 90px)}"));
+  assert.ok(css.includes("body.local-duel.touch.playing .playerMiniFrame{top:calc(var(--edge) + 60px);bottom:auto}"));
+  assert.ok(css.includes("body.local-duel.touch.playing #joystick{left:var(--edge);bottom:var(--edge)}"));
+  assert.ok(css.includes("body.local-duel.touch.playing .playerJoystick"));
+});
