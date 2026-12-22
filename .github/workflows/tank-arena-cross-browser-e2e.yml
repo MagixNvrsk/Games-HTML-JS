@@ -1,0 +1,50 @@
+name: TANK ARENA cross-browser touch E2E
+
+on:
+  push:
+    branches:
+      - refactor/tank-arena-modular
+    paths:
+      - "tank-arena/js/game.js"
+      - "tank-arena/e2e/multiplayer-touch-cross-browser.e2e.test.js"
+      - ".github/workflows/tank-arena-cross-browser-e2e.yml"
+  pull_request:
+    branches:
+      - refactor/tank-arena-modular
+    paths:
+      - "tank-arena/js/game.js"
+      - "tank-arena/e2e/multiplayer-touch-cross-browser.e2e.test.js"
+      - ".github/workflows/tank-arena-cross-browser-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  touch-browser:
+    name: Touch E2E (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: refactor/tank-arena-modular
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test runner
+        working-directory: tank-arena
+        run: npm install --no-save --no-package-lock playwright@1.58.2
+      - name: Install ${{ matrix.browser }}
+        working-directory: tank-arena
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Run cross-browser touch workflow
+        working-directory: tank-arena
+        env:
+          BROWSER_ENGINE: ${{ matrix.browser }}
+        run: node --test e2e/multiplayer-touch-cross-browser.e2e.test.js
