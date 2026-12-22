@@ -178,6 +178,7 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
     await context.close()
   }finally{
     await browser.close();
+    server.closeAllConnections?.();
     await new Promise(resolve=>server.close(resolve))
   }
 });
