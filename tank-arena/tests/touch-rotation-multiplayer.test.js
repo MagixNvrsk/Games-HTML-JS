@@ -25,7 +25,8 @@ test("P1 and P2 accept independent simultaneous joystick, fire and aim pointers"
     assert.ok(secondary.includes(element + ".setPointerCapture(" + id + ")"));
   }
   assert.match(secondary, /turnPlayerLook\(player,[\s\S]*?1\.68\)/);
-  assert.match(secondary, /turnLook\(e\.clientX-fireLast\.x,e\.clientY-fireLast\.y,1\.4\)/);
+  assert.match(secondary, /turnPlayerLook\(player,e\.clientX-lastFire\.x,e\.clientY-lastFire\.y,1\.4\)/);
+  assert.match(game, /turnLook\(e\.clientX-fireLast\.x,e\.clientY-fireLast\.y,1\.4\)/);
 });
 
 test("lost pointer capture releases only the matching player's held touch control", () => {
