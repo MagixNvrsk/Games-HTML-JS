@@ -3045,6 +3045,10 @@ function resetMatch(){
   clearInput();updateHUD(true)
 }
 function clearInput(){
+  /* Сохраняем активные P1 pointer IDs до очистки и освобождаем capture.
+     Это важно при blur/visibilitychange: браузер не во всех движках гарантирует
+     своевременный pointercancel для каждого элемента управления. */
+  const captures=[[$("joystick"),stickID],[$("fireButton"),fireID],[$("aimPad"),aimTouch?.id]];
   for(const player of playerContexts){
     const input=player.input;
     input.keys=Object.create(null);input.move.x=input.move.y=0;
@@ -3058,8 +3062,11 @@ function clearInput(){
     padLook=primaryPlayerContext.input.gamepadLook;pointer=primaryPlayerContext.input.pointer
   }
   for(const player of playerContexts)player.hud.clearTouch?.();
-  drags.clear();stickID=fireID=null;
-  $("stickKnob").style.transform="translate(0,0)";$("fireButton").classList.remove("pressed")
+  drags.clear();stickID=fireID=null;aimTouch=null;
+  $("stickKnob").style.transform="translate(0,0)";$("fireButton").classList.remove("pressed");
+  for(const [element,id] of captures){
+    if(id!==null&&id!==undefined)try{if(element.hasPointerCapture(id))element.releasePointerCapture(id)}catch(e){}
+  }
 }
 function playerContextForTank(tank){return playerContexts.find(player=>player.tank===tank)||null}
 function announcePlayer(player,text,duration=1.6){
