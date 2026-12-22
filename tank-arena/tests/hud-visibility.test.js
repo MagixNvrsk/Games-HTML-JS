@@ -56,5 +56,5 @@ test("narrow landscape touch duel lifts combat HUD and parks both minimaps above
   assert.ok(css.includes("body.local-duel.touch.playing #combatInfo,\n  body.local-duel.touch.playing .playerCombatInfo{bottom:calc(var(--edge) + 90px)}"));
   assert.ok(css.includes("body.local-duel.touch.playing .playerMiniFrame{top:calc(var(--edge) + 60px);bottom:auto}"));
   assert.ok(css.includes("body.local-duel.touch.playing #joystick{left:var(--edge);bottom:var(--edge)}"));
-  assert.ok(css.includes("body.local-duel.touch.playing .playerJoystick"));
+  assert.ok(css.includes(".playerJoystick{left:calc(50% + var(--edge));bottom:var(--edge)"));
 });
