@@ -36,7 +36,7 @@ test("software renderer composites only the requested viewport rectangle", () =>
 });
 
 test("split-screen viewport geometry covers every pixel exactly once across odd and even sizes", () => {
-  const match = runtime.match(/function splitScreenViewports\(width,height\)\{[\\s\\S]*?\n\}/);
+  const match = runtime.match(/function splitScreenViewports\(width,height\)\{[\s\S]*?\n\}/);
   assert.ok(match, "splitScreenViewports must be present in runtime");
   const splitScreenViewports = new Function(match[0] + "; return splitScreenViewports;")();
 
@@ -71,7 +71,7 @@ test("split-screen viewport geometry covers every pixel exactly once across odd 
 });
 
 test("split-screen viewports preserve exact adjacency at common device aspect ratios", () => {
-  const match = runtime.match(/function splitScreenViewports\(width,height\)\{[\\s\\S]*?\n\}/);
+  const match = runtime.match(/function splitScreenViewports\(width,height\)\{[\s\S]*?\n\}/);
   const splitScreenViewports = new Function(match[0] + "; return splitScreenViewports;")();
   const cases = [
     [1920, 1080], [1365, 768], [1280, 720], [1024, 768],
