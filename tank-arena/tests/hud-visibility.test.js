@@ -21,6 +21,11 @@ test("HUD visibility toggle preserves camera, settings and touch controls", () =
 });
 
 
+test("landscape split-screen keeps P2 status opposite the minimap", () => {
+  assert.match(css, /body\.local-duel \.playerStatus\{left:calc\(50% \+ var\(--edge\)\);right:auto\}/);
+  assert.match(css, /\.playerMiniFrame\{position:absolute;right:var\(--edge\);bottom:var\(--edge\)/);
+});
+
 test("portrait split-screen anchors P2 combat HUD just below the viewport divider", () => {
   assert.match(css, /\.playerCombatInfo\\{top:calc\\(50% \\+ 52px\\);bottom:auto;right:25%\\}/);
   assert.doesNotMatch(css, /\.playerCombatInfo\\{bottom:calc\\(var\\(--edge\\) \\+ 94px\\);right:25%\\}/);
