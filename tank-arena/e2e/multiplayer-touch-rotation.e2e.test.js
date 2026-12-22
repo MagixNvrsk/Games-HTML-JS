@@ -161,8 +161,10 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
       return result
     });
     assert.ok(Object.values(revoked).every(Boolean),"all six controls must have active pointer capture before revocation");
-    await page.waitForFunction(()=>window.__TA_E2E__.snapshot().every(player=>player.move.x===0&&player.move.y===0&&!player.fire.held));
+    // Touch devices keep implicit capture until the contact is cancelled; cancel
+    // the active contacts after revoking explicit capture to deliver pointercancel/lostpointercapture.
     await cdp.send("Input.dispatchTouchEvent",{type:"touchCancel",touchPoints:[]});
+    await page.waitForFunction(()=>window.__TA_E2E__.snapshot().every(player=>player.move.x===0&&player.move.y===0&&!player.fire.held));
 
     // New pointer IDs after cancellation must be accepted by both players.
     rects=await controls(page);
