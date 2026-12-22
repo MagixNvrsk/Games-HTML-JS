@@ -902,6 +902,22 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
     await armAllMoveAndFire(990);
     await rotateAndCheck(1100,650,"second return to landscape");
 
+    // A transition to a hidden document must pause the match and clear
+    // every active input, even when the browser does not emit pointercancel.
+    await armAllMoveAndFire(992);
+    await page.evaluate(()=>{
+      Object.defineProperty(document,"hidden",{configurable:true,value:true});
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await page.waitForFunction(()=>!document.querySelector("#overlay").hidden&&document.querySelector("#panel h1")?.textContent==="ПАУЗА");
+    await assertNeutralInputs("after document became hidden");
+    await page.evaluate(()=>{
+      Object.defineProperty(document,"hidden",{configurable:true,value:false});
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await assertNeutralInputs("after document became visible again");
+    await resumeDuel();
+
     // A page lifecycle transition must also release every active control.
     await armAllMoveAndFire(994);
     await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
