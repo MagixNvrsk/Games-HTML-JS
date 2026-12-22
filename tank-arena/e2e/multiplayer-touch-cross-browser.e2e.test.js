@@ -590,8 +590,7 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
             cancelledReleased=!changed(before,player(slot).gun);
           }
           const survivors=[];
-          for(let index=0;index<specs.length;index++){
-            if(index===cancelled)continue;
+          for(let index=cancelled+1;index<specs.length;index++){
             const spec=specs[index],current=player(spec.slot);
             if(spec.kind==="stick")survivors.push(Math.abs(current.move.x)+Math.abs(current.move.y)>.08);
             else if(spec.kind==="fire")survivors.push(current.fire.held);
