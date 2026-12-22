@@ -5085,7 +5085,7 @@ if(new URLSearchParams(location.search).has("e2eTouch")){
       if(state!=="run")throw new Error("Матч должен быть запущен до подключения P2");
       let player=playerContexts.find(item=>item.slot===2);
       if(!player){
-        const tank=tanks[1];tank.tankClass=selectedTankClass;tank.stats=TANK_CLASSES[selectedTankClass]||TANK_CLASSES.medium;tank.hp=tank.stats.hp;
+        const tank=tanks[1];tank.tankClass=selectedTankClass;tank.stats=TANK_CLASSES[selectedTankClass]||TANK_CLASSES.medium;tank.hp=tank.stats.hp;me.inv=1e6;tank.inv=1e6;
         player=registerPlayerContext(tank,2);updateHUD(true)
       }
       return true
