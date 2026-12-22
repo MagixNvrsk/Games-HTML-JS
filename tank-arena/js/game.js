@@ -2132,7 +2132,10 @@ function attachSecondaryTouchControls(player,root){
   const clearAim=e=>{if(e.pointerId===aimId)aimId=null};
   aim.addEventListener("pointerup",clearAim);aim.addEventListener("pointercancel",clearAim);
   player.hud.clearTouch=()=>{
-    stickId=fireId=aimId=null;input.move.x=input.move.y=0;input.fire.held=false;
+    for(const [element,id] of [[stick,stickId],[fire,fireId],[aim,aimId]]){
+      if(id!==null)try{if(element.hasPointerCapture(id))element.releasePointerCapture(id)}catch(e){}
+    }
+    stickId=fireId=aimId=null;input.move.x=input.move.y=0;input.fire.held=false;input.fire.queued=0;
     knob.style.transform="translate(0,0)";fire.classList.remove("pressed")
   }
 }
@@ -4049,6 +4052,15 @@ document.addEventListener("mousemove",e=>{
     else if(primaryPlayerContext?.camera?.independent)turnCameraLook(dx,dy,.79);else turnLook(dx,dy,.79)
   }else lastAimMouse={x:e.clientX,y:e.clientY}
 });
+function releaseTouchInputs(){
+  for(const [element,id] of [[ $("joystick"),stickID ],[ $("fireButton"),fireID ],[ $("aimPad"),aimTouch?.id ]]){
+    if(id!==null&&id!==undefined)try{if(element.hasPointerCapture(id))element.releasePointerCapture(id)}catch(e){}
+  }
+  drags.clear();stickID=fireID=null;aimTouch=null;
+  joystick.x=joystick.y=0;fireInput.held=false;fireInput.queued=0;pointer.valid=false;
+  $("stickKnob").style.transform="translate(0,0)";$("fireButton").classList.remove("pressed");
+  for(const player of playerContexts)player.hud.clearTouch?.();
+}
 function pointUp(e){
   if(e.pointerType==="mouse"&&e.button===0)fireInput.mouseDown=false;
   let a=drags.get(e.pointerId);
@@ -4107,8 +4119,12 @@ $("fireButton").addEventListener("pointermove",e=>{
   if(e.pointerId!==fireID||mode===0)return;
   turnLook(e.clientX-fireLast.x,e.clientY-fireLast.y,1.4);fireLast={x:e.clientX,y:e.clientY}
 });
+let lastViewportLandscape=window.innerWidth>=window.innerHeight;
 function resize(){
   W=Math.max(1,window.innerWidth);H=Math.max(1,window.innerHeight);
+  const viewportLandscape=W>=H;
+  if(viewportLandscape!==lastViewportLandscape)releaseTouchInputs();
+  lastViewportLandscape=viewportLandscape;
   const budget=engine.software?CONFIG.softwarePixelBudget:CONFIG.webglPixelBudget;
   screenScale=Math.min(window.devicePixelRatio||1,engine.software?CONFIG.softwareMaxPixelRatio:CONFIG.webglMaxPixelRatio,Math.sqrt(budget/(W*H)));
   view.width=Math.max(1,Math.round(W*screenScale));view.height=Math.max(1,Math.round(H*screenScale));
