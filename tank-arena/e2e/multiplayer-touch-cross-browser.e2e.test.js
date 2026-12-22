@@ -265,6 +265,87 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
       ["p2Aim",'[data-player-controls="2"] .playerAimPad',2,"aim",1250]
     ])await assertStalePointerIsolation(key,selector,slot,kind,base);
 
+    // Releasing one player's active gesture must not disturb the other
+    // player's gesture on the corresponding control.
+    const assertIndependentPlayerGestures=async(kind)=>{
+      const selectors=kind==="stick"
+        ?["#joystick",'[data-player-controls="2"] .playerJoystick']
+        :kind==="fire"
+          ?["#fireButton",'[data-player-controls="2"] .playerFireButton']
+          :["#aimPad",'[data-player-controls="2"] .playerAimPad'];
+      const ids=kind==="stick"?[1301,1302]:kind==="fire"?[1311,1312]:[1321,1322];
+      const before=kind==="aim"?await page.evaluate(()=>window.__TA_E2E__.snapshot().map(player=>({slot:player.slot,gun:player.gun}))):null;
+      const result=await page.evaluate(({selectors,ids,kind})=>{
+        const elements=selectors.map(selector=>document.querySelector(selector));
+        const originals=elements.map(element=>({
+          own:Object.prototype.hasOwnProperty.call(element,"setPointerCapture"),
+          descriptor:Object.getOwnPropertyDescriptor(element,"setPointerCapture"),
+          native:element.setPointerCapture
+        }));
+        for(let i=0;i<elements.length;i++)elements[i].setPointerCapture=function(pointerId){
+          if(pointerId===ids[0]||pointerId===ids[1])return;
+          return originals[i].native.call(this,pointerId)
+        };
+        const coords=elements.map(element=>{
+          const r=element.getBoundingClientRect();
+          return {x:r.left+r.width*(kind==="stick"?.88:.35),y:r.top+r.height*.5}
+        });
+        const send=(index,type,dx=0,dy=0)=>{
+          const point=coords[index],id=ids[index];
+          elements[index].dispatchEvent(new PointerEvent(type,{
+            bubbles:true,cancelable:true,pointerId:id,pointerType:"touch",isPrimary:true,
+            clientX:point.x+dx,clientY:point.y+dy,button:0,buttons:type==="pointerup"||type==="pointercancel"?0:1
+          }))
+        };
+        const snapshot=()=>window.__TA_E2E__.snapshot();
+        try{
+          send(0,"pointerdown");send(1,"pointerdown");
+          const both=snapshot();
+          if(kind==="stick"){
+            const active=both.map(player=>Math.abs(player.move.x)+Math.abs(player.move.y)>.08);
+            send(0,"pointercancel");
+            const after=snapshot();
+            const isolated=after.map(player=>Math.abs(player.move.x)+Math.abs(player.move.y)>.08);
+            send(1,"pointerup");
+            return {active,isolated,final:snapshot().map(player=>Math.abs(player.move.x)+Math.abs(player.move.y)>.08)};
+          }
+          if(kind==="fire"){
+            const active=both.map(player=>player.fire.held);
+            send(0,"pointercancel");
+            const after=snapshot();
+            const isolated=after.map(player=>player.fire.held);
+            send(1,"pointerup");
+            return {active,isolated,final:snapshot().map(player=>player.fire.held)};
+          }
+          send(0,"pointermove",43,12);send(1,"pointermove",43,12);
+          const moved=snapshot().map(player=>player.gun);
+          send(0,"pointercancel");
+          const p2Before=snapshot().find(player=>player.slot===2).gun;
+          send(1,"pointermove",86,24);
+          const p2After=snapshot().find(player=>player.slot===2).gun;
+          send(1,"pointerup",86,24);
+          return {moved,p2Before,p2After};
+        }finally{
+          elements.forEach((element,index)=>{
+            if(originals[index].own)Object.defineProperty(element,"setPointerCapture",originals[index].descriptor);
+            else delete element.setPointerCapture
+          })
+        }
+      },{selectors,ids,kind});
+      if(kind==="stick"||kind==="fire"){
+        assert.deepEqual(result.active,[true,true],"both players must acquire "+kind+" simultaneously");
+        assert.deepEqual(result.isolated,[false,true],"cancelling P1 "+kind+" must leave P2 active");
+        assert.deepEqual(result.final,[false,false],"both players must release "+kind+" cleanly");
+      }else{
+        for(let i=0;i<2;i++){
+          const slot=i+1,initial=before.find(player=>player.slot===slot).gun;
+          assert.ok(Math.abs(Math.atan2(Math.sin(result.moved[i]-initial),Math.cos(result.moved[i]-initial)))>.001,"P"+slot+" aim must respond while both players are active");
+        }
+        assert.ok(Math.abs(Math.atan2(Math.sin(result.p2After-result.p2Before),Math.cos(result.p2After-result.p2Before)))>.001,"P2 aim must continue responding after P1 aim is cancelled");
+      }
+    };
+    for(const kind of ["stick","fire","aim"])await assertIndependentPlayerGestures(kind);
+
     // Repeated native taps must not leave a held fire or movement input.
     for(const [key,selector,slot] of [
       ["p1Fire","#fireButton",1],
