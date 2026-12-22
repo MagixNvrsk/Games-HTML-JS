@@ -352,8 +352,8 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
       assert.ok(control.right<=1100.5&&control.bottom<=650.5,control.selector+" must stay within landscape viewport");
     }
 
-    // Exercise a sequence of independent focus loss and orientation changes,
-    // then prove that fresh browser touch contacts can acquire the controls again.
+    // Exercise repeated focus loss and orientation changes with every
+    // control family active, then reacquire all six controls using native touch.
     const assertNeutralInputs=async(label)=>{
       const players=await page.evaluate(()=>window.__TA_E2E__.snapshot());
       for(const player of players){
@@ -368,38 +368,72 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
       await triggerSyntheticDown('[data-player-controls="2"] .playerJoystick',base+2,"stick");
       await triggerSyntheticDown('[data-player-controls="2"] .playerFireButton',base+3,"fire");
     };
+    const rotateAndCheck=async(width,height,label)=>{
+      await page.setViewportSize({width,height});
+      await waitForResize();
+      await page.waitForFunction(({width,height})=>window.innerWidth===width&&window.innerHeight===height,{width,height});
+      await assertNeutralInputs("after "+label);
+    };
+    const resumeDuel=async()=>{
+      await page.locator("#panelMain").click();
+      await page.waitForFunction(()=>document.body.classList.contains("playing")&&document.body.classList.contains("local-duel"));
+    };
+
+    // First focus loss, followed by two consecutive orientation changes.
     await armAllMoveAndFire(970);
     await page.evaluate(()=>window.dispatchEvent(new Event("blur")));
     await assertNeutralInputs("after first focus loss");
-    await page.locator("#panelMain").click();
-    await page.waitForFunction(()=>document.body.classList.contains("playing"));
+    await resumeDuel();
     await armAllMoveAndFire(974);
-    await page.setViewportSize({width:620,height:1000});
-    await waitForResize();
-    await page.waitForFunction(()=>window.innerWidth<window.innerHeight);
-    await assertNeutralInputs("after orientation change");
-    await page.setViewportSize({width:1100,height:650});
-    await page.waitForFunction(()=>window.innerWidth>window.innerHeight);
-    await assertNeutralInputs("after returning to landscape");
+    await rotateAndCheck(620,1000,"first portrait rotation");
     await armAllMoveAndFire(978);
+    await rotateAndCheck(1100,650,"first return to landscape");
+
+    // Lose focus again between a second pair of rotations.
+    await armAllMoveAndFire(982);
+    await page.evaluate(()=>window.dispatchEvent(new Event("blur")));
+    await assertNeutralInputs("after second focus loss");
+    await resumeDuel();
+    await armAllMoveAndFire(986);
+    await rotateAndCheck(640,1024,"second portrait rotation");
+    await armAllMoveAndFire(990);
+    await rotateAndCheck(1100,650,"second return to landscape");
+
+    // A page lifecycle transition must also release every active control.
+    await armAllMoveAndFire(994);
     await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
     await page.waitForFunction(()=>!document.querySelector("#overlay").hidden&&document.querySelector("#panel h1")?.textContent==="ПАУЗА");
-    await assertNeutralInputs("after second focus/page lifecycle loss");
+    await assertNeutralInputs("after pagehide");
     await page.evaluate(()=>window.dispatchEvent(new Event("pageshow")));
     await assertNeutralInputs("after pageshow");
-    await page.locator("#panelMain").click();
-    await page.waitForFunction(()=>document.body.classList.contains("playing"));
-    // Native touchscreen taps after the synthetic lifecycle sequence verify
-    // that the browser can establish fresh pointer contacts on all four controls.
-    for(const selector of ["#joystick","#fireButton",
-      '[data-player-controls="2"] .playerJoystick',
-      '[data-player-controls="2"] .playerFireButton']){
+    await resumeDuel();
+
+    // Record event counts, then use real browser touch contacts on all six
+    // controls. Every control must reacquire capture and release independently.
+    const beforeReacquire=await page.evaluate(()=>window.__taCrossBrowserEvents.length);
+    for(const [key,selector] of controls){
       const rect=await page.locator(selector).boundingBox();
+      assert.ok(rect&&rect.width>0&&rect.height>0,key+" must remain available after recovery");
       await page.touchscreen.tap(rect.x+rect.width*.5,rect.y+rect.height*.5);
+      await page.waitForFunction(({key,before})=>{
+        const events=window.__taCrossBrowserEvents.slice(before);
+        return events.some(event=>event.key===key&&event.type==="pointerdown")&&
+          events.some(event=>event.key===key&&event.type==="pointerup")
+      },{key,before:beforeReacquire});
     }
-    await assertNeutralInputs("after fresh native touch contacts");
-    await swipeAim("#aimPad",1,980);
-    await swipeAim('[data-player-controls="2"] .playerAimPad',2,981);
+    const reacquired=await page.evaluate(before=>window.__taCrossBrowserEvents.slice(before),beforeReacquire);
+    for(const [key] of controls){
+      const down=reacquired.find(event=>event.key===key&&event.type==="pointerdown");
+      const up=reacquired.find(event=>event.key===key&&event.type==="pointerup");
+      assert.ok(down,key+" must receive a fresh native pointerdown after recovery");
+      assert.ok(up,key+" must receive a fresh native pointerup after recovery");
+      assert.equal(down.pointerType,"touch",key+" must reacquire with a native touch pointer");
+      assert.equal(up.pointerType,"touch",key+" must release its native touch pointer");
+      assert.equal(down.captured,true,key+" must capture the new native pointer after recovery");
+    }
+    await assertNeutralInputs("after all six controls were reacquired");
+    await swipeAim("#aimPad",1,1000);
+    await swipeAim('[data-player-controls="2"] .playerAimPad',2,1001);
     const state=await page.evaluate(()=>window.__TA_E2E__.snapshot());
     assert.equal(state.length,2,"both player contexts must remain active");
     assert.deepEqual(errors,[],"browser runtime errors: "+errors.join("; "));
