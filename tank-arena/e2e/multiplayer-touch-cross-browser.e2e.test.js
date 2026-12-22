@@ -120,6 +120,99 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
       },{slot,before});
     }
 
+    // Cancellation paths must release each player's independent control state.
+    const cancelCases=[
+      ["p1Stick","#joystick",1,"stick"],
+      ["p1Fire","#fireButton",1,"fire"],
+      ["p1Aim","#aimPad",1,"aim"],
+      ["p2Stick",'[data-player-controls="2"] .playerJoystick',2,"stick"],
+      ["p2Fire",'[data-player-controls="2"] .playerFireButton',2,"fire"],
+      ["p2Aim",'[data-player-controls="2"] .playerAimPad',2,"aim"]
+    ];
+    for(let index=0;index<cancelCases.length;index++){
+      const [key,selector,slot,kind]=cancelCases[index];
+      for(const endType of ["pointercancel","lostpointercapture"]){
+        await page.locator(selector).evaluate((element,args)=>{
+          const {id,kind,endType}=args,rect=element.getBoundingClientRect();
+          const x=kind==="stick"?rect.left+rect.width*.88:rect.left+rect.width*.35;
+          const y=rect.top+rect.height*.5;
+          const hadOwn=Object.prototype.hasOwnProperty.call(element,"setPointerCapture");
+          const descriptor=Object.getOwnPropertyDescriptor(element,"setPointerCapture");
+          const native=element.setPointerCapture;
+          element.setPointerCapture=function(pointerId){if(pointerId===id)return;return native.call(this,pointerId)};
+          const send=(type,clientX=x,clientY=y)=>element.dispatchEvent(new PointerEvent(type,{
+            bubbles:true,cancelable:true,pointerId:id,pointerType:"touch",isPrimary:true,
+            clientX,clientY,button:0,buttons:type==="pointerup"?0:1
+          }));
+          try{
+            send("pointerdown");
+            if(kind==="aim")send("pointermove",x+36,y+8);
+            send(endType);
+          }finally{
+            if(hadOwn)Object.defineProperty(element,"setPointerCapture",descriptor);
+            else delete element.setPointerCapture;
+          }
+        },{id:810+index*2+(endType==="lostpointercapture"?1:0),kind,endType});
+        const player=(await page.evaluate(()=>window.__TA_E2E__.snapshot())).find(item=>item.slot===slot);
+        assert.equal(player.move.x,0,key+" movement must clear after "+endType);
+        assert.equal(player.move.y,0,key+" movement must clear after "+endType);
+        assert.equal(player.fire.held,false,key+" fire must clear after "+endType);
+      }
+    }
+    // Repeated native taps must not leave a held fire or movement input.
+    for(const [key,selector,slot] of [
+      ["p1Fire","#fireButton",1],
+      ["p2Fire",'[data-player-controls="2"] .playerFireButton',2],
+      ["p1Stick","#joystick",1],
+      ["p2Stick",'[data-player-controls="2"] .playerJoystick',2]
+    ]){
+      const element=page.locator(selector),rect=await element.boundingBox();
+      for(let tap=0;tap<4;tap++)await page.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2);
+      const player=(await page.evaluate(()=>window.__TA_E2E__.snapshot())).find(item=>item.slot===slot);
+      assert.equal(player.fire.held,false,key+" must not remain held after repeated taps");
+      assert.equal(player.move.x,0,key+" horizontal movement must be neutral after repeated taps");
+      assert.equal(player.move.y,0,key+" vertical movement must be neutral after repeated taps");
+    }
+    // Window blur and hidden-document transitions must clear all active P1/P2 inputs.
+    const triggerSyntheticDown=async(selector,id,kind)=>{
+      await page.locator(selector).evaluate((element,args)=>{
+        const {id,kind}=args,rect=element.getBoundingClientRect();
+        const x=kind==="stick"?rect.left+rect.width*.88:rect.left+rect.width*.35,y=rect.top+rect.height*.5;
+        const hadOwn=Object.prototype.hasOwnProperty.call(element,"setPointerCapture");
+        const descriptor=Object.getOwnPropertyDescriptor(element,"setPointerCapture"),native=element.setPointerCapture;
+        element.setPointerCapture=function(pointerId){if(pointerId===id)return;return native.call(this,pointerId)};
+        element.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,pointerId:id,pointerType:"touch",isPrimary:true,clientX:x,clientY:y,button:0,buttons:1}));
+        if(hadOwn)Object.defineProperty(element,"setPointerCapture",descriptor);else delete element.setPointerCapture;
+      },{id,kind});
+    };
+    await triggerSyntheticDown("#joystick",880,"stick");
+    await triggerSyntheticDown("#fireButton",881,"fire");
+    await triggerSyntheticDown('[data-player-controls="2"] .playerJoystick',882,"stick");
+    await triggerSyntheticDown('[data-player-controls="2"] .playerFireButton',883,"fire");
+    await page.evaluate(()=>window.dispatchEvent(new Event("blur")));
+    let cleared=await page.evaluate(()=>window.__TA_E2E__.snapshot());
+    for(const player of cleared){
+      assert.equal(player.move.x,0,"P"+player.slot+" movement must clear on window blur");
+      assert.equal(player.move.y,0,"P"+player.slot+" movement must clear on window blur");
+      assert.equal(player.fire.held,false,"P"+player.slot+" fire must clear on window blur");
+    }
+    await page.locator("#panelMain").click();
+    await page.waitForFunction(()=>document.body.classList.contains("playing")&&document.body.classList.contains("local-duel"));
+    await triggerSyntheticDown("#joystick",884,"stick");
+    await triggerSyntheticDown("#fireButton",885,"fire");
+    await triggerSyntheticDown('[data-player-controls="2"] .playerJoystick',886,"stick");
+    await triggerSyntheticDown('[data-player-controls="2"] .playerFireButton',887,"fire");
+    await page.evaluate(()=>{
+      Object.defineProperty(document,"hidden",{configurable:true,value:true});
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    cleared=await page.evaluate(()=>window.__TA_E2E__.snapshot());
+    for(const player of cleared){
+      assert.equal(player.move.x,0,"P"+player.slot+" movement must clear when document becomes hidden");
+      assert.equal(player.move.y,0,"P"+player.slot+" movement must clear when document becomes hidden");
+      assert.equal(player.fire.held,false,"P"+player.slot+" fire must clear when document becomes hidden");
+    }
+
     // Switch viewport orientation in both directions. The controls must remain
     // laid out and usable, while each player's aim/camera state stays intact.
     const beforeRotation=await page.evaluate(()=>window.__TA_E2E__.snapshot());
