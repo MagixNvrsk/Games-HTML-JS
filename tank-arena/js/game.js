@@ -3886,6 +3886,8 @@ window.addEventListener("keydown",e=>{
 window.addEventListener("message",e=>{if(!editorPreview||e.origin!==location.origin||!e.data||e.data.type!=="TA_EDITOR_PREVIEW_KEY")return;const code=e.data.code;if(!["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(code))return;window.dispatchEvent(new KeyboardEvent("keydown",{code,shiftKey:!!e.data.shiftKey,bubbles:true,cancelable:true}))});
 window.addEventListener("keyup",e=>{if(!editorPreview)routePlayerKey(e.code,false)});
 window.addEventListener("blur",()=>{clearInput();if(state==="run")showPanel("pause")});
+window.addEventListener("pagehide",()=>{clearInput();if(state==="run")showPanel("pause")});
+window.addEventListener("pageshow",()=>clearInput());
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="run")showPanel("pause")});
 function padDead(v){return abs(v)>CONFIG.gamepadDeadzone?v:0}
 function padTargets(){
