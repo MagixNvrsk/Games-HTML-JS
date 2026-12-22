@@ -537,6 +537,7 @@ body.local-duel.touch.playing .playerTouchControls{display:block}
    панели закреплены в зоне P1, чтобы не перекрывать обзор второго игрока.
    Счёт и таймер остаются общими и расположены на линии разделения. */
 @media(orientation:landscape){
+  body.local-duel .playerStatus{left:calc(50% + var(--edge));right:auto}
   body.local-duel #utilities{right:calc(50% + var(--edge))}
   body.local-duel #feed{right:calc(50% + var(--edge))}
 }
