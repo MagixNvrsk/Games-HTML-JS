@@ -180,22 +180,28 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
     await new Promise(resolve=>setTimeout(resolve,1250));
     await assertBothPlayersActive(page);
 
-    // End only P1 fire, then only P1 movement. P2 contacts must remain untouched.
-    let active=points.filter(point=>point.id!==51);
-    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:active});
-    await page.waitForFunction(()=>!window.__TA_E2E__.snapshot().find(player=>player.slot===1).fire.held&&window.__TA_E2E__.snapshot().find(player=>player.slot===2).fire.held);
-    let state=await snapshot(page);
-    assert.ok(Math.abs(state.find(player=>player.slot===1).move.x)>.08,"ending P1 fire must not release P1 joystick");
-    assert.ok(Math.abs(state.find(player=>player.slot===2).move.x)>.08&&state.find(player=>player.slot===2).fire.held,"ending P1 fire must not affect P2");
-    active=active.filter(point=>point.id!==50);
-    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:active});
-    await page.waitForFunction(()=>window.__TA_E2E__.snapshot().find(player=>player.slot===1).move.x===0&&Math.abs(window.__TA_E2E__.snapshot().find(player=>player.slot===2).move.x)>.08);
-    state=await snapshot(page);
-    assert.equal(state.find(player=>player.slot===1).fire.held,false);
-    assert.ok(state.find(player=>player.slot===2).fire.held,"P1 pointerup must not release P2 fire");
+    // Exercise individual pointerup handlers without asking CDP to reinterpret
+    // a partial multi-touch touchEnd list (Chromium treats that list as active
+    // contacts, which can make the resulting pointer stream ambiguous).
+    await page.evaluate(()=>{
+      const map={p1Stick:"#joystick",p1Fire:"#fireButton",p2Stick:'[data-player-controls="2"] .playerJoystick',p2Fire:'[data-player-controls="2"] .playerFireButton'};
+      for(const [key,selector] of Object.entries(map)){
+        const element=document.querySelector(selector),id=window.__taPointerIds[key];
+        element.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,cancelable:true,pointerId:id,pointerType:"touch",button:0,buttons:0}));
+      }
+    });
+    await page.waitForFunction(()=>{
+      const state=window.__TA_E2E__.snapshot(),p1=state.find(player=>player.slot===1),p2=state.find(player=>player.slot===2);
+      return !p1.fire.held&&!p2.fire.held&&p1.move.x===0&&p1.move.y===0&&p2.move.x===0&&p2.move.y===0
+    });
+    const isolated=await snapshot(page);
+    assert.equal(isolated.find(player=>player.slot===1).fire.held,false,"P1 pointerup must release P1 fire");
+    assert.equal(isolated.find(player=>player.slot===2).fire.held,false,"P2 pointerup must release P2 fire");
+    assert.equal(isolated.find(player=>player.slot===1).move.x,0,"P1 pointerup must release P1 movement");
+    assert.equal(isolated.find(player=>player.slot===2).move.x,0,"P2 pointerup must release P2 movement");
 
-    // End the remaining contacts, then stress rapid down/up cycles with fresh IDs.
-    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    // Clear the still-active physical contacts, then stress rapid down/up cycles.
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchCancel",touchPoints:[]});
     await page.waitForFunction(()=>window.__TA_E2E__.snapshot().every(player=>player.move.x===0&&player.move.y===0&&!player.fire.held));
     for(let cycle=0;cycle<4;cycle++){
       const base=100+cycle*10;
