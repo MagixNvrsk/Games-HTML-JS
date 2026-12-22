@@ -27,8 +27,8 @@ test("landscape split-screen keeps P2 status opposite the minimap", () => {
 });
 
 test("portrait split-screen anchors P2 combat HUD just below the viewport divider", () => {
-  assert.match(css, /\.playerCombatInfo\\{top:calc\\(50% \\+ 52px\\);bottom:auto;right:25%\\}/);
-  assert.doesNotMatch(css, /\.playerCombatInfo\\{bottom:calc\\(var\\(--edge\\) \\+ 94px\\);right:25%\\}/);
+  assert.ok(css.includes(".playerCombatInfo{top:calc(50% + 52px);bottom:auto;right:25%}"));
+  assert.ok(!css.includes(".playerCombatInfo{bottom:calc(var(--edge) + 94px);right:25%}"));
 });
 
 
