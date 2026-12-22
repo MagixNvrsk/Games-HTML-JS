@@ -37,3 +37,14 @@ test("hiding the HUD also hides the P1 respawn card and exposes toggle state to 
   assert.match(game, /button\.setAttribute\("aria-pressed",String\(!hudVisible\)\)/);
   assert.match(html, /id="hudToggleButton"[^>]*aria-pressed="false"/);
 });
+
+
+test("compact landscape duel separates shared utilities, combat info, status cards and touch controls", () => {
+  assert.ok(css.includes("@media(max-height:550px) and (orientation:landscape){"));
+  assert.ok(css.includes("#utilities{left:var(--edge);right:auto;top:calc(var(--edge) + 38px)}"));
+  assert.ok(css.includes("body.local-duel #combatInfo,body.local-duel .playerCombatInfo{bottom:calc(var(--edge) + 65px)}"));
+  assert.ok(css.includes("body.local-duel .playerStatus{width:clamp(145px,26vw,172px);padding:9px 10px;gap:7px}"));
+  assert.ok(css.includes("body.local-duel.touch.playing .playerStatus{bottom:calc(var(--edge) + 125px)}"));
+  assert.ok(css.includes("body.local-duel #miniFrame{display:flex;right:calc(50% + var(--edge))"));
+  assert.ok(css.includes(".playerMiniFrame{position:absolute;right:var(--edge);bottom:var(--edge)"));
+});
