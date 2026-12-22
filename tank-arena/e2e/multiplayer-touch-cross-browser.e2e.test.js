@@ -122,7 +122,8 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
 
     const swipeAim=async(selector,slot,id,leaveBeforeMove=false)=>{
       const before=await page.evaluate(slot=>window.__TA_E2E__.snapshot().find(player=>player.slot===slot).gun,slot);
-      await page.locator(selector).evaluate((element,id)=>{
+      await page.locator(selector).evaluate((element,args)=>{
+        const {id,leaveBeforeMove}=args;
         const rect=element.getBoundingClientRect(),x=rect.left+rect.width*.35,y=rect.top+rect.height*.5;
         const hadOwn=Object.prototype.hasOwnProperty.call(element,"setPointerCapture");
         const descriptor=Object.getOwnPropertyDescriptor(element,"setPointerCapture"),native=element.setPointerCapture;
@@ -133,7 +134,7 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
         }));
         try{send("pointerdown",x,y);if(leaveBeforeMove)send("pointerleave",x,y);send("pointermove",x+48,y+12);send("pointerup",x+48,y+12)}
         finally{if(hadOwn)Object.defineProperty(element,"setPointerCapture",descriptor);else delete element.setPointerCapture}
-      },id);
+      },{id,leaveBeforeMove});
       await page.waitForFunction(({slot,before})=>{
         const player=window.__TA_E2E__.snapshot().find(item=>item.slot===slot);
         return Math.abs(Math.atan2(Math.sin(player.gun-before),Math.cos(player.gun-before)))>.001
