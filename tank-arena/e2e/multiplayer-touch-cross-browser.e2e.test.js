@@ -394,6 +394,10 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
           if(specs[1].kind==="aim")send(1,"pointermove",44,13);
           const started=snapshot();
           const initial=[active(specs[0],started),active(specs[1],started)];
+          const aimResponded=specs.map((spec,index)=>spec.kind!=="aim"||Math.abs(Math.atan2(
+            Math.sin(started.find(p=>p.slot===spec.slot).gun-aimBefore[index]),
+            Math.cos(started.find(p=>p.slot===spec.slot).gun-aimBefore[index])
+          ))>.001);
           send(0,"pointercancel");
           const afterCancel=snapshot();
           const survivor=active(specs[1],afterCancel);
@@ -405,7 +409,7 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
             ))>.001;
           send(1,"pointerup");
           const final=snapshot();
-          return {initial,survivor,aimContinues,final:specs.map(spec=>active(spec,final))};
+          return {initial,aimResponded,survivor,aimContinues,final:specs.map(spec=>active(spec,final))};
         }finally{
           elements.forEach((element,index)=>{
             if(originals[index].own)Object.defineProperty(element,"setPointerCapture",originals[index].descriptor);
@@ -414,6 +418,7 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
         }
       },{first:controlsByKey[first],second:controlsByKey[second],base});
       assert.deepEqual(result.initial,[true,true],first+" and "+second+" must be active together");
+      assert.deepEqual(result.aimResponded,[true,true],first+" and "+second+" aim must respond to movement");
       assert.equal(result.survivor,true,"cancelling "+first+" must not disturb "+second);
       assert.equal(result.aimContinues,true,second+" aim must continue responding after the other player's gesture is cancelled");
       assert.deepEqual(result.final,[false,false],"both cross-family gestures must finish neutral");
