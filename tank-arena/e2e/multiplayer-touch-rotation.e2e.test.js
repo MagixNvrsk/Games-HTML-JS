@@ -84,9 +84,11 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
     await page.evaluate(()=>{window.__TA_E2E__.enableTouchMode();window.__TA_E2E__.enableLocalDuel()});
     await page.waitForFunction(()=>document.body.classList.contains("local-duel")&&document.body.classList.contains("touch")&&document.body.classList.contains("playing"));
     const cdp=await context.newCDPSession(page);
-    const captureIds={};
+    await cdp.send("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:10});
     const selectors=await page.evaluate(()=>{
       const map={p1Stick:"#joystick",p1Fire:"#fireButton",p1Aim:"#aimPad",p2Stick:'[data-player-controls="2"] .playerJoystick',p2Fire:'[data-player-controls="2"] .playerFireButton',p2Aim:'[data-player-controls="2"] .playerAimPad'};
+      window.__taPointerEvents=[];
+      document.addEventListener("pointerdown",event=>window.__taPointerEvents.push({type:event.pointerType,id:event.pointerId,target:event.target?.className||event.target?.id||event.target?.tagName}),true);
       for(const [key,selector] of Object.entries(map)){
         const element=document.querySelector(selector);
         element.addEventListener("gotpointercapture",event=>{
@@ -98,7 +100,10 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
     let rects=await controls(page);
     for(const [key,rect] of Object.entries(rects))assert.ok(rect.visible,key+" must be visible in landscape");
     let points=await startTouches(cdp,rects,10);
-    await page.waitForFunction(()=>Object.keys(window.__taCaptured||{}).length===6);
+    await page.waitForFunction(()=>Object.keys(window.__taCaptured||{}).length===6,null,{timeout:8000}).catch(async error=>{
+      const diagnostic=await page.evaluate(()=>({events:window.__taPointerEvents,captured:window.__taCaptured,body:document.body.className,controls:[...document.querySelectorAll("#joystick,#fireButton,#aimPad,.playerJoystick,.playerFireButton,.playerAimPad")].map(el=>({id:el.id,cls:el.className,rect:(()=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()}))}));
+      throw new Error(error.message+"; touch diagnostic: "+JSON.stringify(diagnostic))
+    });
     let before=await assertBothPlayersActive(page);
     const landscapeGuns=before.map(player=>player.gun);
     points=await moveAimTouches(cdp,points,10);
