@@ -251,7 +251,7 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
     await triggerSyntheticDown('[data-player-controls="2"] .playerJoystick',890,"stick");
     await triggerSyntheticDown('[data-player-controls="2"] .playerFireButton',891,"fire");
     await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
-    await page.waitForFunction(()=>!document.body.classList.contains("playing"));
+    await page.waitForFunction(()=>!document.querySelector("#overlay").hidden&&document.querySelector("#panel h1")?.textContent==="ПАУЗА");
     cleared=await page.evaluate(()=>window.__TA_E2E__.snapshot());
     for(const player of cleared){
       assert.equal(player.move.x,0,"P"+player.slot+" movement must clear on pagehide");
