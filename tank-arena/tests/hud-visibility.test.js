@@ -58,3 +58,14 @@ test("narrow landscape touch duel lifts combat HUD and parks both minimaps above
   assert.ok(css.includes("body.local-duel.touch.playing #joystick{left:var(--edge);bottom:var(--edge)}"));
   assert.ok(css.includes(".playerJoystick{left:calc(50% + var(--edge));bottom:var(--edge)"));
 });
+
+test("split-screen touch controls honor the saved per-control layout in each player's half", () => {
+  assert.ok(css.includes("body.local-duel.touch.playing #joystick{left:calc(var(--edge) + var(--ta-joystick-x,7px));bottom:calc(var(--edge) + var(--ta-joystick-y,6px))}"));
+  assert.ok(css.includes("body.local-duel.touch.playing #fireButton{right:calc(50% + var(--edge) + var(--ta-fire-x,12px));bottom:calc(var(--edge) + var(--ta-fire-y,18px))}"));
+  assert.ok(css.includes("body.local-duel.touch.playing .playerJoystick{left:calc(50% + var(--edge) + var(--ta-joystick-x,7px));bottom:calc(var(--edge) + var(--ta-joystick-y,6px))}"));
+  assert.ok(css.includes("body.local-duel.touch.playing .playerFireButton{right:calc(var(--edge) + var(--ta-fire-x,12px));bottom:calc(var(--edge) + var(--ta-fire-y,18px))}"));
+  assert.ok(css.includes("body.local-duel.touch.playing #joystick{left:calc(var(--edge) + var(--ta-joystick-x,7px));bottom:calc(50% + var(--edge) + var(--ta-joystick-y,6px))}"));
+  assert.ok(css.includes("body.local-duel.touch.playing #fireButton{right:calc(var(--edge) + var(--ta-fire-x,12px));bottom:calc(50% + var(--edge) + var(--ta-fire-y,18px))}"));
+  assert.ok(css.includes("body.local-duel.touch.playing .playerJoystick{left:calc(var(--edge) + var(--ta-joystick-x,7px));bottom:calc(var(--edge) + var(--ta-joystick-y,6px))}"));
+  assert.ok(css.includes("body.local-duel.touch.playing .playerFireButton{right:calc(var(--edge) + var(--ta-fire-x,12px));bottom:calc(var(--edge) + var(--ta-fire-y,18px))}"));
+});
