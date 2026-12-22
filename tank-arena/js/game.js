@@ -4195,6 +4195,7 @@ makeWorld();makeModels();makeMapBase();buildNav();resize();resetMatch();
    браузерного E2E; в обычной игре второй локальный игрок не создаётся. */
 if(new URLSearchParams(location.search).has("e2eTouch")){
   window.__TA_E2E__={
+    enableTouchMode(){setTouch();return mobile},
     enableLocalDuel(){
       if(state!=="run")throw new Error("Матч должен быть запущен до подключения P2");
       let player=playerContexts.find(item=>item.slot===2);
