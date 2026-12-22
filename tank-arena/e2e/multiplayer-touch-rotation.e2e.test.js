@@ -114,6 +114,7 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
     rects=await controls(page);
     for(const [key,rect] of Object.entries(rects))assert.ok(rect.visible,key+" must be visible in portrait");
     const portraitBefore=await snapshot(page),portraitGuns=portraitBefore.map(player=>player.gun);
+    await page.evaluate(()=>{window.__taCaptured={}});
     points=await startTouches(cdp,rects,30);
     await page.waitForFunction(()=>Object.keys(window.__taCaptured||{}).length===6);
     before=await assertBothPlayersActive(page);
@@ -139,6 +140,7 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
 
     // New pointer IDs after cancellation must be accepted by both players.
     rects=await controls(page);
+    await page.evaluate(()=>{window.__taCaptured={}});
     points=await startTouches(cdp,rects,50);
     await page.waitForFunction(()=>Object.keys(window.__taCaptured||{}).length===6&&window.__TA_E2E__.snapshot().every(player=>Math.abs(player.move.x)>.08&&player.fire.held));
     const retry=await snapshot(page);
