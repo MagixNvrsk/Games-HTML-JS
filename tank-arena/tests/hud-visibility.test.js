@@ -25,7 +25,9 @@ test("portrait split-screen anchors P2 combat HUD just below the viewport divide
   assert.match(css, /\.playerCombatInfo\\{top:calc\\(50% \\+ 52px\\);bottom:auto;right:25%\\}/);
   assert.doesNotMatch(css, /\.playerCombatInfo\\{bottom:calc\\(var\\(--edge\\) \\+ 94px\\);right:25%\\}/);
 });
-\ntest("hiding the HUD also hides the P1 respawn card and exposes toggle state to assistive technology", () => {
+
+
+test("hiding the HUD also hides the P1 respawn card and exposes toggle state to assistive technology", () => {
   assert.match(css, /body\.hud-hidden #respawn\{display:none!important\}/);
   assert.match(game, /button\.setAttribute\("aria-pressed",String\(!hudVisible\)\)/);
   assert.match(html, /id="hudToggleButton"[^>]*aria-pressed="false"/);
