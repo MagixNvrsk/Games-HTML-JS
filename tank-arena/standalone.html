@@ -74,7 +74,7 @@ button svg{pointer-events:none}
 .goal svg{color:var(--gold);height:13px;width:13px;stroke-width:2.4}
 #utilities{position:absolute;top:var(--edge);right:var(--edge);display:flex;gap:9px;align-items:center}
 /* Скрываем только информационные панели; камеры, настройки и сенсорное управление остаются доступны. */
-body.hud-hidden #brand,body.hud-hidden #scoreboard,body.hud-hidden #status,body.hud-hidden #miniFrame,body.hud-hidden #combatInfo,body.hud-hidden #feed,body.hud-hidden #notice{display:none!important}
+body.hud-hidden #brand,body.hud-hidden #scoreboard,body.hud-hidden #status,body.hud-hidden #miniFrame,body.hud-hidden #combatInfo,body.hud-hidden #feed,body.hud-hidden #notice,body.hud-hidden #respawn{display:none!important}
 .utility{height:46px;width:46px;border-radius:11px;display:flex;align-items:center;justify-content:center;transition:transform .15s,background .15s}
 .utility:hover{transform:translateY(-2px);background:#2c4354}
 .utility:active{transform:scale(.92)}
@@ -621,7 +621,7 @@ body.local-duel.touch.playing .playerTouchControls{display:block}
     <div id="utilities">
       <button id="soundButton" class="utility glass" aria-label="Выключить звук" title="Звук"><svg class="icon"><use id="soundUse" href="#i-sound"/></svg></button>
       <button id="fullButton" class="utility glass" aria-label="На весь экран" title="На весь экран"><svg class="icon"><use id="fullUse" href="#i-full"/></svg></button>
-      <button id="hudToggleButton" class="utility glass" aria-label="Скрыть интерфейс" title="Скрыть интерфейс"><svg class="icon"><use id="hudToggleUse" href="#i-eye-off"/></svg></button>
+      <button id="hudToggleButton" class="utility glass" aria-label="Скрыть интерфейс" aria-pressed="false" title="Скрыть интерфейс"><svg class="icon"><use id="hudToggleUse" href="#i-eye-off"/></svg></button>
       <button id="pauseButton" class="utility glass" aria-label="Управление" title="Управление"><svg class="icon"><use id="pauseUse" href="#i-help"/></svg></button>
     </div>
     <div id="status" class="glass">
@@ -4162,7 +4162,7 @@ function setHudVisible(visible){
   const button=$("hudToggleButton");
   if(button){
     const label=hudVisible?"Скрыть интерфейс":"Показать интерфейс";
-    button.title=label;button.setAttribute("aria-label",label);
+    button.title=label;button.setAttribute("aria-label",label);button.setAttribute("aria-pressed",String(!hudVisible));
     $("hudToggleUse").setAttribute("href",hudVisible?"#i-eye-off":"#i-eye")
   }
 }
