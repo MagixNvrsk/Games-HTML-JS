@@ -38,10 +38,15 @@ test("secondary HUD is styled inside its own viewport and does not alter the sin
   assert.match(html, /id="combatInfo"/);
 });
 
-test("P2 HUD is prepared but no second player is created or activated yet", () => {
+test("P2 HUD is prepared while the second player fixture stays behind an explicit E2E query gate", () => {
   assert.match(game, /playerContexts=\[\];const primary=registerPlayerContext\(me,1\)/);
-  assert.doesNotMatch(game, /registerPlayerContext\([^\n]*,2\)/);
-  assert.doesNotMatch(game, /playerContexts\.push\(createPlayerContext\([^\n]*,2\)\)/);
+  const fixtureStart=game.indexOf('if(new URLSearchParams(location.search).has("e2eTouch"))');
+  const fixtureEnd=game.indexOf("\\nif(editorPreview)",fixtureStart);
+  assert.ok(fixtureStart>=0&&fixtureEnd>fixtureStart,"touch E2E fixture must be explicitly gated");
+  const production=game.slice(0,fixtureStart)+game.slice(fixtureEnd);
+  assert.doesNotMatch(production, /registerPlayerContext\\([^\\n]*,2\\)/);
+  assert.doesNotMatch(production, /playerContexts\\.push\\(createPlayerContext\\([^\\n]*,2\\)\\)/);
+  assert.match(game.slice(fixtureStart,fixtureEnd), /registerPlayerContext\\(tank,2\\)/);
 });
 
  
