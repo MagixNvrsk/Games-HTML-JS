@@ -520,8 +520,10 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
     for(const [first,second,base] of [
       ["p1Stick","p2Fire",1401],
       ["p1Fire","p2Stick",1411],
-      ["p1Aim","p2Fire",1421],
-      ["p1Fire","p2Aim",1431]
+      ["p1Stick","p2Aim",1421],
+      ["p1Aim","p2Stick",1431],
+      ["p1Aim","p2Fire",1441],
+      ["p1Fire","p2Aim",1451]
     ])await assertCrossFamilyIsolation(first,second,base);
 
     // Repeated native taps must not leave a held fire or movement input.
