@@ -348,6 +348,54 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
       assert.ok(control.width>0&&control.height>0,control.selector+" must remain visible after returning to landscape");
       assert.ok(control.right<=1100.5&&control.bottom<=650.5,control.selector+" must stay within landscape viewport");
     }
+
+    // Exercise a sequence of independent focus loss and orientation changes,
+    // then prove that fresh browser touch contacts can acquire the controls again.
+    const assertNeutralInputs=async(label)=>{
+      const players=await page.evaluate(()=>window.__TA_E2E__.snapshot());
+      for(const player of players){
+        assert.equal(player.move.x,0,"P"+player.slot+" movement must be neutral "+label);
+        assert.equal(player.move.y,0,"P"+player.slot+" movement must be neutral "+label);
+        assert.equal(player.fire.held,false,"P"+player.slot+" fire must be released "+label);
+      }
+    };
+    const armAllMoveAndFire=async(base)=>{
+      await triggerSyntheticDown("#joystick",base,"stick");
+      await triggerSyntheticDown("#fireButton",base+1,"fire");
+      await triggerSyntheticDown('[data-player-controls="2"] .playerJoystick',base+2,"stick");
+      await triggerSyntheticDown('[data-player-controls="2"] .playerFireButton',base+3,"fire");
+    };
+    await armAllMoveAndFire(970);
+    await page.evaluate(()=>window.dispatchEvent(new Event("blur")));
+    await assertNeutralInputs("after first focus loss");
+    await page.locator("#panelMain").click();
+    await page.waitForFunction(()=>document.body.classList.contains("playing"));
+    await armAllMoveAndFire(974);
+    await page.setViewportSize({width:620,height:1000});
+    await page.waitForFunction(()=>window.innerWidth<window.innerHeight);
+    await assertNeutralInputs("after orientation change");
+    await page.setViewportSize({width:1100,height:650});
+    await page.waitForFunction(()=>window.innerWidth>window.innerHeight);
+    await assertNeutralInputs("after returning to landscape");
+    await armAllMoveAndFire(978);
+    await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
+    await page.waitForFunction(()=>!document.querySelector("#overlay").hidden&&document.querySelector("#panel h1")?.textContent==="ПАУЗА");
+    await assertNeutralInputs("after second focus/page lifecycle loss");
+    await page.evaluate(()=>window.dispatchEvent(new Event("pageshow")));
+    await assertNeutralInputs("after pageshow");
+    await page.locator("#panelMain").click();
+    await page.waitForFunction(()=>document.body.classList.contains("playing"));
+    // Native touchscreen taps after the synthetic lifecycle sequence verify
+    // that the browser can establish fresh pointer contacts on all four controls.
+    for(const selector of ["#joystick","#fireButton",
+      '[data-player-controls="2"] .playerJoystick',
+      '[data-player-controls="2"] .playerFireButton']){
+      const rect=await page.locator(selector).boundingBox();
+      await page.touchscreen.tap(rect.x+rect.width*.5,rect.y+rect.height*.5);
+    }
+    await assertNeutralInputs("after fresh native touch contacts");
+    await swipeAim("#aimPad",1,980);
+    await swipeAim('[data-player-controls="2"] .playerAimPad',2,981);
     const state=await page.evaluate(()=>window.__TA_E2E__.snapshot());
     assert.equal(state.length,2,"both player contexts must remain active");
     assert.deepEqual(errors,[],"browser runtime errors: "+errors.join("; "));
