@@ -120,7 +120,7 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
       },{slot,before});
     }
 
-    const swipeAim=async(selector,slot,id)=>{
+    const swipeAim=async(selector,slot,id,leaveBeforeMove=false)=>{
       const before=await page.evaluate(slot=>window.__TA_E2E__.snapshot().find(player=>player.slot===slot).gun,slot);
       await page.locator(selector).evaluate((element,id)=>{
         const rect=element.getBoundingClientRect(),x=rect.left+rect.width*.35,y=rect.top+rect.height*.5;
@@ -131,7 +131,7 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
           bubbles:true,cancelable:true,pointerId:id,pointerType:"touch",isPrimary:true,
           clientX,clientY,button:0,buttons:type==="pointerup"?0:1
         }));
-        try{send("pointerdown",x,y);send("pointermove",x+48,y+12);send("pointerup",x+48,y+12)}
+        try{send("pointerdown",x,y);if(leaveBeforeMove)send("pointerleave",x,y);send("pointermove",x+48,y+12);send("pointerup",x+48,y+12)}
         finally{if(hadOwn)Object.defineProperty(element,"setPointerCapture",descriptor);else delete element.setPointerCapture}
       },id);
       await page.waitForFunction(({slot,before})=>{
@@ -238,6 +238,36 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
     await page.waitForFunction(()=>document.body.classList.contains("playing")&&document.body.classList.contains("local-duel"));
     await swipeAim("#aimPad",1,942);
     await swipeAim("[data-player-controls=\"2\"] .playerAimPad",2,943);
+
+    // Pointerleave must not terminate a captured aim gesture; movement can
+    // continue outside the element until the pointer is released.
+    await swipeAim("#aimPad",1,944,true);
+    await swipeAim('[data-player-controls="2"] .playerAimPad',2,945,true);
+
+    // pagehide/page-show (including BFCache restoration) must clear held input.
+    await triggerSyntheticDown("#joystick",888,"stick");
+    await triggerSyntheticDown("#fireButton",889,"fire");
+    await triggerSyntheticDown('[data-player-controls="2"] .playerJoystick',890,"stick");
+    await triggerSyntheticDown('[data-player-controls="2"] .playerFireButton',891,"fire");
+    await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
+    await page.waitForFunction(()=>!document.body.classList.contains("playing"));
+    cleared=await page.evaluate(()=>window.__TA_E2E__.snapshot());
+    for(const player of cleared){
+      assert.equal(player.move.x,0,"P"+player.slot+" movement must clear on pagehide");
+      assert.equal(player.move.y,0,"P"+player.slot+" movement must clear on pagehide");
+      assert.equal(player.fire.held,false,"P"+player.slot+" fire must clear on pagehide");
+    }
+    await page.evaluate(()=>window.dispatchEvent(new Event("pageshow")));
+    cleared=await page.evaluate(()=>window.__TA_E2E__.snapshot());
+    for(const player of cleared){
+      assert.equal(player.move.x,0,"P"+player.slot+" movement must remain neutral on pageshow");
+      assert.equal(player.move.y,0,"P"+player.slot+" movement must remain neutral on pageshow");
+      assert.equal(player.fire.held,false,"P"+player.slot+" fire must remain released on pageshow");
+    }
+    await page.locator("#panelMain").click();
+    await page.waitForFunction(()=>document.body.classList.contains("playing")&&document.body.classList.contains("local-duel"));
+    await swipeAim("#aimPad",1,946);
+    await swipeAim('[data-player-controls="2"] .playerAimPad',2,947);
 
     // Switch viewport orientation in both directions. The controls must remain
     // laid out and usable, while each player's aim/camera state stays intact.
