@@ -346,6 +346,85 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
     };
     for(const kind of ["stick","fire","aim"])await assertIndependentPlayerGestures(kind);
 
+    // Cross-family ownership: a gesture on one player's control family
+    // must not cancel or overwrite a simultaneous gesture on the other player.
+    const assertCrossFamilyIsolation=async(first,second,base)=>{
+      const controlsByKey={
+        p1Stick:{selector:"#joystick",slot:1,kind:"stick"},
+        p1Fire:{selector:"#fireButton",slot:1,kind:"fire"},
+        p1Aim:{selector:"#aimPad",slot:1,kind:"aim"},
+        p2Stick:{selector:'[data-player-controls="2"] .playerJoystick',slot:2,kind:"stick"},
+        p2Fire:{selector:'[data-player-controls="2"] .playerFireButton',slot:2,kind:"fire"},
+        p2Aim:{selector:'[data-player-controls="2"] .playerAimPad',slot:2,kind:"aim"}
+      };
+      const result=await page.evaluate(({first,second,base})=>{
+        const specs=[first,second],elements=specs.map(spec=>document.querySelector(spec.selector));
+        const ids=[base,base+1];
+        const originals=elements.map(element=>({
+          own:Object.prototype.hasOwnProperty.call(element,"setPointerCapture"),
+          descriptor:Object.getOwnPropertyDescriptor(element,"setPointerCapture"),
+          native:element.setPointerCapture
+        }));
+        for(let i=0;i<elements.length;i++)elements[i].setPointerCapture=function(pointerId){
+          if(pointerId===ids[0]||pointerId===ids[1])return;
+          return originals[i].native.call(this,pointerId)
+        };
+        const coords=elements.map((element,index)=>{
+          const r=element.getBoundingClientRect();
+          return {x:r.left+r.width*(specs[index].kind==="stick"?.88:.35),y:r.top+r.height*.5}
+        });
+        const send=(index,type,dx=0,dy=0)=>{
+          const p=coords[index];
+          elements[index].dispatchEvent(new PointerEvent(type,{
+            bubbles:true,cancelable:true,pointerId:ids[index],pointerType:"touch",isPrimary:true,
+            clientX:p.x+dx,clientY:p.y+dy,button:0,buttons:type==="pointerup"||type==="pointercancel"?0:1
+          }))
+        };
+        const snapshot=()=>window.__TA_E2E__.snapshot();
+        const active=(spec,players)=>{
+          const player=players.find(item=>item.slot===spec.slot);
+          if(spec.kind==="stick")return Math.abs(player.move.x)+Math.abs(player.move.y)>.08;
+          if(spec.kind==="fire")return player.fire.held;
+          return true
+        };
+        const aimBefore=specs.map(spec=>spec.kind==="aim"?snapshot().find(p=>p.slot===spec.slot).gun:null);
+        try{
+          send(0,"pointerdown");send(1,"pointerdown");
+          if(specs[0].kind==="aim")send(0,"pointermove",44,13);
+          if(specs[1].kind==="aim")send(1,"pointermove",44,13);
+          const started=snapshot();
+          const initial=[active(specs[0],started),active(specs[1],started)];
+          send(0,"pointercancel");
+          const afterCancel=snapshot();
+          const survivor=active(specs[1],afterCancel);
+          if(specs[1].kind==="aim")send(1,"pointermove",88,26);
+          const aimContinues=specs[1].kind!=="aim"||
+            Math.abs(Math.atan2(
+              Math.sin(snapshot().find(p=>p.slot===specs[1].slot).gun-afterCancel.find(p=>p.slot===specs[1].slot).gun),
+              Math.cos(snapshot().find(p=>p.slot===specs[1].slot).gun-afterCancel.find(p=>p.slot===specs[1].slot).gun)
+            ))>.001;
+          send(1,"pointerup");
+          const final=snapshot();
+          return {initial,survivor,aimContinues,final:specs.map(spec=>active(spec,final))};
+        }finally{
+          elements.forEach((element,index)=>{
+            if(originals[index].own)Object.defineProperty(element,"setPointerCapture",originals[index].descriptor);
+            else delete element.setPointerCapture
+          })
+        }
+      },{first:controlsByKey[first],second:controlsByKey[second],base});
+      assert.deepEqual(result.initial,[true,true],first+" and "+second+" must be active together");
+      assert.equal(result.survivor,true,"cancelling "+first+" must not disturb "+second);
+      assert.equal(result.aimContinues,true,second+" aim must continue responding after the other player's gesture is cancelled");
+      assert.deepEqual(result.final,[false,false],"both cross-family gestures must finish neutral");
+    };
+    for(const [first,second,base] of [
+      ["p1Stick","p2Fire",1401],
+      ["p1Fire","p2Stick",1411],
+      ["p1Aim","p2Fire",1421],
+      ["p1Fire","p2Aim",1431]
+    ])await assertCrossFamilyIsolation(first,second,base);
+
     // Repeated native taps must not leave a held fire or movement input.
     for(const [key,selector,slot] of [
       ["p1Fire","#fireButton",1],
