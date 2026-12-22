@@ -53,6 +53,11 @@ async function startTouches(cdp,rects,base){
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:points});
   return points
 }
+async function settlePointerCapture(cdp,points){
+  const next=points.map(point=>({...point,x:point.x+1}));
+  await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:next});
+  return next
+}
 async function moveAimTouches(cdp,points,base){
   const movedPoints=moved(moved(points,base+2,34),base+5,34);
   await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:movedPoints});
@@ -100,6 +105,7 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
     let rects=await controls(page);
     for(const [key,rect] of Object.entries(rects))assert.ok(rect.visible,key+" must be visible in landscape");
     let points=await startTouches(cdp,rects,10);
+    points=await settlePointerCapture(cdp,points);
     await page.waitForFunction(()=>Object.keys(window.__taPointerIds||{}).length===6,null,{timeout:8000}).catch(async error=>{
       const diagnostic=await page.evaluate(()=>({events:window.__taPointerEvents,pointers:window.__taPointerIds,body:document.body.className,controls:[...document.querySelectorAll("#joystick,#fireButton,#aimPad,.playerJoystick,.playerFireButton,.playerAimPad")].map(el=>({id:el.id,cls:el.className,rect:(()=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()}))}));
       throw new Error(error.message+"; touch diagnostic: "+JSON.stringify(diagnostic))
@@ -135,6 +141,7 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
     }
     await page.evaluate(()=>{window.__taPointerIds={}});
     points=await startTouches(cdp,rects,30);
+    points=await settlePointerCapture(cdp,points);
     await page.waitForFunction(()=>Object.keys(window.__taPointerIds||{}).length===6);
     before=await assertBothPlayersActive(page);
     points=await moveAimTouches(cdp,points,30);
@@ -161,6 +168,7 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
     rects=await controls(page);
     await page.evaluate(()=>{window.__taPointerIds={}});
     points=await startTouches(cdp,rects,50);
+    points=await settlePointerCapture(cdp,points);
     await page.waitForFunction(()=>Object.keys(window.__taPointerIds||{}).length===6&&window.__TA_E2E__.snapshot().every(player=>Math.abs(player.move.x)>.08&&player.fire.held));
     const retry=await snapshot(page);
     assert.equal(retry.length,2);
