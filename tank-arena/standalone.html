@@ -548,6 +548,19 @@ body.local-duel.touch.playing .playerTouchControls{display:block}
   body.local-duel #utilities{right:calc(50% + var(--edge))}
   body.local-duel #feed{right:calc(50% + var(--edge))}
 }
+
+
+/* Компактный landscape: освобождаем верхнюю центральную зону под общий счёт,
+   а боевые показатели поднимаем над карточками статуса и сенсорными кнопками. */
+@media(max-height:550px) and (orientation:landscape){
+  #utilities{left:var(--edge);right:auto;top:calc(var(--edge) + 38px)}
+  body.local-duel #combatInfo,body.local-duel .playerCombatInfo{bottom:calc(var(--edge) + 65px)}
+  body.local-duel .playerStatus{width:clamp(145px,26vw,172px);padding:9px 10px;gap:7px}
+  body.local-duel .playerStatus [data-hud="hp"]{font-size:19px}
+  body.local-duel .playerStatus .playerShield{width:19px;height:19px}
+  body.local-duel .playerStatus .playerHealthBar{height:7px}
+  body.local-duel.touch.playing .playerStatus{bottom:calc(var(--edge) + 125px)}
+}
 </style>
 </head>
 <body>
