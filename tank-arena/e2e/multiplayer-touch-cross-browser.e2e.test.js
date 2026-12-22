@@ -120,6 +120,25 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
       },{slot,before});
     }
 
+    const swipeAim=async(selector,slot,id)=>{
+      const before=await page.evaluate(slot=>window.__TA_E2E__.snapshot().find(player=>player.slot===slot).gun,slot);
+      await page.locator(selector).evaluate((element,id)=>{
+        const rect=element.getBoundingClientRect(),x=rect.left+rect.width*.35,y=rect.top+rect.height*.5;
+        const hadOwn=Object.prototype.hasOwnProperty.call(element,"setPointerCapture");
+        const descriptor=Object.getOwnPropertyDescriptor(element,"setPointerCapture"),native=element.setPointerCapture;
+        element.setPointerCapture=function(pointerId){if(pointerId===id)return;return native.call(this,pointerId)};
+        const send=(type,clientX,clientY)=>element.dispatchEvent(new PointerEvent(type,{
+          bubbles:true,cancelable:true,pointerId:id,pointerType:"touch",isPrimary:true,
+          clientX,clientY,button:0,buttons:type==="pointerup"?0:1
+        }));
+        try{send("pointerdown",x,y);send("pointermove",x+48,y+12);send("pointerup",x+48,y+12)}
+        finally{if(hadOwn)Object.defineProperty(element,"setPointerCapture",descriptor);else delete element.setPointerCapture}
+      },id);
+      await page.waitForFunction(({slot,before})=>{
+        const player=window.__TA_E2E__.snapshot().find(item=>item.slot===slot);
+        return Math.abs(Math.atan2(Math.sin(player.gun-before),Math.cos(player.gun-before)))>.001
+      },{slot,before});
+    };
     // Cancellation paths must release each player's independent control state.
     const cancelCases=[
       ["p1Stick","#joystick",1,"stick"],
@@ -157,6 +176,7 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
         assert.equal(player.move.x,0,key+" movement must clear after "+endType);
         assert.equal(player.move.y,0,key+" movement must clear after "+endType);
         assert.equal(player.fire.held,false,key+" fire must clear after "+endType);
+        if(kind==="aim")await swipeAim(selector,slot,920+index*2+(endType==="lostpointercapture"?1:0));
       }
     }
     // Repeated native taps must not leave a held fire or movement input.
@@ -198,6 +218,8 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
     }
     await page.locator("#panelMain").click();
     await page.waitForFunction(()=>document.body.classList.contains("playing")&&document.body.classList.contains("local-duel"));
+    await swipeAim("#aimPad",1,940);
+    await swipeAim("[data-player-controls=\"2\"] .playerAimPad",2,941);
     await triggerSyntheticDown("#joystick",884,"stick");
     await triggerSyntheticDown("#fireButton",885,"fire");
     await triggerSyntheticDown('[data-player-controls="2"] .playerJoystick',886,"stick");
@@ -212,6 +234,10 @@ test(`real ${engineName||"configured"} browser touch controls: P1/P2 capture and
       assert.equal(player.move.y,0,"P"+player.slot+" movement must clear when document becomes hidden");
       assert.equal(player.fire.held,false,"P"+player.slot+" fire must clear when document becomes hidden");
     }
+    await page.locator("#panelMain").click();
+    await page.waitForFunction(()=>document.body.classList.contains("playing")&&document.body.classList.contains("local-duel"));
+    await swipeAim("#aimPad",1,942);
+    await swipeAim("[data-player-controls=\"2\"] .playerAimPad",2,943);
 
     // Switch viewport orientation in both directions. The controls must remain
     // laid out and usable, while each player's aim/camera state stays intact.
