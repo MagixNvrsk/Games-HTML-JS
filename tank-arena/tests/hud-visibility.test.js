@@ -21,7 +21,11 @@ test("HUD visibility toggle preserves camera, settings and touch controls", () =
 });
 
 
-test("portrait split-screen anchors P2 combat HUD just below the viewport divider", () => {\n  assert.match(css, /\.playerCombatInfo\\{top:calc\\(50% \\+ 52px\\);bottom:auto;right:25%\\}/);\n  assert.doesNotMatch(css, /\.playerCombatInfo\\{bottom:calc\\(var\\(--edge\\) \\+ 94px\\);right:25%\\}/);\n});\n\ntest("hiding the HUD also hides the P1 respawn card and exposes toggle state to assistive technology", () => {
+test("portrait split-screen anchors P2 combat HUD just below the viewport divider", () => {
+  assert.match(css, /\.playerCombatInfo\\{top:calc\\(50% \\+ 52px\\);bottom:auto;right:25%\\}/);
+  assert.doesNotMatch(css, /\.playerCombatInfo\\{bottom:calc\\(var\\(--edge\\) \\+ 94px\\);right:25%\\}/);
+});
+\ntest("hiding the HUD also hides the P1 respawn card and exposes toggle state to assistive technology", () => {
   assert.match(css, /body\.hud-hidden #respawn\{display:none!important\}/);
   assert.match(game, /button\.setAttribute\("aria-pressed",String\(!hudVisible\)\)/);
   assert.match(html, /id="hudToggleButton"[^>]*aria-pressed="false"/);
