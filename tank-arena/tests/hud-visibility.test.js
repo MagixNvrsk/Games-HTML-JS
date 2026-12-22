@@ -69,3 +69,12 @@ test("split-screen touch controls honor the saved per-control layout in each pla
   assert.ok(css.includes("body.local-duel.touch.playing .playerJoystick{left:calc(var(--edge) + var(--ta-joystick-x,7px));bottom:calc(var(--edge) + var(--ta-joystick-y,6px))}"));
   assert.ok(css.includes("body.local-duel.touch.playing .playerFireButton{right:calc(var(--edge) + var(--ta-fire-x,12px));bottom:calc(var(--edge) + var(--ta-fire-y,18px))}"));
 });
+
+
+test("hiding informational HUD preserves P2 touch controls and aim pad", () => {
+  assert.ok(css.includes("body.hud-hidden .playerStatus,body.hud-hidden .playerCombatInfo,body.hud-hidden .playerNotice,body.hud-hidden .playerRespawn,body.hud-hidden .playerMiniFrame{display:none!important}"));
+  assert.ok(!css.includes("body.hud-hidden .playerHudLayer{display:none!important}"));
+  assert.ok(css.includes("body.local-duel.touch.playing .playerTouchControls{display:block}"));
+  assert.ok(game.includes("playerTouchControls"));
+  assert.ok(game.includes("playerAimPad"));
+});
