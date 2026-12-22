@@ -175,7 +175,45 @@ test("real Chromium multitouch: P1/P2 aim and controls survive both orientations
     const retry=await snapshot(page);
     assert.equal(retry.length,2);
     assert.ok(retry.every(player=>player.fire.held),"both players must fire again after capture cancellation");
+
+    // Sustained six-contact hold must not lose either player's independent input.
+    await new Promise(resolve=>setTimeout(resolve,1250));
+    await assertBothPlayersActive(page);
+
+    // End only P1 fire, then only P1 movement. P2 contacts must remain untouched.
+    let active=points.filter(point=>point.id!==51);
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:active});
+    await page.waitForFunction(()=>!window.__TA_E2E__.snapshot().find(player=>player.slot===1).fire.held&&window.__TA_E2E__.snapshot().find(player=>player.slot===2).fire.held);
+    let state=await snapshot(page);
+    assert.ok(Math.abs(state.find(player=>player.slot===1).move.x)>.08,"ending P1 fire must not release P1 joystick");
+    assert.ok(Math.abs(state.find(player=>player.slot===2).move.x)>.08&&state.find(player=>player.slot===2).fire.held,"ending P1 fire must not affect P2");
+    active=active.filter(point=>point.id!==50);
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:active});
+    await page.waitForFunction(()=>window.__TA_E2E__.snapshot().find(player=>player.slot===1).move.x===0&&Math.abs(window.__TA_E2E__.snapshot().find(player=>player.slot===2).move.x)>.08);
+    state=await snapshot(page);
+    assert.equal(state.find(player=>player.slot===1).fire.held,false);
+    assert.ok(state.find(player=>player.slot===2).fire.held,"P1 pointerup must not release P2 fire");
+
+    // End the remaining contacts, then stress rapid down/up cycles with fresh IDs.
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    await page.waitForFunction(()=>window.__TA_E2E__.snapshot().every(player=>player.move.x===0&&player.move.y===0&&!player.fire.held));
+    for(let cycle=0;cycle<4;cycle++){
+      const base=100+cycle*10;
+      await page.evaluate(()=>{window.__taPointerIds={}});
+      let rapid=await startTouches(cdp,rects,base);
+      rapid=await settlePointerCapture(cdp,rapid);
+      await page.waitForFunction(()=>Object.keys(window.__taPointerIds||{}).length===6);
+      await page.waitForFunction(()=>window.__TA_E2E__.snapshot().every(player=>Math.abs(player.move.x)>.08&&player.fire.held));
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      await page.waitForFunction(()=>window.__TA_E2E__.snapshot().every(player=>player.move.x===0&&player.move.y===0&&!player.fire.held));
+    }
+    // Explicit touch cancellation after a fresh press must also recover cleanly.
+    await page.evaluate(()=>{window.__taPointerIds={}});
+    points=await startTouches(cdp,rects,160);
+    points=await settlePointerCapture(cdp,points);
+    await page.waitForFunction(()=>Object.keys(window.__taPointerIds||{}).length===6);
     await cdp.send("Input.dispatchTouchEvent",{type:"touchCancel",touchPoints:[]});
+    await page.waitForFunction(()=>window.__TA_E2E__.snapshot().every(player=>player.move.x===0&&player.move.y===0&&!player.fire.held));
     assert.deepEqual(errors,[],"browser runtime errors: "+errors.join("; "));
     await context.close()
   }finally{
